@@ -14,7 +14,7 @@ extension TranslationViewController {
         viewModel.onSpeakingChanged = { [weak self] _ in self?.renderConnectionStatus() }
         viewModel.onSpokenWordChanged = { [weak self] id, range in
             guard let self else { return }
-            if let pictureInPicture, pictureInPicture.isEngaged { updatePictureInPicture(pictureInPicture) }
+            if let pictureInPicture, pictureInPicture.needsCaptionUpdates { updatePictureInPicture(pictureInPicture) }
             guard let indexPath = dataSource.indexPath(for: id) else { return }
             let cell = tableView.cellForRow(at: indexPath)
             (cell as? PhraseCell)?.showSpokenWord(range)
@@ -51,7 +51,7 @@ extension TranslationViewController {
     }
 
     func apply(_ changes: TranslationViewModel.PhraseChanges) {
-        if let pictureInPicture, pictureInPicture.isEngaged { updatePictureInPicture(pictureInPicture) }
+        if let pictureInPicture, pictureInPicture.needsCaptionUpdates { updatePictureInPicture(pictureInPicture) }
         var snapshot = dataSource.snapshot()
         let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty
         if structureChanged || snapshot.numberOfSections == 0 {
