@@ -29,7 +29,7 @@ public final class SpeechQueue: Sendable {
     /// Everything that happens, in order. Single consumer.
     public let events: AsyncStream<Event>
 
-    private struct Item {
+    struct Item {
         let id: PhraseID
         let text: String
         let language: TargetLanguage
@@ -37,6 +37,7 @@ public final class SpeechQueue: Sendable {
 
     private struct State {
         var waiting: [Item] = []
+        var jumpTarget: Item?
         var reportedWaitingCount = 0
         var current: (id: PhraseID, task: Task<Void, Never>)?
         var floorTaken = false
@@ -68,7 +69,7 @@ public final class SpeechQueue: Sendable {
             if state.waiting.count > configuration.maxWaiting {
                 state.waiting.removeFirst(state.waiting.count - configuration.maxWaiting)
                 // The oldest waiting phrase goes first, taking any lookahead with it.
-                state.prefetch = nil
+                if state.jumpTarget == nil { state.prefetch = nil }
             }
             startNext(&state)
         }
@@ -87,6 +88,19 @@ public final class SpeechQueue: Sendable {
     /// requested ahead for them.
     public func clearWaiting() {
         state.withLock { state in clearWaiting(&state) }
+    }
+
+    /// Cuts off playback and speaks the newest available phrase, even if
+    /// someone has the floor. Regular playback still waits for a pause.
+    func jumpToLatest(_ latest: Item?) {
+        state.withLock { state in
+            guard let target = latest ?? state.waiting.last ?? state.jumpTarget else { return }
+            state.waiting.removeAll()
+            state.jumpTarget = target
+            if state.prefetch?.id != target.id { state.prefetch = nil }
+            state.current?.task.cancel()
+            startNext(&state)
+        }
     }
 
     /// Forgets what is waiting and stops what is being spoken, without
@@ -111,6 +125,7 @@ public final class SpeechQueue: Sendable {
 
     private func clearWaiting(_ state: inout State) {
         state.waiting.removeAll()
+        state.jumpTarget = nil
         // Dropping the stream stops its request; at worst one phrase's audio
         // nobody hears finishes downloading.
         state.prefetch = nil
@@ -118,7 +133,7 @@ public final class SpeechQueue: Sendable {
     }
 
     private func reportWaitingCount(_ state: inout State) {
-        let count = state.waiting.count
+        let count = state.waiting.count + (state.jumpTarget == nil ? 0 : 1)
         guard count != state.reportedWaitingCount else { return }
         state.reportedWaitingCount = count
         continuation.yield(.waitingCount(count))
@@ -133,9 +148,15 @@ public final class SpeechQueue: Sendable {
             reportWaitingCount(&state)
             maybePrefetch(&state)
         }
-        guard state.current == nil, !state.floorTaken, !state.waiting.isEmpty else { return }
-        let item = state.waiting.removeFirst()
-        // The lookahead is always for the phrase at the front of the queue.
+        guard state.current == nil else { return }
+        let item: Item
+        if let target = state.jumpTarget {
+            item = target
+            state.jumpTarget = nil
+        } else {
+            guard !state.floorTaken, !state.waiting.isEmpty else { return }
+            item = state.waiting.removeFirst()
+        }
         let stream = state.prefetch?.id == item.id ? state.prefetch?.stream : nil
         state.prefetch = nil
         continuation.yield(.speaking(item.id))
@@ -152,12 +173,13 @@ public final class SpeechQueue: Sendable {
     /// first. Creating the stream starts its request; playing it later
     /// replays whatever has arrived, with failures surfacing then, as before.
     private func maybePrefetch(_ state: inout State) {
-        guard state.current != nil, let next = state.waiting.first else { return }
+        guard state.current != nil, let next = state.jumpTarget ?? state.waiting.first else { return }
         guard state.prefetch?.id != next.id else { return }
         state.prefetch = (next.id, synthesizer.synthesize(next.text, language: next.language))
     }
 
     private func speak(_ item: Item, stream: AsyncThrowingStream<SpeechChunk, Error>?) async {
+        guard !Task.isCancelled else { return }
         do {
             try await player.play(stream ?? synthesizer.synthesize(item.text, language: item.language)) { [continuation] range in
                 continuation.yield(.spokenWord(item.id, range))
