@@ -33,6 +33,8 @@ extension TranslationSession {
             // Time spent talking is not silence.
             lastActivity = now()
             emit(.speaking(id))
+        case .spokenWord(let id, let range):
+            emit(.spokenWord(id, range))
         case .waitingCount(let count):
             emit(.speechQueueDepth(count))
         case .failed:

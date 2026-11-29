@@ -124,15 +124,18 @@ public final class PCMFileAudioSource: AudioCapturing, SpeechPlaying {
 
     // MARK: SpeechPlaying
 
-    public func play(_ audio: AsyncThrowingStream<Data, Error>) async throws {
+    public func play(
+        _ audio: AsyncThrowingStream<SpeechChunk, Error>,
+        onWord: @escaping @Sendable (NSRange?) -> Void
+    ) async throws {
         state.withLock { $0.speaking = true }
         defer { state.withLock { $0.speaking = false } }
         let clock = ContinuousClock()
         var end = clock.now
-        for try await chunk in audio {
-            state.withLock { $0.speechBytes += chunk.count }
+        for try await chunk in audio where !chunk.pcm.isEmpty {
+            state.withLock { $0.speechBytes += chunk.pcm.count }
             // Audio that arrives after a gap starts when it arrives.
-            let duration = Duration.seconds(Double(chunk.count) / Double(SpeechAudio.sampleRate * 2)) / speed
+            let duration = Duration.seconds(Double(chunk.pcm.count) / Double(SpeechAudio.sampleRate * 2)) / speed
             end = max(end, clock.now) + duration
         }
         try Task.checkCancellation()

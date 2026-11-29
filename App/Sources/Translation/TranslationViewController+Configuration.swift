@@ -152,11 +152,13 @@ extension TranslationViewController {
         dataSource = UITableViewDiffableDataSource(tableView: tableView) { [weak self] tableView, indexPath, id in
             let phrase = self?.viewModel.phrase(for: id)
             let isSpeaking = self?.viewModel.speaking == id
+            let spokenWord = isSpeaking ? self?.viewModel.spokenWord : nil
             // A talk reads as paragraphs; a conversation as speech bubbles.
             if self?.viewModel.mode == .speech {
                 let cell = tableView.dequeueReusableCell(withIdentifier: ReadingCell.reuseIdentifier, for: indexPath) as! ReadingCell
                 if let phrase {
-                    cell.configure(with: phrase, isSpeaking: isSpeaking, showsOriginal: self?.revealedOriginals.contains(id) == true)
+                    cell.configure(with: phrase, isSpeaking: isSpeaking, spokenWord: spokenWord,
+                                   showsOriginal: self?.revealedOriginals.contains(id) == true)
                 }
                 cell.onCopy = { [weak self] text in self?.copy(text) }
                 cell.onToggleOriginal = { [weak self] in self?.toggleOriginal(id) }
@@ -164,7 +166,7 @@ extension TranslationViewController {
             }
             let cell = tableView.dequeueReusableCell(withIdentifier: PhraseCell.reuseIdentifier, for: indexPath) as! PhraseCell
             if let phrase {
-                cell.configure(with: phrase, isSpeaking: isSpeaking)
+                cell.configure(with: phrase, isSpeaking: isSpeaking, spokenWord: spokenWord)
             }
             cell.onCopy = { [weak self] text in self?.copy(text) }
             return cell
