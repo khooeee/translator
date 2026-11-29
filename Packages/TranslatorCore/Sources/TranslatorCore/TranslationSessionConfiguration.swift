@@ -2,7 +2,7 @@ import Foundation
 
 extension TranslationSession {
     public struct Configuration: Sendable {
-        /// Short turns, translated as soon as each one ends.
+        /// Short turns and quick replies, with room for brief hesitations.
         public var conversation = TurnTaking(
             // Let short hesitations pass before committing a turn for translation.
             stt: STTConfiguration(
@@ -10,7 +10,8 @@ extension TranslationSession {
                 minEndOfTurnSilenceMilliseconds: 384,
                 maxTurnSilenceMilliseconds: 1152
             ),
-            maxTurnDuration: .seconds(8)
+            maxTurnDuration: .seconds(8),
+            sentences: SentenceGathering(maxPhraseDuration: .seconds(16), pause: .seconds(1))
         )
         /// One speaker at length: longer pauses are part of the talk, and
         /// translation waits for whole sentences.
@@ -21,7 +22,7 @@ extension TranslationSession {
                 maxTurnSilenceMilliseconds: 2000
             ),
             maxTurnDuration: .seconds(20),
-            sentences: SentenceGathering(maxPhraseDuration: .seconds(30), pause: .milliseconds(1500))
+            sentences: SentenceGathering(maxPhraseDuration: .seconds(30), pause: .seconds(3))
         )
         /// Audio kept while disconnected, to send once reconnected. Older
         /// audio is dropped first. 256,000 bytes is 8 seconds.

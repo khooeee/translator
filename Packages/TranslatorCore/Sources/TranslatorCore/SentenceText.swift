@@ -1,17 +1,29 @@
 import Foundation
+import NaturalLanguage
 
-/// Sentence boundaries in recognized speech, for gathering a long talk into
-/// whole sentences before translating it.
+/// Sentence boundaries in recognized speech.
 enum SentenceText {
     private static let terminators: Set<Character> = [".", "!", "?", "…", "。", "！", "？", "؟", "।", "۔", "።", "჻"]
     private static let closers: Set<Character> = ["\"", "'", "”", "’", "»", "」", "』", ")", "]", "）", "】"]
 
     /// Whether the text ends at the end of a sentence, allowing for closing
     /// quotes and brackets after the punctuation.
-    static func endsSentence(_ text: String) -> Bool {
+    private static func endsSentence(_ text: some StringProtocol) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let last = trimmed.reversed().first(where: { !closers.contains($0) }) else { return false }
         return terminators.contains(last)
+    }
+
+    /// One recognition turn can finish a sentence and start the next.
+    static func splitAtLastSentence(_ text: String) -> (complete: String, remainder: String) {
+        if endsSentence(text) { return (text, "") }
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        let tokens = tokenizer.tokens(for: text.startIndex..<text.endIndex)
+        guard let boundary = tokens.last(where: { endsSentence(text[$0]) })?.upperBound else {
+            return ("", text)
+        }
+        return (String(text[..<boundary]), text[boundary...].trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Joins two pieces of a sentence, with a space unless either side is in

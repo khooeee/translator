@@ -138,8 +138,8 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 
 ### Translation behavior
 
-- **Partials.** Interim transcripts revise one provisional phrase in place.
-  The final transcript commits it once and sends it for translation.
+- **Partials.** Interim transcripts revise the provisional caption in place.
+  Final transcripts provide the text used for sentence grouping and translation.
 - **Pauses.** In **Converse**, Inworld starts checking for the end of a
   turn after 384 ms of silence. It finalizes at a confidence of 0.7 or
   after 1,152 ms of silence. **Speech** waits longer: 800 ms, a
@@ -147,11 +147,13 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 - **Long stretches of speech.** When a turn stays open for 8 seconds in
   **Converse**, or 20 seconds in **Speech**, the app asks Inworld to
   finalize it so translation can start while the speaker continues.
-- **Whole sentences.** In **Speech**, a turn that ends without
-  sentence-ending punctuation stays open, and the next turn joins it. The
-  phrase goes to translation when a turn ends a sentence, when the speaker
-  stays quiet for 1.5 s, or at the end of the first turn after it has been
-  open for 30 s.
+- **Whole sentences.** Both modes send text through the last complete
+  sentence for translation and keep any unfinished text for the next caption.
+  After a turn ends, an unfinished sentence can wait for another 1 s of
+  quiet in **Converse** or 3 s in **Speech**. A caption still waiting at the
+  end of a turn after 16 s in **Converse** or 30 s in **Speech** is sent as it
+  stands. **Converse** also splits when it detects a switch between the
+  two selected languages.
 - **Context.** **Converse** reads each phrase independently and sends a
   fixed direction to Inworld when the transcript's language is clear.
   **Speech** sends the previous eight phrases and their translations,
