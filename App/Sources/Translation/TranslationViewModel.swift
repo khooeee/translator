@@ -14,7 +14,7 @@ final class TranslationViewModel {
     /// Older phrases are dropped past this, so a long session stays bounded.
     nonisolated static let maxPhrases = 2000
     static let speaksTranslationsKey = "SpeaksTranslations"
-    private static let minimumSpeechQueueDepthForJump = 5
+    private static let minimumSpeechQueueDepthForJump = 3
     static let sourceLanguageKey = "SourceLanguage"
     static let targetLanguageKey = "TargetLanguage"
 
