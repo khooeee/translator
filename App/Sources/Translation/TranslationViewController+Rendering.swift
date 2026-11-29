@@ -79,8 +79,7 @@ extension TranslationViewController {
     func renderMode() {
         revealedOriginals.removeAll()
         dataSource.applySnapshotUsingReloadData(dataSource.snapshot()) { [weak self] in
-            guard let self, self.followsLatest else { return }
-            self.scrollToLatest(animated: false)
+            self?.scrollToFollowedCaption(animateLatest: false)
         }
     }
 
@@ -127,10 +126,32 @@ extension TranslationViewController {
         tableView.backgroundView = viewModel.phrases.isEmpty ? emptyView : nil
     }
 
-    func scrollToLatest(animated: Bool) {
+    func scrollToFollowedCaption(animateLatest: Bool) {
+        switch captionScrollMode {
+        case .latest:
+            scrollToLatest(animated: animateLatest)
+        case .spoken:
+            scrollToSpokenCaption()
+        case .manual:
+            break
+        }
+    }
+
+    private func scrollToLatest(animated: Bool) {
         let rows = tableView.numberOfRows(inSection: 0)
         guard tableView.numberOfSections > 0, rows > 0 else { return }
         tableView.scrollToRow(at: IndexPath(row: rows - 1, section: 0), at: .bottom, animated: animated)
+    }
+
+    private func scrollToSpokenCaption() {
+        guard let id = viewModel.speaking, let indexPath = dataSource.indexPath(for: id) else { return }
+        let visible = tableView.bounds.inset(by: tableView.adjustedContentInset)
+        let caption = tableView.rectForRow(at: indexPath)
+        let isAbove = caption.minY < visible.minY - 1
+        let bottom = min(caption.maxY, caption.minY + visible.height)
+        guard isAbove || bottom > visible.maxY + 1 else { return }
+        let position: UITableView.ScrollPosition = isAbove || caption.height > visible.height ? .top : .bottom
+        tableView.scrollToRow(at: indexPath, at: position, animated: false)
     }
 
     func copy(_ text: String) {

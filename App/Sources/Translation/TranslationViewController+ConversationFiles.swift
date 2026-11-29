@@ -110,7 +110,7 @@ extension TranslationViewController: UIDocumentPickerDelegate, UIAdaptivePresent
     }
 
     func replaceConversation(with archive: ConversationArchive) {
-        followsLatest = true
+        captionScrollMode = .latest
         if viewModel.replaceConversation(with: archive) {
             UIAccessibility.post(notification: .announcement, argument: String(localized: "Conversation loaded"))
         } else {

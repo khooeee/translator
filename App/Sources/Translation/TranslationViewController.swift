@@ -6,6 +6,12 @@ import UniformTypeIdentifiers
 /// Language choices above the conversation, with listening controls,
 /// connection status, and microphone level at the bottom.
 final class TranslationViewController: UIViewController {
+    enum CaptionScrollMode {
+        case latest
+        case spoken
+        case manual
+    }
+
     let viewModel: TranslationViewModel
     let openAPIKeySettings: () -> Void
     let openVoiceSettings: () -> Void
@@ -33,9 +39,7 @@ final class TranslationViewController: UIViewController {
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
     var pendingExport: URL?
-    /// Whether new captions should scroll into view: true until the user
-    /// scrolls up to read earlier ones.
-    var followsLatest = true
+    var captionScrollMode: CaptionScrollMode = .latest
     /// Paragraphs of the reading view showing their original in full.
     var revealedOriginals = Set<PhraseID>()
 
@@ -89,8 +93,7 @@ final class TranslationViewController: UIViewController {
         super.viewWillTransition(to: size, with: coordinator)
         guard traitCollection.userInterfaceIdiom == .phone else { return }
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-            guard let self, self.followsLatest else { return }
-            self.scrollToLatest(animated: false)
+            self?.scrollToFollowedCaption(animateLatest: false)
         }
     }
 }

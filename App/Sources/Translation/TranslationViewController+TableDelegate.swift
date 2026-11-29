@@ -7,10 +7,11 @@ import UniformTypeIdentifiers
 
 extension TranslationViewController: UITableViewDelegate {
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
-        followsLatest = false
+        captionScrollMode = .manual
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        guard captionScrollMode == .manual else { return }
         updateFollowing(scrollView)
     }
 
@@ -18,14 +19,15 @@ extension TranslationViewController: UITableViewDelegate {
         if !decelerate { updateFollowing(scrollView) }
     }
 
-    func scrollViewDidScrollToTop(_ scrollView: UIScrollView) {
-        followsLatest = false
+    func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+        captionScrollMode = .manual
+        return true
     }
 
     /// Back at the bottom means the user wants to follow along again.
     func updateFollowing(_ scrollView: UIScrollView) {
         let distanceFromBottom = scrollView.contentSize.height - scrollView.contentOffset.y - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
-        followsLatest = distanceFromBottom < 40
+        captionScrollMode = distanceFromBottom < 40 ? .latest : .manual
     }
 
     func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
