@@ -20,7 +20,13 @@ extension TranslationViewController {
             (cell as? PhraseCell)?.showSpokenWord(range)
             (cell as? ReadingCell)?.showSpokenWord(range)
         }
-        viewModel.onSpeaksTranslationsChanged = { [weak self] _ in self?.renderSpeechToggle() }
+        viewModel.onSpeaksTranslationsChanged = { [weak self] enabled in
+            guard let self else { return }
+            if !enabled, captionScrollMode == .spoken {
+                updateFollowing(tableView)
+            }
+            renderSpeechToggle()
+        }
         viewModel.onSpeechQueueChanged = { [weak self] in self?.renderJumpButton() }
         viewModel.onLanguagesChanged = { [weak self] in self?.renderLanguages() }
         viewModel.onModeChanged = { [weak self] _ in self?.renderMode() }
@@ -58,15 +64,12 @@ extension TranslationViewController {
             snapshot.reconfigureItems(updated)
         }
 
-        let follow = followsLatest
         // Revisions arrive many times a second; animating each one makes the
         // list shimmer, so only insertions and removals animate.
         let animate = structureChanged && !UIAccessibility.isReduceMotionEnabled
         dataSource.apply(snapshot, animatingDifferences: animate) { [weak self] in
             guard let self else { return }
-            if follow {
-                self.scrollToLatest(animated: animate)
-            }
+            self.scrollToFollowedCaption(animateLatest: animate)
             self.updateEmptyState()
         }
     }

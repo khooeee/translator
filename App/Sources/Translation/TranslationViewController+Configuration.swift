@@ -50,7 +50,8 @@ extension TranslationViewController {
             self?.routePicker.present()
         }
         routePicker.onDismiss = { [audioRouter] in audioRouter.outputPicked() }
-        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: [conversation, copy, settings, audio]))
+        let menu = UIMenu(children: [captionScrollingMenu(), conversation, copy, settings, audio])
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.preferredMenuElementOrder = .fixed
         more.accessibilityLabel = String(localized: "More")
         navigationItem.rightBarButtonItem = more
@@ -71,6 +72,32 @@ extension TranslationViewController {
                   self.presentedViewController == nil else { return }
             self.showAlert(String(localized: "Picture in Picture Unavailable"), message: String(localized: "iOS couldn’t open the floating caption window."))
         }
+    }
+
+    private func captionScrollingMenu() -> UIMenu {
+        UIMenu(options: .displayInline, children: [
+            UIDeferredMenuElement.uncached { [weak self] completion in
+                guard let self else {
+                    completion([])
+                    return
+                }
+                let action = UIAction(
+                    title: String(localized: "Follow Spoken Caption"),
+                    image: UIImage(systemName: "captions.bubble"),
+                    attributes: self.viewModel.speaksTranslations ? [] : .disabled,
+                    state: self.captionScrollMode == .spoken ? .on : .off
+                ) { [weak self] _ in
+                    guard let self, self.viewModel.speaksTranslations else { return }
+                    if self.captionScrollMode == .spoken {
+                        self.updateFollowing(self.tableView)
+                    } else {
+                        self.captionScrollMode = .spoken
+                        self.scrollToFollowedCaption(animateLatest: false)
+                    }
+                }
+                completion([action])
+            },
+        ])
     }
 
     func configureHeader() {
