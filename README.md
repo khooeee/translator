@@ -203,8 +203,8 @@ Off by default; the setting is remembered. When it is on:
   silence through playback and for 300 ms afterward.
 - **Backlog.** Finished translations wait in order for playback. Spoken
   translations can lag behind the captions during fast speech. When five
-  or more are waiting, **Jump to Latest** clears the playback backlog.
-  The current phrase finishes, and new phrases can be spoken as they arrive.
+  or more are waiting, **Jump to Latest** interrupts playback and speaks the
+  newest available translation. Newer phrases can be spoken as they arrive.
 - **Stop.** Stop, turning speech off, or a phone call silences speech at once.
   Nothing more is said after Stop, even for translations that finish later.
 - **Failures.** If speech fails, a notice says so once per session. Captions

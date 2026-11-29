@@ -22,7 +22,7 @@ extension TranslationViewController {
         jump.image = UIImage(systemName: "forward.end.fill")
         jump.imagePadding = 8
         jumpButton.configuration = jump
-        jumpButton.accessibilityHint = String(localized: "Skips translations waiting to be spoken.")
+        jumpButton.accessibilityHint = String(localized: "Interrupts playback and speaks the newest available translation.")
         jumpButton.isHidden = true
         jumpButton.translatesAutoresizingMaskIntoConstraints = false
         jumpButton.addAction(UIAction { [weak self] _ in

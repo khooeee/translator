@@ -13,8 +13,8 @@ public protocol TranslationSessionControlling: Sendable {
     func stop(notice: SessionNotice?) async
     /// Whether translations are spoken aloud. Off at first.
     func setSpeaksTranslations(_ enabled: Bool) async
-    /// Skips playback for earlier phrases that have yet to be spoken.
-    func clearQueuedSpeech() async
+    /// Interrupts playback and speaks the newest available translation.
+    func jumpToLatestSpeech() async
 }
 
 /// Runs a listening session: microphone audio in, translated phrases out.
@@ -170,11 +170,17 @@ public actor TranslationSession: TranslationSessionControlling {
         }
     }
 
-    public func clearQueuedSpeech() {
-        // Ignore earlier phrases even if their translations arrive after the
-        // queue is cleared. They still finish as captions.
-        speechBacklog.removeAll()
-        speech?.clearWaiting()
+    public func jumpToLatestSpeech() {
+        guard let speech, run != nil, speaksTranslations, !suspended else { return }
+        var latest: SpeechQueue.Item?
+        // A finished translation may be waiting for an earlier one to settle.
+        if let index = speechBacklog.lastIndex(where: { $0.text != nil }),
+           let text = speechBacklog[index].text {
+            let slot = speechBacklog[index]
+            latest = SpeechQueue.Item(id: slot.id, text: text, language: slot.language)
+            speechBacklog.removeFirst(index + 1)
+        }
+        speech.jumpToLatest(latest)
     }
 
     func isCurrent(_ runID: Int) -> Bool {

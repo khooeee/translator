@@ -40,7 +40,7 @@ final class TranslationViewModel {
     /// Whether translations are spoken aloud. Remembered between launches.
     private(set) var speaksTranslations: Bool
     private var speechQueueDepth = 0
-    private var isClearingSpeechQueue = false
+    private var isJumpingToLatestSpeech = false
     private(set) var sourceLanguage: TranslationLanguage?
     private(set) var targetLanguage: TargetLanguage
     /// The mode of the session running now, or of the last one. Sets how the
@@ -79,7 +79,7 @@ final class TranslationViewModel {
     /// Converse translates both ways, so it needs two different languages.
     var canConverse: Bool { sourceLanguage != nil && sourceLanguage != targetLanguage }
     var canJumpToLatestSpeech: Bool {
-        speaksTranslations && isRunning && !isClearingSpeechQueue
+        speaksTranslations && isRunning && !isJumpingToLatestSpeech
             && speechQueueDepth >= Self.minimumSpeechQueueDepthForJump
     }
 
@@ -138,9 +138,9 @@ final class TranslationViewModel {
 
     func jumpToLatestSpeech() {
         guard canJumpToLatestSpeech else { return }
-        isClearingSpeechQueue = true
+        isJumpingToLatestSpeech = true
         onSpeechQueueChanged?()
-        Task { [session] in await session.clearQueuedSpeech() }
+        Task { [session] in await session.jumpToLatestSpeech() }
     }
 
     func setSourceLanguage(_ language: TranslationLanguage?) {
@@ -250,7 +250,7 @@ final class TranslationViewModel {
             onSpokenWordChanged?(id, range)
         case .speechQueueDepth(let count):
             speechQueueDepth = count
-            if count == 0 { isClearingSpeechQueue = false }
+            if count < Self.minimumSpeechQueueDepthForJump { isJumpingToLatestSpeech = false }
             onSpeechQueueChanged?()
         }
     }
