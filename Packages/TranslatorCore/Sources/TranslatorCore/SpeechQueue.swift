@@ -19,6 +19,7 @@ public final class SpeechQueue: Sendable {
     public enum Event: Sendable, Equatable {
         /// This phrase is being spoken; nil once nothing is.
         case speaking(PhraseID?)
+        case spokenWord(PhraseID, NSRange?)
         /// The number of translations waiting to be spoken.
         case waitingCount(Int)
         /// A phrase could not be spoken. The error is nil when the failure
@@ -42,7 +43,7 @@ public final class SpeechQueue: Sendable {
         var floorTaken = false
         /// The next waiting phrase's audio, requested while the current
         /// phrase plays so it starts the moment that one ends.
-        var prefetch: (id: PhraseID, stream: AsyncThrowingStream<Data, Error>)?
+        var prefetch: (id: PhraseID, stream: AsyncThrowingStream<SpeechChunk, Error>)?
     }
 
     private let synthesizer: any SpeechSynthesizing
@@ -138,12 +139,12 @@ public final class SpeechQueue: Sendable {
         // The lookahead is always for the phrase at the front of the queue.
         let stream = state.prefetch?.id == item.id ? state.prefetch?.stream : nil
         state.prefetch = nil
+        continuation.yield(.speaking(item.id))
         let task = Task {
             await self.speak(item, stream: stream)
             self.finished(item.id)
         }
         state.current = (item.id, task)
-        continuation.yield(.speaking(item.id))
     }
 
     /// Requests the next waiting phrase's audio while the current one plays,
@@ -157,9 +158,11 @@ public final class SpeechQueue: Sendable {
         state.prefetch = (next.id, synthesizer.synthesize(next.text, language: next.language))
     }
 
-    private func speak(_ item: Item, stream: AsyncThrowingStream<Data, Error>?) async {
+    private func speak(_ item: Item, stream: AsyncThrowingStream<SpeechChunk, Error>?) async {
         do {
-            try await player.play(stream ?? synthesizer.synthesize(item.text, language: item.language))
+            try await player.play(stream ?? synthesizer.synthesize(item.text, language: item.language)) { [continuation] range in
+                continuation.yield(.spokenWord(item.id, range))
+            }
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             continuation.yield(.failed(error as? ServiceError))

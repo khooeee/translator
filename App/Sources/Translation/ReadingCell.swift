@@ -60,7 +60,7 @@ final class ReadingCell: UITableViewCell {
         return true
     }
 
-    func configure(with phrase: Phrase, isSpeaking: Bool, showsOriginal: Bool) {
+    func configure(with phrase: Phrase, isSpeaking: Bool, spokenWord: NSRange?, showsOriginal: Bool) {
         let showsOnlySource = phrase.isSpokenInTargetLanguage || phrase.translation == .unavailable(.outsideLanguagePair)
         var notes: [String] = []
         var paragraph = phrase.sourceText
@@ -100,7 +100,12 @@ final class ReadingCell: UITableViewCell {
         originalLabel.text = phrase.sourceText
         originalLabel.numberOfLines = showsOriginal ? 0 : 1
 
+        if let spokenWord { showSpokenWord(spokenWord) }
         updateAccessibility(for: phrase, paragraph: paragraph, isSpeaking: isSpeaking, showsOriginal: showsOriginal)
+    }
+
+    func showSpokenWord(_ range: NSRange?) {
+        SpokenWordHighlight.show(range, on: paragraphLabel)
     }
 
     private func updateAccessibility(for phrase: Phrase, paragraph: String, isSpeaking: Bool, showsOriginal: Bool) {

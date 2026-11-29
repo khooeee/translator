@@ -136,7 +136,7 @@ let consumer = Task {
                 collector.speechStarts.append((id, Date()))
                 print("  🔈 speaking \(id)")
             }
-        case .level, .speechQueueDepth:
+        case .level, .speechQueueDepth, .spokenWord:
             break
         }
     }

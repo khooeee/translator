@@ -3,7 +3,7 @@ import Foundation
 extension InworldClient {
     // MARK: SpeechSynthesizing
 
-    public func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<Data, Error> {
+    public func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<SpeechChunk, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
@@ -17,7 +17,8 @@ extension InworldClient {
         }
     }
 
-    func runSynthesis(_ text: String, language: TargetLanguage, yield: @Sendable (Data) -> Void) async throws {
+    func runSynthesis(_ text: String, language: TargetLanguage, yield: @Sendable (SpeechChunk) -> Void) async throws {
+        let original = text
         var text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.utf16.count > Self.maxSpeechLength {
             text.removeLast()
@@ -37,6 +38,8 @@ extension InworldClient {
                 voiceId: voiceID,
                 modelId: configuration.ttsModel,
                 language: language.rawValue,
+                timestampType: "WORD",
+                timestampTransportStrategy: "SYNC",
                 // PCM is headerless; LINEAR16 would put a WAV header on every chunk.
                 audioConfig: .init(
                     audioEncoding: "PCM",
@@ -51,14 +54,18 @@ extension InworldClient {
         guard let http = response as? HTTPURLResponse else { throw ServiceError.invalidResponse }
         guard http.statusCode == 200 else { throw Self.error(for: http) }
 
-        // One JSON object per line, each with a piece of the audio.
+        // Alignment is relative to the trimmed text sent to Inworld.
+        var alignment = InworldSpeechAlignment(text: text, original: original)
         let decoder = JSONDecoder()
         for try await line in bytes.lines {
-            guard let chunk = try? decoder.decode(SpeechChunk.self, from: Data(line.utf8)) else { continue }
+            guard let chunk = try? decoder.decode(SpeechResponse.self, from: Data(line.utf8)) else { continue }
             // Failures after the response has started arrive in-band.
             if let error = chunk.error { throw Self.error(forStatusCode: error.code) }
-            if let audio = chunk.result?.audioContent.flatMap({ Data(base64Encoded: $0) }), !audio.isEmpty {
-                yield(audio)
+            guard let result = chunk.result else { continue }
+            let pcm = result.audioContent.flatMap { Data(base64Encoded: $0) } ?? Data()
+            let words = result.alignment.map { alignment.consume($0) } ?? []
+            if !pcm.isEmpty || !words.isEmpty {
+                yield(SpeechChunk(pcm: pcm, words: words))
             }
         }
     }

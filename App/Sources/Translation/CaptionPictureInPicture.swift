@@ -54,13 +54,20 @@ final class CaptionPictureInPicture: NSObject {
         sourceView.videoLayer.videoGravity = .resizeAspect
     }
 
-    func update(phrases: [Phrase], speaking: PhraseID?, emptyText: String) {
+    func update(phrases: [Phrase], speaking: PhraseID?, spokenWord: NSRange?, emptyText: String) {
         // Six rows cover the canvas even when each has only one line.
-        let rows = phrases.suffix(6).map { CaptionFrame.Row(phrase: $0, isSpeaking: $0.id == speaking) }
+        let rows = phrases.suffix(6).map { phrase in
+            let isSpeaking = phrase.id == speaking
+            return CaptionFrame.Row(phrase: phrase, isSpeaking: isSpeaking, spokenWord: isSpeaking ? spokenWord : nil)
+        }
         let next = CaptionFrame.Content(rows: rows, emptyText: rows.isEmpty ? emptyText : "")
         guard next != content else { return }
+        let wordChanged = rows.first(where: \.isSpeaking)?.spokenWord != content.rows.first(where: \.isSpeaking)?.spokenWord
         content = next
-        if !paused.withLock({ $0 }) { frame = nil }
+        if !paused.withLock({ $0 }) {
+            frame = nil
+            if wordChanged, phase == .active { enqueueFrame() }
+        }
     }
 
     func toggle() {
@@ -110,12 +117,7 @@ final class CaptionPictureInPicture: NSObject {
     private func sendFrame(startDeadline: ContinuousClock.Instant) -> Bool {
         guard isEngaged else { return false }
         let layer = sourceView.videoLayer
-        let renderer = layer.sampleBufferRenderer
-        if renderer.requiresFlushToResumeDecoding { renderer.flush() }
-        if renderer.isReadyForMoreMediaData {
-            if frame == nil { frame = CaptionFrame(content: content) }
-            if let buffer = frame?.makeSampleBuffer() { renderer.enqueue(buffer) }
-        }
+        enqueueFrame()
         if phase == .preparing {
             if layer.isReadyForDisplay, controller.isPictureInPicturePossible {
                 phase = .starting
@@ -127,6 +129,14 @@ final class CaptionPictureInPicture: NSObject {
             }
         }
         return true
+    }
+
+    private func enqueueFrame() {
+        let renderer = sourceView.videoLayer.sampleBufferRenderer
+        if renderer.requiresFlushToResumeDecoding { renderer.flush() }
+        guard renderer.isReadyForMoreMediaData else { return }
+        if frame == nil { frame = CaptionFrame(content: content) }
+        if let buffer = frame?.makeSampleBuffer() { renderer.enqueue(buffer) }
     }
 }
 

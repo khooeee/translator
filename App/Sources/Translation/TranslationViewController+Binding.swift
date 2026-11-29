@@ -15,6 +15,14 @@ extension TranslationViewController {
             guard let self else { return }
             self.statusView.show(self.viewModel.status, speaking: speaking != nil)
         }
+        viewModel.onSpokenWordChanged = { [weak self] id, range in
+            guard let self else { return }
+            if let pictureInPicture, pictureInPicture.isEngaged { updatePictureInPicture(pictureInPicture) }
+            guard let indexPath = dataSource.indexPath(for: id) else { return }
+            let cell = tableView.cellForRow(at: indexPath)
+            (cell as? PhraseCell)?.showSpokenWord(range)
+            (cell as? ReadingCell)?.showSpokenWord(range)
+        }
         viewModel.onSpeaksTranslationsChanged = { [weak self] _ in self?.renderSpeechToggle() }
         viewModel.onSpeechQueueChanged = { [weak self] in self?.renderJumpButton() }
         viewModel.onLanguagesChanged = { [weak self] in self?.renderLanguages() }

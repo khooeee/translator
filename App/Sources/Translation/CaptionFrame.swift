@@ -24,10 +24,12 @@ struct CaptionFrame {
         let translation: String?
         let isTranslating: Bool
         let isSpeaking: Bool
+        let spokenWord: NSRange?
 
-        init(phrase: Phrase, isSpeaking: Bool) {
+        init(phrase: Phrase, isSpeaking: Bool, spokenWord: NSRange?) {
             original = phrase.sourceText
             self.isSpeaking = isSpeaking
+            self.spokenWord = spokenWord
             if phrase.isSpokenInTargetLanguage {
                 translation = nil
                 isTranslating = false
@@ -153,7 +155,7 @@ struct CaptionFrame {
             if let text = row.translation {
                 translation = row.isTranslating
                     ? Text(text, size: 28, weight: .regular, color: UIColor(white: 0.8, alpha: 1))
-                    : Text(text, size: 32, weight: .semibold, color: .white)
+                    : Text(text, size: 32, weight: .semibold, color: .white, spokenWord: row.spokenWord)
             } else {
                 translation = nil
             }
@@ -181,15 +183,17 @@ struct CaptionFrame {
         let value: NSAttributedString
         let height: CGFloat
 
-        init(_ text: String, size: CGFloat, weight: UIFont.Weight, color: UIColor) {
+        init(_ text: String, size: CGFloat, weight: UIFont.Weight, color: UIColor, spokenWord: NSRange? = nil) {
             let paragraph = NSMutableParagraphStyle()
             paragraph.alignment = .natural
             paragraph.lineBreakMode = .byWordWrapping
-            value = NSAttributedString(string: text, attributes: [
+            let caption = NSMutableAttributedString(string: text, attributes: [
                 .font: UIFont.systemFont(ofSize: size, weight: weight),
                 .foregroundColor: color,
                 .paragraphStyle: paragraph,
             ])
+            SpokenWordHighlight.apply(spokenWord, to: caption, background: UIColor(red: 0.66, green: 0.18, blue: 0.39, alpha: 1))
+            value = caption
             height = ceil(value.boundingRect(with: CGSize(width: CaptionFrame.textWidth, height: .greatestFiniteMagnitude),
                                              options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height)
         }

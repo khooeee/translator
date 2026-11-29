@@ -74,7 +74,7 @@ final class PhraseCell: UITableViewCell {
         ])
     }
 
-    func configure(with phrase: Phrase, isSpeaking: Bool = false) {
+    func configure(with phrase: Phrase, isSpeaking: Bool, spokenWord: NSRange?) {
         let spokenInTargetLanguage = phrase.isSpokenInTargetLanguage
         let targetName = phrase.targetLanguage.name()
         let outsideLanguagePair = phrase.translation == .unavailable(.outsideLanguagePair)
@@ -132,7 +132,12 @@ final class PhraseCell: UITableViewCell {
             translationLabel.textColor = TranslationTheme.secondaryText
         }
 
+        if let spokenWord { showSpokenWord(spokenWord) }
         updateAccessibility(for: phrase, isSpeaking: isSpeaking)
+    }
+
+    func showSpokenWord(_ range: NSRange?) {
+        SpokenWordHighlight.show(range, on: translationLabel)
     }
 
     private func updateAccessibility(for phrase: Phrase, isSpeaking: Bool) {

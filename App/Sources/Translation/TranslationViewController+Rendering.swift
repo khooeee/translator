@@ -78,7 +78,7 @@ extension TranslationViewController {
     }
 
     func updatePictureInPicture(_ pictureInPicture: CaptionPictureInPicture) {
-        pictureInPicture.update(phrases: viewModel.phrases, speaking: viewModel.speaking,
+        pictureInPicture.update(phrases: viewModel.phrases, speaking: viewModel.speaking, spokenWord: viewModel.spokenWord,
                                 emptyText: ConnectionStatusView.describe(viewModel.status).0)
     }
 
