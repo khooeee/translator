@@ -68,12 +68,30 @@ extension InworldClient {
         let voiceId: String
         let modelId: String
         let language: String
+        let timestampType: String
+        let timestampTransportStrategy: String
         let audioConfig: AudioConfig
     }
 
-    struct SpeechChunk: Decodable {
+    struct SpeechResponse: Decodable {
         struct Result: Decodable {
+            private struct TimestampInfo: Decodable {
+                let wordAlignment: InworldSpeechAlignment.Tokens?
+            }
+
             let audioContent: String?
+            let alignment: InworldSpeechAlignment.Tokens?
+
+            private enum CodingKeys: String, CodingKey {
+                case audioContent, timestampInfo
+            }
+
+            init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                audioContent = try container.decodeIfPresent(String.self, forKey: .audioContent)
+                // Optional alignment should never make an audio chunk unplayable.
+                alignment = (try? container.decode(TimestampInfo.self, forKey: .timestampInfo))?.wordAlignment
+            }
         }
 
         struct ErrorPayload: Decodable {

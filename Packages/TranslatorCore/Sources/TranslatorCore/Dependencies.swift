@@ -247,13 +247,13 @@ public enum SpeechAudio {
 }
 
 public protocol SpeechSynthesizing: Sendable {
-    /// Streams `text` as `SpeechAudio`, chunk by chunk as it is generated.
+    /// Streams `text` as `SpeechAudio` with optional word timing as it is generated.
     /// Cancelling the consumer cancels the request.
-    func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<Data, Error>
+    func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<SpeechChunk, Error>
 }
 
 public extension SpeechSynthesizing {
-    func synthesize(_ text: String) -> AsyncThrowingStream<Data, Error> {
+    func synthesize(_ text: String) -> AsyncThrowingStream<SpeechChunk, Error> {
         synthesize(text, language: .english)
     }
 }
@@ -262,7 +262,11 @@ public protocol SpeechPlaying: Sendable {
     /// Plays `SpeechAudio` as it arrives and returns once all of it has been
     /// heard. Throws `CancellationError` if the calling task is cancelled,
     /// after stopping the sound. One call at a time.
-    func play(_ audio: AsyncThrowingStream<Data, Error>) async throws
+    /// Calls `onWord` with the audible word's text range, or nil during a pause.
+    func play(
+        _ audio: AsyncThrowingStream<SpeechChunk, Error>,
+        onWord: @escaping @Sendable (NSRange?) -> Void
+    ) async throws
 }
 
 // MARK: - Connectivity

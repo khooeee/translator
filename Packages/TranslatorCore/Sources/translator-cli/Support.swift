@@ -64,7 +64,7 @@ final class MeteredSynthesizer: SpeechSynthesizing {
         totals.withLock { $0 }
     }
 
-    func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<Data, Error> {
+    func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<SpeechChunk, Error> {
         let upstream = inner.synthesize(text, language: language)
         let requestedAt = Date()
         totals.withLock {
@@ -76,7 +76,7 @@ final class MeteredSynthesizer: SpeechSynthesizing {
                 do {
                     var started = false
                     for try await chunk in upstream {
-                        if !started {
+                        if !started, !chunk.pcm.isEmpty {
                             started = true
                             self.totals.withLock { $0.firstAudio.append(Date().timeIntervalSince(requestedAt)) }
                         }

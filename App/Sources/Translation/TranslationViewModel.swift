@@ -25,6 +25,7 @@ final class TranslationViewModel {
     /// A translation was completed, for VoiceOver to read out.
     var onTranslationCompleted: ((Phrase) -> Void)?
     var onSpeakingChanged: ((PhraseID?) -> Void)?
+    var onSpokenWordChanged: ((PhraseID, NSRange?) -> Void)?
     var onSpeaksTranslationsChanged: ((Bool) -> Void)?
     var onSpeechQueueChanged: (() -> Void)?
     var onLanguagesChanged: (() -> Void)?
@@ -35,6 +36,7 @@ final class TranslationViewModel {
     private(set) var notice: Notice?
     /// The phrase whose translation is being spoken aloud.
     private(set) var speaking: PhraseID?
+    private(set) var spokenWord: NSRange?
     /// Whether translations are spoken aloud. Remembered between launches.
     private(set) var speaksTranslations: Bool
     private var speechQueueDepth = 0
@@ -235,12 +237,17 @@ final class TranslationViewModel {
             guard id != speaking else { return }
             let previous = speaking
             speaking = id
+            spokenWord = nil
             onSpeakingChanged?(id)
             // The phrases that started and stopped being spoken show it.
             let changed = [previous, id].compactMap { $0 }.filter { positions[$0] != nil }
             if !changed.isEmpty {
                 onPhrasesChanged?(PhraseChanges(updated: changed))
             }
+        case .spokenWord(let id, let range):
+            guard id == speaking, range != spokenWord else { return }
+            spokenWord = range
+            onSpokenWordChanged?(id, range)
         case .speechQueueDepth(let count):
             speechQueueDepth = count
             if count == 0 { isClearingSpeechQueue = false }
