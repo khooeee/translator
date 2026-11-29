@@ -46,7 +46,8 @@ extension TranslationViewController {
             copyAction(.both, title: String(localized: "Copy Both"), icon: "doc.on.clipboard"),
         ])
         let settings = UIMenu(options: .displayInline, children: [apiKey, voice, speed])
-        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: [conversation, copy, settings]))
+        let audio = AudioRouteMenu.make(router: audioRouter)
+        let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: UIMenu(children: [conversation, copy, settings, audio]))
         more.preferredMenuElementOrder = .fixed
         more.accessibilityLabel = String(localized: "More")
         navigationItem.rightBarButtonItem = more

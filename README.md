@@ -32,6 +32,13 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   [30 languages of Inworld STT-1](https://docs.inworld.ai/stt/languages).
 - Optionally, the phone reads each translation aloud with Inworld
   TTS. Turn it on with the speaker button.
+- With headphones connected, **⋯ → Input** chooses the microphone: the
+  phone's or the headset's. **⋯ → Output** chooses where translations
+  play: the headphones or the phone's speaker. For example, the iPhone
+  microphone can listen to the person across from you while translations
+  play in your AirPods. A headset's microphone can't be used with the
+  phone's speaker, so that pairing is unavailable. The menus list what's
+  connected, and the app remembers the choice.
 
 ## Setup
 
@@ -186,8 +193,10 @@ Off by default; the setting is remembered. When it is on:
 - **Listening during playback.** Captions continue while the phone speaks,
   so a reply that starts over a translation is heard from its first word.
   On the built-in speaker and microphone, Apple's voice processing cancels
-  the phone's own voice. Wired headphones and Bluetooth hands-free headsets
-  with hardware voice processing need no cancellation. On any other route,
+  the phone's own voice. It does the same for Bluetooth headphones with
+  the phone's microphone, since a Bluetooth output may be a speaker.
+  Wired headphones and Bluetooth hands-free headsets with hardware voice
+  processing need no cancellation. On any other route,
   or if voice processing can't start, the microphone sends silence through
   playback and for 300 ms afterward to avoid feeding translations back
   into the app.
@@ -200,7 +209,12 @@ Off by default; the setting is remembered. When it is on:
 - **Failures.** If speech fails, a notice says so once per session. Captions
   carry on.
 - **Audio.** The audio session is `.playAndRecord` with `.defaultToSpeaker`,
-  so speech uses the loudspeaker when there's no headset route. Audio
+  so speech uses the loudspeaker when there's no headset route. With the
+  phone's microphone, Bluetooth headphones connect as high-quality output
+  only (A2DP). With the headset's microphone, they connect hands-free
+  (HFP), which carries the microphone and lower-quality sound together.
+  Choosing the phone's speaker over connected headphones overrides the
+  output port, and the app reapplies it after route changes. Audio
   streams from `/tts/v1/voice:stream` as raw 24 kHz PCM and starts playing
   with the first chunk.
 - **Speed.** **⋯ → Speed** sets how fast translations are spoken, from 0.5×
@@ -420,6 +434,14 @@ the mock, because it plays a script whatever audio it receives.
 - [ ] **Interruptions.**
   - A phone call or Siri pauses listening, and it resumes afterward.
   - Another app taking the mic stops listening with a notice.
+- [ ] **Input and output.** With AirPods, then wired headphones, try each
+  pairing in **⋯ → Input** and **⋯ → Output**, while idle and mid-session:
+  - iPhone microphone with AirPods: translations play in the AirPods in
+    full quality, and captions continue while they play.
+  - The headset's microphone: speech and sound both use the headset.
+  - iPhone speaker: translations play from the phone with headphones still
+    connected, and stay there after reconnecting the headphones.
+  - The choice survives restarting the app.
 - [ ] **Route changes.** Plug in or unplug wired headphones, and connect or
   disconnect AirPods. Listening should continue.
 - [ ] **Background sessions.** Start listening, switch apps, then lock the

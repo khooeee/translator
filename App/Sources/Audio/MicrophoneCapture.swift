@@ -26,6 +26,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
     private let speechFormat = AVAudioFormat(standardFormatWithSampleRate: Double(SpeechAudio.sampleRate), channels: 1)!
     private let gate = SpeechGate()
     private let speakerVoiceProcessing: Bool
+    private let router: AudioRouter
     private var graph: CaptureGraph?
     private var playback: PlaybackTracker?
     private var converter: PCMConverter?
@@ -34,7 +35,8 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
     private var observers: [any NSObjectProtocol] = []
     private var isInterrupted = false
 
-    init(speakerVoiceProcessing: Bool = true) {
+    init(router: AudioRouter, speakerVoiceProcessing: Bool = true) {
+        self.router = router
         self.speakerVoiceProcessing = speakerVoiceProcessing
     }
 
@@ -46,12 +48,12 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
 
         let session = AVAudioSession.sharedInstance()
         do {
-            // Default mode keeps the system's gain control, which helps with
-            // speakers at different distances from the phone. Play-and-record
-            // plays spoken translations through the speaker.
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
+            // The router's category keeps the default mode and its gain
+            // control, which helps with speakers at different distances.
+            try router.prepare(session)
             try session.setPreferredIOBufferDuration(0.02)
             try session.setActive(true)
+            router.activated()
         } catch {
             Self.log.error("Audio session setup failed: \(error.localizedDescription, privacy: .public)")
             throw AudioCaptureError.unavailable
@@ -98,6 +100,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
             graph.engine.stop()
             self.graph = nil
             // Let other apps' audio resume now that the microphone is free.
+            router.deactivating()
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         converter = nil
@@ -201,6 +204,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
             }
             do {
                 try AVAudioSession.sharedInstance().setActive(true)
+                router.activated()
                 try startEngine(graph)
                 events?.yield(.interruptionEnded(resumed: true))
             } catch {
@@ -242,7 +246,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
                 guard !tracker.isCancelled else { break }
                 pending.append(data)
                 let usable = pending.count - pending.count % 2
-                guard usable > 0, let buffer = makeBuffer(pending.prefix(usable)) else { continue }
+                guard usable > 0, let buffer = SpeechBuffer.make(pending.prefix(usable), format: speechFormat) else { continue }
                 pending.removeFirst(usable)
                 // Starting a player on a stopped engine raises an exception.
                 guard engine.isRunning else {
@@ -270,22 +274,6 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         playback = nil
         graph?.player.stop()
         gate.stopPlayback()
-    }
-
-    private func makeBuffer(_ pcm: Data) -> AVAudioPCMBuffer? {
-        let frames = pcm.count / 2
-        guard frames > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: speechFormat, frameCapacity: AVAudioFrameCount(frames)),
-              let channel = buffer.floatChannelData?[0]
-        else { return nil }
-        pcm.withUnsafeBytes { raw in
-            for index in 0..<frames {
-                let sample = Int16(littleEndian: raw.loadUnaligned(fromByteOffset: index * 2, as: Int16.self))
-                channel[index] = Float(sample) / 32_768
-            }
-        }
-        buffer.frameLength = AVAudioFrameCount(frames)
-        return buffer
     }
 
     // MARK: Permission

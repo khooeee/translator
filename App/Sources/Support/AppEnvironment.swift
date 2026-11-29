@@ -20,6 +20,7 @@ struct AppEnvironment {
     let client: InworldClient
     let speechVoice: SpeechVoicePreference
     let speechSpeed: SpeechSpeedPreference
+    let audioRouter: AudioRouter
     let viewModel: TranslationViewModel
     let autoStart: ListeningMode?
 
@@ -51,8 +52,10 @@ struct AppEnvironment {
             selectedSpeakingRate: { await speechSpeed.rate },
             apiKey: apiKey
         )
+        let audioRouter = AudioRouter(defaults: defaults)
+        self.audioRouter = audioRouter
         let audio: any AudioCapturing & SpeechPlaying = Self.sampleAudio(overrides)
-            ?? MicrophoneCapture(speakerVoiceProcessing: speakerVoiceProcessing)
+            ?? MicrophoneCapture(router: audioRouter, speakerVoiceProcessing: speakerVoiceProcessing)
         let session = TranslationSession(
             audio: audio,
             connector: WebSocketSTTConnector(),

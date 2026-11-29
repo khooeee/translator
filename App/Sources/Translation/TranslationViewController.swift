@@ -10,6 +10,7 @@ final class TranslationViewController: UIViewController {
     let openAPIKeySettings: () -> Void
     let openVoiceSettings: () -> Void
     let openSpeedSettings: () -> Void
+    let audioRouter: AudioRouter
 
     let statusView = ConnectionStatusView()
     let levelMeter = LevelMeterView()
@@ -35,11 +36,13 @@ final class TranslationViewController: UIViewController {
 
     init(
         viewModel: TranslationViewModel,
+        audioRouter: AudioRouter,
         openAPIKeySettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
         openSpeedSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
+        self.audioRouter = audioRouter
         self.openAPIKeySettings = openAPIKeySettings
         self.openVoiceSettings = openVoiceSettings
         self.openSpeedSettings = openSpeedSettings

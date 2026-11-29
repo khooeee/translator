@@ -6,10 +6,12 @@ enum PlaybackRoute {
         let handsFreeInput = route.inputs.first { $0.portType == .bluetoothHFP }
         let usesBuiltInMic = route.inputs.count == 1 && route.inputs.first?.portType == .builtInMic
 
-        // Every active output must qualify. Generic Bluetooth outputs can be speakers.
+        // Every active output must qualify. Bluetooth headphones playing while
+        // the phone's microphone listens could be a speaker, so they need echo
+        // cancellation like the loudspeaker.
         return !route.outputs.isEmpty && route.outputs.allSatisfy { output in
             switch output.portType {
-            case .builtInSpeaker:
+            case .builtInSpeaker, .bluetoothA2DP, .bluetoothLE:
                 return voiceProcessingEnabled && usesBuiltInMic
             case .headphones:
                 return true
