@@ -9,7 +9,7 @@ final class TranslationEmptyView: UIView {
         artwork.isAccessibilityElement = false
 
         let label = UILabel()
-        label.text = String(localized: "Tap Converse to talk with someone, or Start Speech to follow a talk.")
+        label.text = String(localized: "Tap Converse to talk with someone, or Speech to follow a talk.")
         label.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .title3))
         label.adjustsFontForContentSizeCategory = true
         label.textColor = TranslationTheme.secondaryText

@@ -1,7 +1,7 @@
 import TranslatorCore
 import UIKit
 
-/// The bottom row: the speech toggle, then Converse and Start Speech. The
+/// The bottom row: the speech toggle, then Converse and Speech. The
 /// button that started listening becomes Stop.
 extension TranslationViewController {
     func configureButtons() {
@@ -76,7 +76,7 @@ extension TranslationViewController {
                     configuration.image = UIImage(systemName: "bubble.left.and.bubble.right.fill")
                     button.accessibilityHint = String(localized: "Translates a conversation both ways between the From and To languages.")
                 case .speech:
-                    configuration.title = String(localized: "Start Speech")
+                    configuration.title = String(localized: "Speech")
                     configuration.image = UIImage(systemName: "mic.fill")
                     button.accessibilityHint = String(localized: "Follows one person speaking and translates whole sentences into the To language.")
                 }
