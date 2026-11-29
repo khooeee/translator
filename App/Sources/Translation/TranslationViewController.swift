@@ -15,12 +15,12 @@ final class TranslationViewController: UIViewController {
     let levelMeter = LevelMeterView()
     let sourceButton = UIButton(configuration: .tinted())
     let targetButton = UIButton(configuration: .tinted())
-    let bidirectionalButton = UIButton(configuration: .gray())
     let tableView = UITableView(frame: .zero, style: .plain)
     let emptyView = TranslationEmptyView()
     let noticeView = NoticeView()
     let jumpButton = UIButton(configuration: .filled())
-    let startButton = UIButton(configuration: .filled())
+    let converseButton = UIButton(configuration: .filled())
+    let speechButton = UIButton(configuration: .filled())
     let speakButton = UIButton(configuration: .gray())
     let pictureInPicture = CaptionPictureInPicture.makeIfSupported()
     var pictureInPictureButton: UIBarButtonItem?
@@ -30,6 +30,8 @@ final class TranslationViewController: UIViewController {
     /// Whether new captions should scroll into view: true until the user
     /// scrolls up to read earlier ones.
     var followsLatest = true
+    /// Paragraphs of the reading view showing their original in full.
+    var revealedOriginals = Set<PhraseID>()
 
     init(
         viewModel: TranslationViewModel,

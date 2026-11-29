@@ -19,13 +19,12 @@ extension TranslationViewController {
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitVerticalSizeClass.self]) { (controller: TranslationViewController, _) in
             updateLanguagePickerAxis(controller.traitCollection)
         }
-        let languageRow = UIStackView(arrangedSubviews: [languagePickers, bidirectionalButton])
-        languageRow.alignment = .center
-        languageRow.spacing = 8
+        let languageRow = languagePickers
         languageRow.translatesAutoresizingMaskIntoConstraints = false
 
-        let controls = UIStackView(arrangedSubviews: [speakButton, startButton])
-        controls.spacing = 12
+        let controls = UIStackView(arrangedSubviews: [speakButton, converseButton, speechButton])
+        controls.alignment = .center
+        controls.spacing = 10
 
         let statusRow = UIStackView(arrangedSubviews: [statusView, levelMeter])
         statusRow.alignment = .center
@@ -50,8 +49,6 @@ extension TranslationViewController {
             languageRow.trailingAnchor.constraint(equalTo: readable.trailingAnchor),
             sourceButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             targetButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-            bidirectionalButton.widthAnchor.constraint(equalToConstant: 44),
-            bidirectionalButton.heightAnchor.constraint(equalToConstant: 44),
 
             tableView.topAnchor.constraint(equalTo: languageRow.bottomAnchor, constant: 8),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -67,8 +64,11 @@ extension TranslationViewController {
             bottomStack.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
             bottomStack.trailingAnchor.constraint(equalTo: readable.trailingAnchor),
             bottomStack.bottomAnchor.constraint(equalTo: margins.bottomAnchor, constant: -8),
-            startButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
-            speakButton.widthAnchor.constraint(equalTo: speakButton.heightAnchor),
+            converseButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
+            speechButton.heightAnchor.constraint(equalTo: converseButton.heightAnchor),
+            speechButton.widthAnchor.constraint(equalTo: converseButton.widthAnchor),
+            speakButton.widthAnchor.constraint(equalToConstant: 48),
+            speakButton.heightAnchor.constraint(equalTo: speakButton.widthAnchor),
             levelMeter.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
         tableView.cellLayoutMarginsFollowReadableWidth = true

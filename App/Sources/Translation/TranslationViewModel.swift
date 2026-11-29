@@ -17,7 +17,6 @@ final class TranslationViewModel {
     private static let minimumSpeechQueueDepthForJump = 5
     static let sourceLanguageKey = "SourceLanguage"
     static let targetLanguageKey = "TargetLanguage"
-    static let bidirectionalKey = "BidirectionalTranslation"
 
     var onPhrasesChanged: ((PhraseChanges) -> Void)?
     var onStatusChanged: ((SessionStatus) -> Void)?
@@ -29,6 +28,7 @@ final class TranslationViewModel {
     var onSpeaksTranslationsChanged: ((Bool) -> Void)?
     var onSpeechQueueChanged: (() -> Void)?
     var onLanguagesChanged: (() -> Void)?
+    var onModeChanged: ((ListeningMode) -> Void)?
 
     private(set) var phrases: [Phrase] = []
     private(set) var status: SessionStatus = .idle
@@ -41,7 +41,9 @@ final class TranslationViewModel {
     private var isClearingSpeechQueue = false
     private(set) var sourceLanguage: TranslationLanguage?
     private(set) var targetLanguage: TargetLanguage
-    private var prefersBidirectional: Bool
+    /// The mode of the session running now, or of the last one. Sets how the
+    /// conversation is shown.
+    private(set) var mode = ListeningMode.conversation
 
     private let session: any TranslationSessionControlling
     private let defaults: UserDefaults
@@ -56,7 +58,6 @@ final class TranslationViewModel {
         speaksTranslations = defaults.bool(forKey: Self.speaksTranslationsKey)
         sourceLanguage = defaults.string(forKey: Self.sourceLanguageKey).flatMap(TranslationLanguage.init(rawValue:))
         targetLanguage = defaults.string(forKey: Self.targetLanguageKey).flatMap(TargetLanguage.init(rawValue:)) ?? .english
-        prefersBidirectional = defaults.bool(forKey: Self.bidirectionalKey)
         events = Task { [weak self, events = session.events] in
             for await event in events {
                 self?.apply(event)
@@ -73,8 +74,8 @@ final class TranslationViewModel {
 
     var isRunning: Bool { status.isRunning }
     var canChangeLanguages: Bool { status == .idle }
-    var canUseBidirectional: Bool { sourceLanguage != nil && sourceLanguage != targetLanguage }
-    var isBidirectional: Bool { canUseBidirectional && prefersBidirectional }
+    /// Converse translates both ways, so it needs two different languages.
+    var canConverse: Bool { sourceLanguage != nil && sourceLanguage != targetLanguage }
     var canJumpToLatestSpeech: Bool {
         speaksTranslations && isRunning && !isClearingSpeechQueue
             && speechQueueDepth >= Self.minimumSpeechQueueDepthForJump
@@ -86,27 +87,34 @@ final class TranslationViewModel {
 
     // MARK: Actions
 
-    func toggle() {
+    func toggle(_ mode: ListeningMode) {
         if isRunning {
             stop()
         } else {
-            start()
+            start(mode)
         }
     }
 
-    func start() {
+    func start(_ mode: ListeningMode) {
         guard !isRunning else { return }
         guard hasAPIKey() else {
             show(Notice(message: String(localized: "Add your Inworld API key to start translating."), action: .openAPIKeySettings))
             return
         }
+        guard mode != .conversation || canConverse else {
+            show(Notice(message: String(localized: "To converse, set From and To to two different languages."), action: .chooseSourceLanguage))
+            return
+        }
         show(nil)
+        if self.mode != mode {
+            self.mode = mode
+            onModeChanged?(mode)
+        }
         let sourceLanguage = self.sourceLanguage
         let targetLanguage = self.targetLanguage
-        let bidirectional = isBidirectional
         apply(.status(.starting))
         Task {
-            await session.start(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, bidirectional: bidirectional)
+            await session.start(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, mode: mode)
         }
     }
 
@@ -137,20 +145,21 @@ final class TranslationViewModel {
         guard canChangeLanguages, sourceLanguage != language else { return }
         sourceLanguage = language
         defaults.set(language?.rawValue, forKey: Self.sourceLanguageKey)
-        onLanguagesChanged?()
+        languagesChanged()
     }
 
     func setTargetLanguage(_ language: TargetLanguage) {
         guard canChangeLanguages, targetLanguage != language else { return }
         targetLanguage = language
         defaults.set(language.rawValue, forKey: Self.targetLanguageKey)
-        onLanguagesChanged?()
+        languagesChanged()
     }
 
-    func toggleBidirectional() {
-        guard canChangeLanguages, canUseBidirectional else { return }
-        prefersBidirectional.toggle()
-        defaults.set(prefersBidirectional, forKey: Self.bidirectionalKey)
+    private func languagesChanged() {
+        // The notice asking for two languages is done once there are two.
+        if notice?.action == .chooseSourceLanguage, canConverse {
+            show(nil)
+        }
         onLanguagesChanged?()
     }
 

@@ -79,7 +79,7 @@ extension TranslationSession {
     /// Keeps one STT connection open for the life of the run, reconnecting
     /// with exponential backoff when it drops.
     func superviseConnection(runID: Int, languages: Languages) async {
-        var stt = configuration.stt
+        var stt = configuration.turnTaking(for: languages.mode).stt
         stt.languageHint = languages.bidirectional ? nil : (languages.source ?? stt.languageHint)
         var attempt = 0
         while isCurrent(runID), !Task.isCancelled {
@@ -261,12 +261,19 @@ extension TranslationSession {
                 beginStop(runID: runID, notice: .stoppedAfterSilence)
                 return
             }
-            if let maxTurnDuration = configuration.maxTurnDuration,
+            guard let languages = run?.languages else { continue }
+            let turnTaking = configuration.turnTaking(for: languages.mode)
+            if let maxTurnDuration = turnTaking.maxTurnDuration,
                let turnStartedAt, !endTurnRequested,
                now.timeIntervalSince(turnStartedAt) > maxTurnDuration.timeInterval,
                let connection {
                 endTurnRequested = true
                 try? await connection.endTurn()
+            }
+            // The speaker paused after half a sentence; translate what there is.
+            if let pause = turnTaking.sentences?.pause, let heldAt,
+               now.timeIntervalSince(heldAt) > pause.timeInterval {
+                await commitCurrentPhrase(as: .final, languages: languages, runID: runID)
             }
         }
     }

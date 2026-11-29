@@ -2,27 +2,13 @@ import Foundation
 
 /// Translates finalized phrases without letting slow responses pile up.
 ///
-/// A few requests run at once; the rest wait in a short queue. When the queue
-/// is full the oldest waiting phrase is skipped, because for live captions a
-/// current translation is worth more than a complete backlog. Every request
-/// has a deadline. Updates carry the phrase ID, so a late response can only
+/// A few requests run at once; the rest wait in a queue. In conversation mode
+/// the queue is short: when it is full the oldest waiting phrase is skipped,
+/// because for live captions a current translation is worth more than a
+/// complete backlog. Speech mode keeps every phrase. Every request has a
+/// deadline. Updates carry the phrase ID, so a late response can only
 /// ever land on its own phrase.
 public actor TranslationPipeline {
-    public struct Configuration: Sendable, Equatable {
-        /// Requests in flight at once.
-        public var maxConcurrent = 2
-        /// Phrases allowed to wait behind them.
-        public var maxWaiting = 6
-        public var requestTimeout: Duration = .seconds(12)
-        /// Earlier phrases sent along for reference.
-        public var contextSize = 3
-        /// Total tries per phrase, for failures that might be momentary.
-        public var maxAttempts = 2
-        public var retryDelay: Duration = .milliseconds(300)
-
-        public init() {}
-    }
-
     public struct Update: Sendable, Equatable {
         public enum Kind: Sendable, Equatable {
             /// The request is starting, or starting over after a failed try.
@@ -47,6 +33,7 @@ public actor TranslationPipeline {
         let sourceLanguage: TranslationLanguage?
         let targetLanguage: TargetLanguage
         let bidirectional: Bool
+        let mode: ListeningMode
     }
 
     private struct HistoryEntry {
@@ -79,27 +66,30 @@ public actor TranslationPipeline {
         text: String,
         sourceLanguage: TranslationLanguage? = nil,
         targetLanguage: TargetLanguage = .english,
-        bidirectional: Bool = false
+        bidirectional: Bool = false,
+        mode: ListeningMode = .conversation
     ) {
         let job = Job(
             id: id,
             text: text,
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
-            bidirectional: bidirectional
+            bidirectional: bidirectional,
+            mode: mode
         )
         history.append(HistoryEntry(job: job, translation: nil))
-        let historyLimit = configuration.contextSize + configuration.maxConcurrent + configuration.maxWaiting + 1
-        if history.count > historyLimit {
-            history.removeFirst(history.count - historyLimit)
-        }
-
         waiting.append(job)
-        while waiting.count > configuration.maxWaiting {
+        while let limit = configuration.pacing(for: mode).maxWaiting, waiting.count > limit {
             let dropped = waiting.removeFirst()
             emit(dropped.id, .unavailable(.skipped, error: nil))
         }
         startWaitingJobs()
+        // Keep enough history to give every outstanding phrase its context.
+        let contextSize = ListeningMode.allCases.map { configuration.pacing(for: $0).contextSize }.max() ?? 0
+        let historyLimit = contextSize + running.count + waiting.count + 1
+        if history.count > historyLimit {
+            history.removeFirst(history.count - historyLimit)
+        }
     }
 
     /// Cancels everything queued or in flight and reports each phrase as
@@ -139,7 +129,8 @@ public actor TranslationPipeline {
                 context: context(before: job),
                 sourceLanguage: job.sourceLanguage,
                 targetLanguage: job.targetLanguage,
-                bidirectional: job.bidirectional
+                bidirectional: job.bidirectional,
+                mode: job.mode
             )
             running[job.id] = Task { [translator, configuration, continuation] in
                 let outcome = await Self.run(request, translator: translator, configuration: configuration) { kind in
@@ -180,7 +171,7 @@ public actor TranslationPipeline {
         guard !job.bidirectional else { return [] }
         return history
             .filter { $0.job.id < job.id }
-            .suffix(configuration.contextSize)
+            .suffix(configuration.pacing(for: job.mode).contextSize)
             .map { entry in
                 let previous = entry.job
                 let sameTarget = !previous.bidirectional && previous.targetLanguage == job.targetLanguage
@@ -216,7 +207,8 @@ public actor TranslationPipeline {
                 progress(.language(selectedLanguage, targetLanguage: activeRequest.targetLanguage))
             }
             do {
-                let (translation, language) = try await withTimeout(configuration.requestTimeout) {
+                let timeout = configuration.pacing(for: request.mode).requestTimeout
+                let (translation, language) = try await withTimeout(timeout) {
                     var language: String?
                     var text = ""
                     for try await update in translator.translate(activeRequest) {

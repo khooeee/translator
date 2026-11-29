@@ -16,20 +16,10 @@ extension TranslationViewController {
             }
         }
         renderPictureInPictureButton()
-        var configuration = startButton.configuration ?? .filled()
-        if status.isRunning {
-            configuration.title = String(localized: "Stop")
-            configuration.image = UIImage(systemName: "stop.fill")
-            configuration.baseBackgroundColor = TranslationTheme.stop
-            startButton.accessibilityHint = String(localized: "Stops listening and releases the microphone.")
-        } else {
-            configuration.title = String(localized: "Start")
-            configuration.image = UIImage(systemName: "mic.fill")
-            configuration.baseBackgroundColor = TranslationTheme.primary
-            startButton.accessibilityHint = String(localized: "Listens to speech and translates it into the selected language.")
+        renderListeningButtons()
+        if !status.isRunning {
             levelMeter.reset()
         }
-        startButton.configuration = configuration
         // Captions are read at arm's length; don't let the screen lock mid-conversation.
         UIApplication.shared.isIdleTimerDisabled = status.isRunning
 
@@ -62,33 +52,25 @@ extension TranslationViewController {
         let target = viewModel.targetLanguage.name()
         targetButton.configuration?.title = String(localized: "To · \(target)")
         targetButton.accessibilityValue = target
-
-        let on = viewModel.isBidirectional
-        var configuration = toggleConfiguration(isOn: on)
-        configuration.image = UIImage(systemName: "arrow.left.arrow.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
-        bidirectionalButton.configuration = configuration
-        bidirectionalButton.isEnabled = canChange && viewModel.canUseBidirectional
-        bidirectionalButton.accessibilityValue = on ? String(localized: "On") : String(localized: "Off")
-        bidirectionalButton.accessibilityHint = viewModel.canUseBidirectional
-            ? String(localized: "Translates each selected language into the other.")
-            : String(localized: "Choose two different languages to translate both ways.")
     }
 
-    func renderSpeechToggle() {
-        let on = viewModel.speaksTranslations
-        var configuration = toggleConfiguration(isOn: on)
-        configuration.buttonSize = .large
-        configuration.image = UIImage(systemName: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
-        speakButton.configuration = configuration
-        speakButton.accessibilityValue = on ? String(localized: "On") : String(localized: "Off")
-        renderJumpButton()
+    /// Switches between speech bubbles and the reading view.
+    func renderMode() {
+        revealedOriginals.removeAll()
+        dataSource.applySnapshotUsingReloadData(dataSource.snapshot()) { [weak self] in
+            guard let self, self.followsLatest else { return }
+            self.scrollToLatest(animated: false)
+        }
     }
 
-    private func toggleConfiguration(isOn: Bool) -> UIButton.Configuration {
-        TranslationTheme.pill(
-            fill: isOn ? TranslationTheme.original : TranslationTheme.translated,
-            foreground: isOn ? TranslationTheme.accent : TranslationTheme.secondaryText
-        )
+    func toggleOriginal(_ id: PhraseID) {
+        if revealedOriginals.remove(id) == nil {
+            revealedOriginals.insert(id)
+        }
+        var snapshot = dataSource.snapshot()
+        guard snapshot.indexOfItem(id) != nil else { return }
+        snapshot.reconfigureItems([id])
+        dataSource.apply(snapshot, animatingDifferences: !UIAccessibility.isReduceMotionEnabled)
     }
 
     func renderJumpButton() {

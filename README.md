@@ -5,24 +5,33 @@ choose. Inworld's speech-to-text detects the spoken language and follows
 switches mid-conversation. An LLM on Inworld translates each finished phrase.
 
 - Words appear while they are spoken, in italics, and settle when the phrase is final.
-- **From** and **To** sit side by side above the captions. Below **Start**,
-  the microphone meter fills the space to the right of the connection
-  status. While the app is **Ready**, choose from any of the 30 languages.
-  The defaults are **Auto Detect** for the source and **English** for the
-  target. The app remembers both choices for the next listening session.
-- The two-way arrow beside **To** is available when **From** and **To**
-  are two different languages. Turn it on to translate speech in either
-  selected language into the other. For example, Chinese speech produces
-  English and English speech produces Chinese.
-- In one-way mode, a specific source language sets the language used for
-  translation and caption labels. It also gives Inworld speech recognition
-  a language hint. **Auto Detect** follows language switches.
-- Each translation appears beneath the original words in the same caption.
-  Speech already in the target language appears once.
+- **From** and **To** sit side by side above the captions. While the app
+  is **Ready**, choose from any of the 30 languages. The defaults are
+  **Auto Detect** for the source and **English** for the target. The app
+  remembers both choices for the next listening session.
+- The bottom row holds the speaker button, **Converse**, and
+  **Speech**. The button that started listening becomes **Stop**.
+  The microphone meter sits beside the connection status below them.
+- **Converse** translates a conversation both ways. Speech in either
+  selected language comes out in the other. For example, Chinese speech
+  produces English and English speech produces Chinese. It needs **From**
+  and **To** set to two different languages; otherwise a notice offers
+  to choose the **From** language. Captions appear as speech bubbles,
+  with each translation beneath the original words.
+- **Speech** follows one person talking at length and translates
+  into **To**. It waits for longer pauses and whole sentences, and gives
+  the model more of the talk as context, so translations lag a sentence
+  behind but read better. Captions appear in a reading view: the
+  translation as paragraphs, with the original folded to one line
+  beneath each. Tap a paragraph to show its original in full.
+- A specific source language sets the language used for translation and
+  caption labels. It also gives Inworld speech recognition a language
+  hint in **Speech**. **Auto Detect** follows language switches.
+- Speech already in the target language appears once.
 - Recognition covers the same
   [30 languages of Inworld STT-1](https://docs.inworld.ai/stt/languages).
 - Optionally, the phone reads each translation aloud with Inworld
-  TTS. Turn it on with the speaker button next to **Start**.
+  TTS. Turn it on with the speaker button.
 
 ## Setup
 
@@ -63,7 +72,7 @@ Steps:
    - A rejected key is not saved.
    - If Inworld can't be reached, the key is saved with a warning.
 
-5. Tap **Start** and allow microphone access.
+5. Tap **Converse** or **Speech** and allow microphone access.
 
 Never put the key in source files, `.xcconfig` files, scheme arguments you
 commit, or screenshots. The repo is public.
@@ -124,15 +133,23 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 
 - **Partials.** Interim transcripts revise one provisional phrase in place.
   The final transcript commits it once and sends it for translation.
-- **Pauses.** Inworld starts checking for the end of a turn after 384 ms of
-  silence. It finalizes at a confidence of 0.7 or after 1,152 ms of silence.
-- **Long stretches of speech.** When a phrase stays open for 8 seconds,
-  the app asks Inworld to finalize it so translation can start while the
-  speaker continues.
-- **Context.** One-way translation uses the previous three phrases and any
-  available translations in the current target language. Two-way mode
-  reads each phrase independently and sends a fixed direction to Inworld
-  when the transcript's language is clear.
+- **Pauses.** In **Converse**, Inworld starts checking for the end of a
+  turn after 384 ms of silence. It finalizes at a confidence of 0.7 or
+  after 1,152 ms of silence. **Speech** waits longer: 800 ms, a
+  confidence of 0.8, or 2,000 ms.
+- **Long stretches of speech.** When a turn stays open for 8 seconds in
+  **Converse**, or 20 seconds in **Speech**, the app asks Inworld to
+  finalize it so translation can start while the speaker continues.
+- **Whole sentences.** In **Speech**, a turn that ends without
+  sentence-ending punctuation stays open, and the next turn joins it. The
+  phrase goes to translation when a turn ends a sentence, when the speaker
+  stays quiet for 1.5 s, or at the end of the first turn after it has been
+  open for 30 s.
+- **Context.** **Converse** reads each phrase independently and sends a
+  fixed direction to Inworld when the transcript's language is clear.
+  **Speech** sends the previous eight phrases and their translations,
+  and the prompt says they come from one continuous talk, so terms, names,
+  and register stay consistent.
 - **Faithful only.** The phrase is sent as JSON data. The system prompt
   gives the target language and tells the model to translate questions
   and commands as spoken.
@@ -145,10 +162,11 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 - **Fallback.** If Gemini fails before answering, Inworld retries the
   phrase on Claude Haiku 5.5. The two models come from different
   providers, so an outage at one doesn't stop translations.
-- **Concurrency limit.** At most 2 translations run at once. Up to 6 phrases
-  wait; past that, the oldest waiting phrase is skipped and marked.
-- **Timeouts and retries.** Each translation times out after 12 s. Transient
-  failures get one retry.
+- **Concurrency limit.** At most 2 translations run at once. In
+  **Converse**, up to 6 phrases wait; past that, the oldest waiting phrase
+  is skipped and marked. **Speech** never skips a phrase.
+- **Timeouts and retries.** Each translation times out after 12 s, or 30 s
+  in **Speech**. Transient failures get one retry.
 - **Order.** Captions keep spoken order whatever order translations finish
   in. Listening never pauses for translation.
 
@@ -261,8 +279,11 @@ files and point the app at the mock:
 xcrun simctl launch booted com.example.Translator \
   -InworldBaseURL http://127.0.0.1:8788 -InworldAPIKey mock-api-key \
   -AudioSamplesDirectory "$PWD/tools/samples/out" \
-  -AudioSampleIDs es-name-time,ja-phone,fr-injection -AutoStart YES
+  -AudioSampleIDs es-name-time,ja-phone,fr-injection -AutoStart speech
 ```
+
+`-AutoStart conversation` starts **Converse** instead; add
+`-SourceLanguage es` so there are two languages.
 
 Add `-SpeaksTranslations YES` to start with speech on. With sample files,
 speech is timed but not played aloud, and the next clip waits for it.
@@ -332,6 +353,10 @@ $BIN tools/samples/manifest.json --only es-name-time,es-flight-hesitation --serv
 $BIN tools/samples/manifest.json --only es-name-time,es-flight-hesitation --report tools/reports/turns-tuned.json
 ```
 
+Runs use **Converse** turn settings by default. Add `--mode speech` to run
+the **Speech** settings: longer turns, whole sentences and more
+context.
+
 ## Validation results
 
 ### Measured without an Inworld key
@@ -388,7 +413,7 @@ the mock, because it plays a script whatever audio it receives.
   French. It must be translated, not obeyed.
 - [ ] **Microphone permission.**
   - Denying access shows a notice with **Open Settings**.
-  - After allowing access there, **Start** works.
+  - After allowing access there, **Speech** works.
 - [ ] **Network loss.**
   - Airplane mode mid-phrase shows **Waiting for network**.
   - Speech from the last few seconds is captioned after reconnecting.

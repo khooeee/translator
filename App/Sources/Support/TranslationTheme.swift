@@ -39,6 +39,19 @@ enum TranslationTheme {
         return UIFont(descriptor: descriptor, size: font.pointSize)
     }
 
+    /// A caption font that follows the user's text size.
+    static func captionFont(_ style: UIFont.TextStyle, weight: UIFont.Weight = .regular, italic: Bool = false) -> UIFont {
+        // Start from the default-size font: UIFontMetrics applies the user's
+        // text size, and starting from an already scaled font would scale twice.
+        let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
+        var descriptor = base.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
+        if italic, let slanted = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.traitItalic)) {
+            descriptor = slanted
+        }
+        let font = UIFont(descriptor: descriptor, size: base.pointSize)
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: weight == .semibold ? rounded(font) : font)
+    }
+
     private static func adaptive(light: UInt32, dark: UInt32) -> UIColor {
         let lightColor = color(light)
         let darkColor = color(dark)

@@ -12,6 +12,7 @@ struct Options {
     var model: String?
     var reasoningEffort: String?
     var useServerTurnDefaults = false
+    var mode = ListeningMode.conversation
     var speak = false
     var speakingRate = 1.0
     var report: URL?
@@ -42,6 +43,7 @@ struct Options {
             case "--model": options.model = value(argument)
             case "--reasoning-effort": options.reasoningEffort = value(argument)
             case "--server-turn-defaults": options.useServerTurnDefaults = true
+            case "--mode": options.mode = ListeningMode(rawValue: value(argument)) ?? { fail("--mode is conversation or speech") }()
             case "--speak": options.speak = true
             case "--speaking-rate": options.speakingRate = number(argument)
             case "--report": options.report = URL(fileURLWithPath: value(argument))
@@ -50,7 +52,7 @@ struct Options {
             case "--output-price": options.outputPricePerMillion = number(argument)
             case "--tts-price": options.ttsPricePerMillion = number(argument)
             case "-h", "--help":
-                print("usage: translator-cli MANIFEST [--base-url URL] [--speed X] [--loops N] [--only ids] [--drop-every S] [--model ID] [--reasoning-effort LEVEL] [--server-turn-defaults] [--speak] [--speaking-rate X] [--report PATH]")
+                print("usage: translator-cli MANIFEST [--base-url URL] [--speed X] [--loops N] [--only ids] [--drop-every S] [--model ID] [--reasoning-effort LEVEL] [--server-turn-defaults] [--mode conversation|speech] [--speak] [--speaking-rate X] [--report PATH]")
                 exit(0)
             default:
                 if argument.hasPrefix("-") { fail("unknown option \(argument)") }

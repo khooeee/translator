@@ -6,6 +6,7 @@ extension TranslationViewModel {
         enum Action: Equatable {
             case openSystemSettings
             case openAPIKeySettings
+            case chooseSourceLanguage
         }
 
         let message: String
