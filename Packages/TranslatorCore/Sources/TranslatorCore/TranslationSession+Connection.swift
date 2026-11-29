@@ -109,6 +109,7 @@ extension TranslationSession {
                 let id = connectionID
                 self.connection = connection
                 hasConnected = true
+                isSpeechActive = false
                 lastActivity = now()
                 let connectedAt = now()
                 setStatus(.listening)
@@ -270,10 +271,8 @@ extension TranslationSession {
                 endTurnRequested = true
                 try? await connection.endTurn()
             }
-            // The speaker paused after half a sentence; translate what there is.
-            if let pause = turnTaking.sentences?.pause, let heldAt,
-               now.timeIntervalSince(heldAt) > pause.timeInterval {
-                await commitCurrentPhrase(as: .final, languages: languages, runID: runID)
+            if let pause = turnTaking.sentences?.pause {
+                await flushHeldPhraseIfQuiet(at: now, pause: pause, languages: languages, runID: runID)
             }
         }
     }

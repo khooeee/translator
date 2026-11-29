@@ -19,13 +19,41 @@ extension TranslationSession {
             }
         case .final(let text):
             lastActivity = now()
-            if shouldHold(text, languages: languages) {
-                hold(text, languages: languages)
-            } else {
-                await commit(text: SentenceText.join(heldText, text), as: .final, languages: languages, runID: runID)
-            }
-        case .speechStarted, .speechStopped, .usage:
+            isSpeechActive = false
+            await finishTurn(text, languages: languages, runID: runID)
+        case .speechStarted:
+            isSpeechActive = true
+        case .speechStopped:
+            if isSpeechActive, heldAt != nil { heldAt = now() }
+            isSpeechActive = false
+        case .usage:
             break
+        }
+    }
+
+    private func finishTurn(_ text: String, languages: Languages, runID: Int) async {
+        guard let gathering = configuration.turnTaking(for: languages.mode).sentences else {
+            await commit(text: text, as: .final, languages: languages, runID: runID)
+            return
+        }
+        if languages.bidirectional, let first = languages.source, !heldText.isEmpty,
+           let previous = TranscriptLanguage.source(in: heldText, between: first, and: languages.target),
+           let incoming = TranscriptLanguage.source(in: text, between: first, and: languages.target),
+           previous != incoming {
+            await commit(text: heldText, as: .final, languages: languages, runID: runID)
+        }
+
+        let combined = SentenceText.join(heldText, text)
+        let (complete, remainder) = SentenceText.splitAtLastSentence(combined)
+        let startedAt = current?.timing.startedAt ?? now()
+        if Self.containsSpeech(complete) {
+            await commit(text: complete, as: .final, languages: languages, runID: runID,
+                         keeping: Self.containsSpeech(remainder) ? remainder : "")
+        } else if Self.containsSpeech(combined),
+                  now().timeIntervalSince(startedAt) < gathering.maxPhraseDuration.timeInterval {
+            hold(combined, languages: languages)
+        } else {
+            await commit(text: combined, as: .final, languages: languages, runID: runID)
         }
     }
 
@@ -37,35 +65,23 @@ extension TranslationSession {
             current = phrase
             emit(.phrase(phrase))
         } else {
-            let phrase = Phrase(
-                id: makePhraseID(),
-                sourceText: text,
-                languageCode: languages.fixedSourceCode,
-                targetLanguage: languages.target,
-                timing: PhraseTiming(startedAt: now())
-            )
+            let phrase = makePhrase(text, languages: languages)
             current = phrase
             emit(.phrase(phrase))
         }
     }
 
-    /// Speech mode keeps a turn that ends mid-sentence open, unless the
-    /// phrase has already run long.
-    func shouldHold(_ text: String, languages: Languages) -> Bool {
-        guard let gathering = configuration.turnTaking(for: languages.mode).sentences,
-              Self.containsSpeech(text), !SentenceText.endsSentence(text) else { return false }
-        let startedAt = current?.timing.startedAt ?? now()
-        return now().timeIntervalSince(startedAt) < gathering.maxPhraseDuration.timeInterval
-    }
-
-    /// Keeps the finished turn on screen as part of the open phrase, for the
-    /// next turn to continue.
-    func hold(_ text: String, languages: Languages) {
-        heldText = SentenceText.join(heldText, text)
+    private func hold(_ text: String, languages: Languages) {
+        heldText = text
         heldAt = now()
         turnStartedAt = nil
         endTurnRequested = false
         show(heldText, languages: languages)
+    }
+
+    func flushHeldPhraseIfQuiet(at time: Date, pause: Duration, languages: Languages, runID: Int) async {
+        guard !isSpeechActive, let heldAt, time.timeIntervalSince(heldAt) >= pause.timeInterval else { return }
+        await commitCurrentPhrase(as: .final, languages: languages, runID: runID)
     }
 
     /// Commits the open phrase with its last provisional text, when no final
@@ -75,18 +91,23 @@ extension TranslationSession {
         await commit(text: current.sourceText, as: state, languages: languages, runID: runID)
     }
 
-    /// Ends the current turn: the phrase becomes final and is queued for
-    /// translation, exactly once.
-    func commit(text: String, as state: Phrase.SourceState, languages: Languages, runID: Int?) async {
+    /// Queues the finished caption and leaves any unfinished text on screen.
+    private func commit(
+        text: String,
+        as state: Phrase.SourceState,
+        languages: Languages,
+        runID: Int?,
+        keeping remainder: String = ""
+    ) async {
         let existing = current
-        current = nil
         turnStartedAt = nil
         endTurnRequested = false
-        heldText = ""
-        heldAt = nil
+        heldText = remainder
+        heldAt = remainder.isEmpty ? nil : now()
 
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.containsSpeech(text) else {
+            current = nil
             // Noise can produce an interim that the final then retracts.
             if let existing {
                 emit(.removed(existing.id))
@@ -95,13 +116,7 @@ extension TranslationSession {
         }
 
         let timestamp = now()
-        var phrase = existing ?? Phrase(
-            id: makePhraseID(),
-            sourceText: text,
-            languageCode: languages.fixedSourceCode,
-            targetLanguage: languages.target,
-            timing: PhraseTiming(startedAt: timestamp)
-        )
+        var phrase = existing ?? makePhrase(text, languages: languages)
         phrase.sourceText = text
         phrase.sourceState = state
         phrase.translation = .pending
@@ -111,6 +126,8 @@ extension TranslationSession {
             speechBacklog.append(SpeechSlot(id: phrase.id, language: phrase.targetLanguage))
         }
         emit(.phrase(phrase))
+        current = remainder.isEmpty ? nil : makePhrase(remainder, languages: languages)
+        if let current { emit(.phrase(current)) }
         await pipeline.submit(
             id: phrase.id,
             text: text,
@@ -118,6 +135,16 @@ extension TranslationSession {
             targetLanguage: languages.target,
             bidirectional: languages.bidirectional,
             mode: languages.mode
+        )
+    }
+
+    private func makePhrase(_ text: String, languages: Languages) -> Phrase {
+        Phrase(
+            id: makePhraseID(),
+            sourceText: text,
+            languageCode: languages.fixedSourceCode,
+            targetLanguage: languages.target,
+            timing: PhraseTiming(startedAt: now())
         )
     }
 

@@ -89,11 +89,10 @@ public actor TranslationSession: TranslationSessionControlling {
     var lastActivity = Date.distantPast
     var turnStartedAt: Date?
     var endTurnRequested = false
-    /// Speech mode: finished turns of the open phrase, waiting for the rest
-    /// of their sentence.
+    var isSpeechActive = false
+    /// Finalized recognition text still waiting for the rest of its sentence.
     var heldText = ""
-    /// When the open phrase last ended a turn mid-sentence; nil once more
-    /// words arrive.
+    /// When the unfinished text started waiting for more speech.
     var heldAt: Date?
     var translationLimitNoticed = false
 
