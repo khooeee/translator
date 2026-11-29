@@ -83,6 +83,7 @@ extension TranslationViewController {
                 }
                 let action = UIAction(
                     title: String(localized: "Follow Spoken Caption"),
+                    image: UIImage(systemName: "captions.bubble"),
                     attributes: self.viewModel.speaksTranslations ? [] : .disabled,
                     state: self.captionScrollMode == .spoken ? .on : .off
                 ) { [weak self] _ in
