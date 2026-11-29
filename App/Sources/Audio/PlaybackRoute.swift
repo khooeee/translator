@@ -6,12 +6,10 @@ enum PlaybackRoute {
         let handsFreeInput = route.inputs.first { $0.portType == .bluetoothHFP }
         let usesBuiltInMic = route.inputs.count == 1 && route.inputs.first?.portType == .builtInMic
 
-        // Every active output must qualify. Bluetooth headphones playing while
-        // the phone's microphone listens could be a speaker, so they need echo
-        // cancellation like the loudspeaker.
+        // Every active output must qualify. Generic Bluetooth outputs can be speakers.
         return !route.outputs.isEmpty && route.outputs.allSatisfy { output in
             switch output.portType {
-            case .builtInSpeaker, .bluetoothA2DP, .bluetoothLE:
+            case .builtInSpeaker:
                 return voiceProcessingEnabled && usesBuiltInMic
             case .headphones:
                 return true
@@ -22,6 +20,12 @@ enum PlaybackRoute {
                 return false
             }
         }
+    }
+
+    /// Whether sound goes to Bluetooth headphones in high quality, with no
+    /// microphone of theirs in use.
+    static var playsToBluetoothHeadphones: Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .bluetoothA2DP }
     }
 
     /// The current input and output ports, for logs.

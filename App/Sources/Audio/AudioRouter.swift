@@ -17,6 +17,8 @@ final class AudioRouter: Sendable {
         /// The headphones last seen in the route. The route hides them while
         /// sound is moved to the loudspeaker.
         var lastHeadphones: AudioDevices.Headphones?
+        /// Rebuilds capture for a new route, while it runs.
+        var reroute: (@Sendable () -> Void)?
     }
 
     private let state: Mutex<State>
@@ -47,7 +49,10 @@ final class AudioRouter: Sendable {
         if !isActive, session.category != .playAndRecord || session.categoryOptions != options {
             try? session.setCategory(.playAndRecord, mode: .default, options: options)
         }
-        return currentDevices(session)
+        let devices = currentDevices(session)
+        let available = (session.availableInputs ?? []).map { "\($0.portType.rawValue):\($0.portName)" }.joined(separator: ",")
+        Self.log.debug("Menu sees \(String(describing: devices), privacy: .public); active \(isActive, privacy: .public); \(PlaybackRoute.summary, privacy: .public); available [\(available, privacy: .public)]; options \(session.categoryOptions.rawValue, privacy: .public)")
+        return devices
     }
 
     func select(_ input: AudioRouteChoice.Input) {
@@ -56,6 +61,11 @@ final class AudioRouter: Sendable {
 
     func select(_ output: AudioRouteChoice.Output) {
         update { $0.select(output) }
+    }
+
+    /// Re-applies the choice after the system picker may have moved the output.
+    func outputPicked() {
+        requestReroute()
     }
 
     // MARK: Capture
@@ -69,6 +79,10 @@ final class AudioRouter: Sendable {
     func activated() {
         state.withLock { $0.isActive = true }
         applyPorts()
+    }
+
+    func setRerouteHandler(_ handler: (@Sendable () -> Void)?) {
+        state.withLock { $0.reroute = handler }
     }
 
     /// Call before deactivating, so no speaker override outlives the session.
@@ -96,15 +110,13 @@ final class AudioRouter: Sendable {
         guard new != old else { return }
         new.save(to: defaults)
         Self.log.info("Audio choice: input \(new.input.rawValue, privacy: .public), output \(new.output.rawValue, privacy: .public)")
-        guard isActive else { return }
-        if new.categoryOptions != old.categoryOptions {
-            do {
-                try AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .default, options: new.categoryOptions)
-            } catch {
-                Self.log.error("Audio category change failed: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-        applyPorts()
+        if isActive { requestReroute() }
+    }
+
+    /// Asks running capture to rebuild, which sets the category and ports again.
+    private func requestReroute() {
+        let reroute = state.withLock { $0.isActive ? $0.reroute : nil }
+        reroute?()
     }
 
     private func routeChanged(_ reason: AVAudioSession.RouteChangeReason?) {
@@ -114,9 +126,17 @@ final class AudioRouter: Sendable {
         }
         let session = AVAudioSession.sharedInstance()
         _ = currentDevices(session)
-        // An override is this app's own change, or the user's in Control
-        // Center. Either way, there's nothing to undo.
-        if isActive, reason != .override { applyPorts() }
+        guard isActive else { return }
+        switch reason {
+        case .newDeviceAvailable, .oldDeviceUnavailable:
+            // Whether voice processing fits depends on the devices.
+            requestReroute()
+        case .override:
+            // This app's own change, or the user's in Control Center.
+            break
+        default:
+            applyPorts()
+        }
     }
 
     /// Chooses the microphone and output for the active session. Calls into

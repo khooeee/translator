@@ -4,15 +4,16 @@ import UIKit
 /// so they list what's connected now.
 @MainActor
 enum AudioRouteMenu {
-    static func make(router: AudioRouter) -> UIMenu {
+    /// `pickOtherDevice` opens the system's output picker.
+    static func make(router: AudioRouter, pickOtherDevice: @escaping () -> Void) -> UIMenu {
         UIMenu(options: .displayInline, children: [
             UIDeferredMenuElement.uncached { completion in
-                completion(elements(router: router))
+                completion(elements(router: router, pickOtherDevice: pickOtherDevice))
             },
         ])
     }
 
-    private static func elements(router: AudioRouter) -> [UIMenuElement] {
+    private static func elements(router: AudioRouter, pickOtherDevice: @escaping () -> Void) -> [UIMenuElement] {
         let devices = router.devices()
         let choice = router.choice.resolved(for: devices)
         let model = UIDevice.current.model
@@ -38,15 +39,23 @@ enum AudioRouteMenu {
             speaker.subtitle = String(localized: "Needs \(builtInMicrophone)")
         }
         outputs.append(speaker)
+        // Headphones connected to another device, such as a Mac, show up only here.
+        let otherDevice = UIAction(title: String(localized: "Other Devices…"), image: UIImage(systemName: "airplayaudio")) { _ in
+            pickOtherDevice()
+        }
 
         return [
             submenu(String(localized: "Input"), icon: "mic", options: inputs),
-            submenu(String(localized: "Output"), icon: "speaker.wave.2", options: outputs),
+            submenu(String(localized: "Output"), icon: "speaker.wave.2", options: outputs, footer: otherDevice),
         ]
     }
 
-    private static func submenu(_ title: String, icon: String, options: [UIAction]) -> UIMenu {
-        let menu = UIMenu(title: title, image: UIImage(systemName: icon), options: .singleSelection, children: options)
+    private static func submenu(_ title: String, icon: String, options: [UIAction], footer: UIAction? = nil) -> UIMenu {
+        var children: [UIMenuElement] = options
+        if let footer {
+            children.append(UIMenu(options: .displayInline, children: [footer]))
+        }
+        let menu = UIMenu(title: title, image: UIImage(systemName: icon), options: .singleSelection, children: children)
         menu.subtitle = options.first { $0.state == .on }?.title
         return menu
     }

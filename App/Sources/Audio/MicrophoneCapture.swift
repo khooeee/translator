@@ -13,9 +13,9 @@ import TranslatorCore
 ///
 /// During playback, the microphone stays open on routes that handle echo.
 actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
-    private static let log = Logger(subsystem: "InworldTranslator", category: "audio")
+    static let log = Logger(subsystem: "InworldTranslator", category: "audio")
 
-    private struct CaptureGraph {
+    struct CaptureGraph {
         let id = UUID()
         let engine = AVAudioEngine()
         let player = AVAudioPlayerNode()
@@ -23,17 +23,18 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         var voiceProcessingEnabled: Bool { engine.inputNode.isVoiceProcessingEnabled }
     }
 
-    private let speechFormat = AVAudioFormat(standardFormatWithSampleRate: Double(SpeechAudio.sampleRate), channels: 1)!
-    private let gate = SpeechGate()
+    let speechFormat = AVAudioFormat(standardFormatWithSampleRate: Double(SpeechAudio.sampleRate), channels: 1)!
+    let gate = SpeechGate()
     private let speakerVoiceProcessing: Bool
     private let router: AudioRouter
-    private var graph: CaptureGraph?
-    private var playback: PlaybackTracker?
-    private var converter: PCMConverter?
+    var graph: CaptureGraph?
+    var playback: PlaybackTracker?
+    var converter: PCMConverter?
+    var isInterrupted = false
+    private var isSessionActive = false
     private var chunks: AsyncStream<AudioChunk>.Continuation?
     private var events: AsyncStream<AudioCaptureEvent>.Continuation?
     private var observers: [any NSObjectProtocol] = []
-    private var isInterrupted = false
 
     init(router: AudioRouter, speakerVoiceProcessing: Bool = true) {
         self.router = router
@@ -53,23 +54,13 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
             try router.prepare(session)
             try session.setPreferredIOBufferDuration(0.02)
             try session.setActive(true)
+            isSessionActive = true
             router.activated()
         } catch {
             Self.log.error("Audio session setup failed: \(error.localizedDescription, privacy: .public)")
+            stop()
             throw AudioCaptureError.unavailable
         }
-
-        // A voice preview uses a playback-only session. Create the engine
-        // after recording is active so its input node sees the recording route.
-        let graph = CaptureGraph()
-        if speakerVoiceProcessing {
-            do {
-                try graph.engine.inputNode.setVoiceProcessingEnabled(true)
-            } catch {
-                Self.log.info("Voice processing unavailable: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-        self.graph = graph
 
         // Five seconds of audio at most. If the network falls that far
         // behind, the oldest audio goes first.
@@ -79,26 +70,23 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         events = eventContinuation
 
         do {
-            try startEngine(graph)
+            try buildGraph()
         } catch {
             Self.log.error("Audio engine failed to start: \(error.localizedDescription, privacy: .public)")
             stop()
             throw AudioCaptureError.unavailable
         }
-        observeSystemEvents(for: graph)
+        router.setRerouteHandler { [weak self] in
+            Task { await self?.reroute() }
+        }
         return AudioCaptureStream(chunks: chunkStream, events: eventStream)
     }
 
     func stop() {
-        for observer in observers {
-            NotificationCenter.default.removeObserver(observer)
-        }
-        observers.removeAll()
-        cutPlayback()
-        if let graph {
-            graph.engine.inputNode.removeTap(onBus: 0)
-            graph.engine.stop()
-            self.graph = nil
+        router.setRerouteHandler(nil)
+        tearDownGraph()
+        if isSessionActive {
+            isSessionActive = false
             // Let other apps' audio resume now that the microphone is free.
             router.deactivating()
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -113,6 +101,41 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
     }
 
     // MARK: Engine
+
+    /// Builds an engine for the current route. Voice processing cancels the
+    /// loudspeaker's echo, but while it's on, iOS won't play to Bluetooth
+    /// A2DP headphones. So it stays off when they're in the route.
+    private func buildGraph() throws {
+        let graph = CaptureGraph()
+        // A voice preview uses a playback-only session. The engine is created
+        // after recording is active so its input node sees the recording route.
+        if speakerVoiceProcessing, !PlaybackRoute.playsToBluetoothHeadphones {
+            do {
+                try graph.engine.inputNode.setVoiceProcessingEnabled(true)
+            } catch {
+                Self.log.info("Voice processing unavailable: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        self.graph = graph
+        try startEngine(graph)
+        observeSystemEvents(for: graph)
+    }
+
+    private func tearDownGraph() {
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers.removeAll()
+        cutPlayback()
+        guard let graph else { return }
+        graph.engine.inputNode.removeTap(onBus: 0)
+        graph.engine.stop()
+        // Voice processing keeps Bluetooth headphones out of the route until it's off.
+        if graph.voiceProcessingEnabled {
+            try? graph.engine.inputNode.setVoiceProcessingEnabled(false)
+        }
+        self.graph = nil
+    }
 
     private func startEngine(_ graph: CaptureGraph) throws {
         let (engine, player) = (graph.engine, graph.player)
@@ -136,7 +159,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         engine.connect(player, to: engine.mainMixerNode, format: speechFormat)
         engine.prepare()
         try engine.start()
-        Self.log.info("Capturing at \(format.sampleRate, privacy: .public) Hz, \(format.channelCount, privacy: .public) ch, voice processing: \(graph.voiceProcessingEnabled, privacy: .public)")
+        Self.log.info("Capturing at \(format.sampleRate, privacy: .public) Hz, \(format.channelCount, privacy: .public) ch, voice processing: \(graph.voiceProcessingEnabled, privacy: .public), \(PlaybackRoute.summary, privacy: .public)")
     }
 
     /// Rebuilds the tap for a new input format and restarts.
@@ -149,6 +172,22 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
             try startEngine(graph)
         } catch {
             Self.log.error("Audio engine restart failed: \(error.localizedDescription, privacy: .public)")
+            events?.yield(.failed)
+        }
+    }
+
+    /// Builds a new engine after the input or output choice changes or a
+    /// device comes or goes, since that can decide whether voice processing fits.
+    private func reroute() {
+        guard isSessionActive, chunks != nil, !isInterrupted else { return }
+        Self.log.info("Rebuilding audio for a new route")
+        tearDownGraph()
+        do {
+            try router.prepare(AVAudioSession.sharedInstance())
+            router.activated()
+            try buildGraph()
+        } catch {
+            Self.log.error("Audio rebuild failed: \(error.localizedDescription, privacy: .public)")
             events?.yield(.failed)
         }
     }
@@ -219,61 +258,6 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
     private func mediaServicesReset(captureID: UUID) {
         guard graph?.id == captureID else { return }
         events?.yield(.failed)
-    }
-
-    // MARK: SpeechPlaying
-
-    func play(_ audio: AsyncThrowingStream<Data, any Error>) async throws {
-        guard let graph, !isInterrupted, graph.engine.isRunning else { throw AudioCaptureError.unavailable }
-        let (engine, player) = (graph.engine, graph.player)
-        if playback != nil { cutPlayback() }
-        let tracker = PlaybackTracker()
-        playback = tracker
-        let listening = PlaybackRoute.allowsListening(voiceProcessingEnabled: graph.voiceProcessingEnabled)
-        gate.updateRoute(allowsListening: listening)
-        gate.startPlayback()
-        _ = converter?.takePeak()
-        Self.log.info("Speaking with mic \(listening ? "open" : "muted", privacy: .public), voice processing: \(graph.voiceProcessingEnabled, privacy: .public), \(PlaybackRoute.summary, privacy: .public)")
-        defer {
-            Self.log.info("Finished speaking; loudest mic input: \(self.converter?.takePeak() ?? 0, format: .fixed(precision: 3), privacy: .public)")
-            if playback === tracker { cutPlayback() }
-        }
-
-        try await withTaskCancellationHandler {
-            // Chunks need not hold whole samples; carry a stray byte over.
-            var pending = Data()
-            for try await data in audio {
-                guard !tracker.isCancelled else { break }
-                pending.append(data)
-                let usable = pending.count - pending.count % 2
-                guard usable > 0, let buffer = SpeechBuffer.make(pending.prefix(usable), format: speechFormat) else { continue }
-                pending.removeFirst(usable)
-                // Starting a player on a stopped engine raises an exception.
-                guard engine.isRunning else {
-                    tracker.cancel()
-                    break
-                }
-                tracker.scheduled()
-                player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in
-                    tracker.played()
-                }
-                if !player.isPlaying {
-                    player.play()
-                }
-            }
-            await tracker.waitUntilPlayed()
-        } onCancel: {
-            tracker.cancel()
-        }
-        try Task.checkCancellation()
-    }
-
-    /// Stops speech at once, for when the engine is about to stop.
-    private func cutPlayback() {
-        playback?.cancel()
-        playback = nil
-        graph?.player.stop()
-        gate.stopPlayback()
     }
 
     // MARK: Permission
