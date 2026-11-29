@@ -193,13 +193,12 @@ Off by default; the setting is remembered. When it is on:
 - **Listening during playback.** Captions continue while the phone speaks,
   so a reply that starts over a translation is heard from its first word.
   On the built-in speaker and microphone, Apple's voice processing cancels
-  the phone's own voice. It does the same for Bluetooth headphones with
-  the phone's microphone, since a Bluetooth output may be a speaker.
-  Wired headphones and Bluetooth hands-free headsets with hardware voice
-  processing need no cancellation. On any other route,
-  or if voice processing can't start, the microphone sends silence through
-  playback and for 300 ms afterward to avoid feeding translations back
-  into the app.
+  the phone's own voice. The microphone also stays open with wired
+  headphones, high-quality Bluetooth output (A2DP), and Bluetooth
+  hands-free headsets with hardware voice processing. A2DP speakers can
+  feed playback back into the microphone. On other routes, or when voice
+  processing can't start on the built-in speaker, the microphone sends
+  silence through playback and for 300 ms afterward.
 - **Backlog.** Finished translations wait in order for playback. Spoken
   translations can lag behind the captions during fast speech. When five
   or more are waiting, **Jump to Latest** clears the playback backlog.
