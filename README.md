@@ -202,7 +202,7 @@ Off by default; the setting is remembered. When it is on:
   processing can't start on the built-in speaker, the microphone sends
   silence through playback and for 300 ms afterward.
 - **Backlog.** Finished translations wait in order for playback. Spoken
-  translations can lag behind the captions during fast speech. When five
+  translations can lag behind the captions during fast speech. When three
   or more are waiting, **Jump to Latest** interrupts playback and speaks the
   newest available translation. Newer phrases can be spoken as they arrive.
 - **Stop.** Stop, turning speech off, or a phone call silences speech at once.
