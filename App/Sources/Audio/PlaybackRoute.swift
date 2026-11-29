@@ -6,12 +6,13 @@ enum PlaybackRoute {
         let handsFreeInput = route.inputs.first { $0.portType == .bluetoothHFP }
         let usesBuiltInMic = route.inputs.count == 1 && route.inputs.first?.portType == .builtInMic
 
-        // Every active output must qualify. Generic Bluetooth outputs can be speakers.
+        // Every active output must qualify. A2DP is also used by speakers;
+        // iOS reports the same port type for those and for headphones.
         return !route.outputs.isEmpty && route.outputs.allSatisfy { output in
             switch output.portType {
             case .builtInSpeaker:
                 return voiceProcessingEnabled && usesBuiltInMic
-            case .headphones:
+            case .headphones, .bluetoothA2DP:
                 return true
             case .bluetoothHFP:
                 guard let handsFreeInput else { return false }
