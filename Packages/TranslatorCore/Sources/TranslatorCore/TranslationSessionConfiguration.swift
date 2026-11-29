@@ -33,8 +33,8 @@ extension TranslationSession {
         public var maxReconnectAttempts = 6
         /// A connection that lasted this long resets the attempt count.
         public var stableConnectionInterval: Duration = .seconds(5)
-        /// Stop after this long without recognized speech. Inworld bills for
-        /// audio sent, not speech detected, so an idle session costs money.
+        /// Stop Speech sessions after this long without recognized speech.
+        /// Inworld bills for all audio sent, including silence.
         public var idleTimeout: Duration? = .seconds(180)
         /// How long Stop waits for the service to finalize the last turn.
         public var finishTimeout: Duration = .seconds(2)

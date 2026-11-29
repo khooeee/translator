@@ -251,7 +251,8 @@ Off by default; the setting is remembered. When it is on:
   or switch apps and automatic Picture in Picture is enabled in iOS settings.
   Use the Picture in Picture button next to **⋯** to open or close the window
   manually. Closing the window leaves the listening session running.
-- **Automatic stop.** Listening stops after 3 minutes without speech.
+- **Automatic stop.** Speech stops after 3 minutes without recognized speech.
+  Converse keeps listening and streaming audio through quiet pauses.
 - **Stop.** Stop releases the microphone first. It then closes the stream so
   the last words finalize, waits up to 6 s for translations in flight, and
   cancels the rest.
