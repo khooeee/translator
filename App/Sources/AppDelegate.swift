@@ -42,8 +42,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
         self.window = window
 
-        if environment.autoStart {
-            environment.viewModel.start()
+        if let mode = environment.autoStart {
+            environment.viewModel.start(mode)
         }
     }
 }

@@ -25,7 +25,7 @@ final class PhraseCell: UITableViewCell {
             label.adjustsFontForContentSizeCategory = true
             label.textAlignment = .natural
         }
-        headerLabel.font = Self.font(.caption1, weight: .semibold)
+        headerLabel.font = TranslationTheme.captionFont(.caption1, weight: .semibold)
         headerLabel.textColor = TranslationTheme.secondaryText
 
         let sourceRow = UIStackView()
@@ -103,22 +103,22 @@ final class PhraseCell: UITableViewCell {
         sourceLabel.text = phrase.sourceText
         switch phrase.sourceState {
         case .provisional:
-            sourceLabel.font = Self.font(.body, italic: true)
+            sourceLabel.font = TranslationTheme.captionFont(.body, italic: true)
             sourceLabel.textColor = TranslationTheme.secondaryText
         case .final, .interrupted:
-            sourceLabel.font = Self.font(showsOnlySource ? .title3 : .body, weight: showsOnlySource ? .semibold : .regular)
+            sourceLabel.font = TranslationTheme.captionFont(showsOnlySource ? .title3 : .body, weight: showsOnlySource ? .semibold : .regular)
             sourceLabel.textColor = showsOnlySource ? .label : TranslationTheme.secondaryText
         }
 
         // Translation.
-        translationLabel.font = Self.font(.title3, weight: .semibold)
+        translationLabel.font = TranslationTheme.captionFont(.title3, weight: .semibold)
         translationRow.isHidden = showsOnlySource
         switch phrase.translation {
         case .none:
             translationRow.isHidden = true
         case .pending:
             translationLabel.text = String(localized: "Translating…")
-            translationLabel.font = Self.font(.body, italic: true)
+            translationLabel.font = TranslationTheme.captionFont(.body, italic: true)
             translationLabel.textColor = TranslationTheme.secondaryText
         case .partial(let text):
             translationLabel.text = text
@@ -128,7 +128,7 @@ final class PhraseCell: UITableViewCell {
             translationLabel.textColor = TranslationTheme.accent
         case .unavailable(let reason):
             translationLabel.text = Self.describe(reason)
-            translationLabel.font = Self.font(.subheadline, italic: true)
+            translationLabel.font = TranslationTheme.captionFont(.subheadline, italic: true)
             translationLabel.textColor = TranslationTheme.secondaryText
         }
 
@@ -196,17 +196,5 @@ final class PhraseCell: UITableViewCell {
         case .outsideLanguagePair: String(localized: "Neither selected language was recognized.")
         case .limitReached: String(localized: "Not translated: Inworld usage limit.")
         }
-    }
-
-    private static func font(_ style: UIFont.TextStyle, weight: UIFont.Weight = .regular, italic: Bool = false) -> UIFont {
-        // Start from the default-size font: UIFontMetrics applies the user's
-        // text size, and starting from an already scaled font would scale twice.
-        let base = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .large))
-        var descriptor = base.fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]])
-        if italic, let slanted = descriptor.withSymbolicTraits(descriptor.symbolicTraits.union(.traitItalic)) {
-            descriptor = slanted
-        }
-        let font = UIFont(descriptor: descriptor, size: base.pointSize)
-        return UIFontMetrics(forTextStyle: style).scaledFont(for: weight == .semibold ? TranslationTheme.rounded(font) : font)
     }
 }

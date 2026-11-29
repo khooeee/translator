@@ -16,6 +16,8 @@
 //   --reasoning-effort LEVEL  reasoning_effort sent with each translation
 //                       (default none)
 //   --server-turn-defaults   compare with the server's turn detection settings
+//   --mode MODE         conversation (default) or speech: longer turns,
+//                       whole sentences, more context
 //   --speak             also turn each translation into speech with Inworld
 //                       TTS (not played out loud) and report how long the
 //                       audio takes to start. Clips wait while speech "plays",
@@ -68,7 +70,10 @@ let synthesizer = MeteredSynthesizer(client)
 let audio = PCMFileAudioSource(playlist: clips, speed: options.speed)
 
 var sessionConfiguration = TranslationSession.Configuration()
-if options.useServerTurnDefaults { sessionConfiguration.stt = STTConfiguration() }
+if options.useServerTurnDefaults {
+    sessionConfiguration.conversation.stt = STTConfiguration()
+    sessionConfiguration.speech.stt = STTConfiguration()
+}
 sessionConfiguration.idleTimeout = nil
 let session = TranslationSession(
     audio: audio,
@@ -98,7 +103,7 @@ let startedAt = Date()
 let memoryAtStart = residentMegabytes()
 var memorySamples: [(Double, Double)] = [(0, memoryAtStart)]
 
-print("Playing \(clips.count) clips (\(String(format: "%.0f", clips.reduce(0) { $0 + Double($1.pcm.count) } / 32_000))s of speech) at \(options.speed)x against \(options.baseURL.absoluteString)\n")
+print("Playing \(clips.count) clips in \(options.mode) mode (\(String(format: "%.0f", clips.reduce(0) { $0 + Double($1.pcm.count) } / 32_000))s of speech) at \(options.speed)x against \(options.baseURL.absoluteString)\n")
 
 let consumer = Task {
     for await event in session.events {
@@ -149,7 +154,7 @@ let dropper = Task {
     }
 }
 
-await session.start()
+await session.start(mode: options.mode)
 while !audio.isFinished {
     try? await Task.sleep(for: .seconds(1))
     let elapsed = Date().timeIntervalSince(startedAt)

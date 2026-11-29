@@ -11,30 +11,61 @@ extension TranslationSession {
             let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { return }
             lastActivity = now()
-            if var phrase = current {
-                guard phrase.sourceText != text else { return }
-                phrase.sourceText = text
-                current = phrase
-                emit(.phrase(phrase))
-            } else {
-                let phrase = Phrase(
-                    id: makePhraseID(),
-                    sourceText: text,
-                    languageCode: languages.fixedSourceCode,
-                    targetLanguage: languages.target,
-                    timing: PhraseTiming(startedAt: now())
-                )
-                current = phrase
+            heldAt = nil
+            show(SentenceText.join(heldText, text), languages: languages)
+            if turnStartedAt == nil {
                 turnStartedAt = now()
                 endTurnRequested = false
-                emit(.phrase(phrase))
             }
         case .final(let text):
             lastActivity = now()
-            await commit(text: text, as: .final, languages: languages, runID: runID)
+            if shouldHold(text, languages: languages) {
+                hold(text, languages: languages)
+            } else {
+                await commit(text: SentenceText.join(heldText, text), as: .final, languages: languages, runID: runID)
+            }
         case .speechStarted, .speechStopped, .usage:
             break
         }
+    }
+
+    /// Shows the open phrase's text so far, starting a phrase if none is open.
+    func show(_ text: String, languages: Languages) {
+        if var phrase = current {
+            guard phrase.sourceText != text else { return }
+            phrase.sourceText = text
+            current = phrase
+            emit(.phrase(phrase))
+        } else {
+            let phrase = Phrase(
+                id: makePhraseID(),
+                sourceText: text,
+                languageCode: languages.fixedSourceCode,
+                targetLanguage: languages.target,
+                timing: PhraseTiming(startedAt: now())
+            )
+            current = phrase
+            emit(.phrase(phrase))
+        }
+    }
+
+    /// Speech mode keeps a turn that ends mid-sentence open, unless the
+    /// phrase has already run long.
+    func shouldHold(_ text: String, languages: Languages) -> Bool {
+        guard let gathering = configuration.turnTaking(for: languages.mode).sentences,
+              Self.containsSpeech(text), !SentenceText.endsSentence(text) else { return false }
+        let startedAt = current?.timing.startedAt ?? now()
+        return now().timeIntervalSince(startedAt) < gathering.maxPhraseDuration.timeInterval
+    }
+
+    /// Keeps the finished turn on screen as part of the open phrase, for the
+    /// next turn to continue.
+    func hold(_ text: String, languages: Languages) {
+        heldText = SentenceText.join(heldText, text)
+        heldAt = now()
+        turnStartedAt = nil
+        endTurnRequested = false
+        show(heldText, languages: languages)
     }
 
     /// Commits the open phrase with its last provisional text, when no final
@@ -51,6 +82,8 @@ extension TranslationSession {
         current = nil
         turnStartedAt = nil
         endTurnRequested = false
+        heldText = ""
+        heldAt = nil
 
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.containsSpeech(text) else {
@@ -83,7 +116,8 @@ extension TranslationSession {
             text: text,
             sourceLanguage: languages.source,
             targetLanguage: languages.target,
-            bidirectional: languages.bidirectional
+            bidirectional: languages.bidirectional,
+            mode: languages.mode
         )
     }
 

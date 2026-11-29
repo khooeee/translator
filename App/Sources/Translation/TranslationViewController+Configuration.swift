@@ -72,10 +72,20 @@ extension TranslationViewController {
     func configureHeader() {
         configureLanguageButton(sourceButton, mode: .source)
         configureLanguageButton(targetButton, mode: .target)
-        bidirectionalButton.accessibilityLabel = String(localized: "Bidirectional translation")
-        bidirectionalButton.addAction(UIAction { [weak self] _ in
-            self?.viewModel.toggleBidirectional()
-        }, for: .primaryActionTriggered)
+    }
+
+    func openLanguagePicker(_ mode: LanguagePickerViewController.Mode) {
+        guard viewModel.canChangeLanguages else { return }
+        let current = mode == .source ? viewModel.sourceLanguage : viewModel.targetLanguage
+        let picker = LanguagePickerViewController(mode: mode, current: current) { [weak self] language in
+            switch mode {
+            case .source:
+                self?.viewModel.setSourceLanguage(language)
+            case .target:
+                if let language { self?.viewModel.setTargetLanguage(language) }
+            }
+        }
+        navigationController?.pushViewController(picker, animated: true)
     }
 
     func configureLanguageButton(_ button: UIButton, mode: LanguagePickerViewController.Mode) {
@@ -107,23 +117,12 @@ extension TranslationViewController {
             button.setNeedsUpdateConfiguration()
         }
         button.accessibilityLabel = mode.title
-        button.addAction(UIAction { [weak self] _ in
-            guard let self, self.viewModel.canChangeLanguages else { return }
-            let current = mode == .source ? self.viewModel.sourceLanguage : self.viewModel.targetLanguage
-            let picker = LanguagePickerViewController(mode: mode, current: current) { [weak self] language in
-                switch mode {
-                case .source:
-                    self?.viewModel.setSourceLanguage(language)
-                case .target:
-                    if let language { self?.viewModel.setTargetLanguage(language) }
-                }
-            }
-            self.navigationController?.pushViewController(picker, animated: true)
-        }, for: .primaryActionTriggered)
+        button.addAction(UIAction { [weak self] _ in self?.openLanguagePicker(mode) }, for: .primaryActionTriggered)
     }
 
     func configureTable() {
         tableView.register(PhraseCell.self, forCellReuseIdentifier: PhraseCell.reuseIdentifier)
+        tableView.register(ReadingCell.self, forCellReuseIdentifier: ReadingCell.reuseIdentifier)
         tableView.delegate = self
         tableView.allowsSelection = false
         tableView.backgroundColor = TranslationTheme.canvas
@@ -133,9 +132,21 @@ extension TranslationViewController {
         tableView.translatesAutoresizingMaskIntoConstraints = false
 
         dataSource = UITableViewDiffableDataSource(tableView: tableView) { [weak self] tableView, indexPath, id in
+            let phrase = self?.viewModel.phrase(for: id)
+            let isSpeaking = self?.viewModel.speaking == id
+            // A talk reads as paragraphs; a conversation as speech bubbles.
+            if self?.viewModel.mode == .speech {
+                let cell = tableView.dequeueReusableCell(withIdentifier: ReadingCell.reuseIdentifier, for: indexPath) as! ReadingCell
+                if let phrase {
+                    cell.configure(with: phrase, isSpeaking: isSpeaking, showsOriginal: self?.revealedOriginals.contains(id) == true)
+                }
+                cell.onCopy = { [weak self] text in self?.copy(text) }
+                cell.onToggleOriginal = { [weak self] in self?.toggleOriginal(id) }
+                return cell
+            }
             let cell = tableView.dequeueReusableCell(withIdentifier: PhraseCell.reuseIdentifier, for: indexPath) as! PhraseCell
-            if let self, let phrase = self.viewModel.phrase(for: id) {
-                cell.configure(with: phrase, isSpeaking: self.viewModel.speaking == id)
+            if let phrase {
+                cell.configure(with: phrase, isSpeaking: isSpeaking)
             }
             cell.onCopy = { [weak self] text in self?.copy(text) }
             return cell
@@ -156,53 +167,9 @@ extension TranslationViewController {
                 }
             case .openAPIKeySettings:
                 self.openAPIKeySettings()
+            case .chooseSourceLanguage:
+                self.openLanguagePicker(.source)
             }
         }
-    }
-
-    func configureButtons() {
-        var start = UIButton.Configuration.filled()
-        start.cornerStyle = .capsule
-        start.buttonSize = .large
-        start.imagePadding = 8
-        start.baseForegroundColor = .white
-        start.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-            var attributes = attributes
-            attributes.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .headline))
-            return attributes
-        }
-        startButton.configuration = start
-        startButton.configurationUpdateHandler = { button in
-            guard var configuration = button.configuration else { return }
-            if configuration.baseBackgroundColor == TranslationTheme.primary, !button.isHighlighted {
-                configuration.background.image = TranslationTheme.startBackground
-            } else {
-                configuration.background.image = nil
-            }
-            button.configuration = configuration
-        }
-        startButton.translatesAutoresizingMaskIntoConstraints = false
-        startButton.addAction(UIAction { [weak self] _ in self?.viewModel.toggle() }, for: .primaryActionTriggered)
-
-        speakButton.translatesAutoresizingMaskIntoConstraints = false
-        speakButton.accessibilityLabel = String(localized: "Speak Translations")
-        speakButton.accessibilityHint = String(localized: "Reads translations aloud. Listening continues on supported headphone routes.")
-        speakButton.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            self.viewModel.setSpeaksTranslations(!self.viewModel.speaksTranslations)
-        }, for: .primaryActionTriggered)
-
-        var jump = TranslationTheme.pill(fill: TranslationTheme.translated, foreground: TranslationTheme.accent)
-        jump.buttonSize = .large
-        jump.title = String(localized: "Jump to Latest")
-        jump.image = UIImage(systemName: "forward.end.fill")
-        jump.imagePadding = 8
-        jumpButton.configuration = jump
-        jumpButton.accessibilityHint = String(localized: "Skips translations waiting to be spoken.")
-        jumpButton.isHidden = true
-        jumpButton.translatesAutoresizingMaskIntoConstraints = false
-        jumpButton.addAction(UIAction { [weak self] _ in
-            self?.viewModel.jumpToLatestSpeech()
-        }, for: .primaryActionTriggered)
     }
 }

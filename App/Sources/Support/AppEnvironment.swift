@@ -10,7 +10,7 @@ import TranslatorCore
 ///   -InworldAPIKey mock-api-key          use instead of the Keychain
 ///   -AudioSamplesDirectory /path/to/tools/samples/out
 ///   -AudioSampleIDs es-name-time,ja-phone
-///   -AutoStart YES
+///   -AutoStart YES                      start a speech; or conversation
 ///   -SpeaksTranslations YES             speak translations aloud (any build)
 ///   -SpeakerVoiceProcessing NO          mute the mic during speaker playback instead
 @MainActor
@@ -21,7 +21,7 @@ struct AppEnvironment {
     let speechVoice: SpeechVoicePreference
     let speechSpeed: SpeechSpeedPreference
     let viewModel: TranslationViewModel
-    let autoStart: Bool
+    let autoStart: ListeningMode?
 
     init(defaults: UserDefaults = .standard) {
         #if DEBUG
@@ -34,7 +34,8 @@ struct AppEnvironment {
         #endif
 
         baseURL = overrides.string(forKey: "InworldBaseURL").flatMap(URL.init(string:)) ?? URL(string: "https://api.inworld.ai")!
-        autoStart = overrides.bool(forKey: "AutoStart")
+        autoStart = overrides.string(forKey: "AutoStart").flatMap(ListeningMode.init(rawValue:))
+            ?? (overrides.bool(forKey: "AutoStart") ? .speech : nil)
 
         let keyStore = self.keyStore
         let keyOverride = overrides.string(forKey: "InworldAPIKey")

@@ -4,7 +4,9 @@ import Foundation
 public protocol TranslationSessionControlling: Sendable {
     /// Everything that happens, in order. Single consumer.
     var events: AsyncStream<SessionEvent> { get }
-    func start(sourceLanguage: TranslationLanguage?, targetLanguage: TargetLanguage, bidirectional: Bool) async
+    /// Conversation mode translates both ways when the source and target are
+    /// two different languages. Speech mode always translates one way.
+    func start(sourceLanguage: TranslationLanguage?, targetLanguage: TargetLanguage, mode: ListeningMode) async
     /// Stops listening. The microphone is released first; the last results
     /// are then collected for a bounded time. `notice` tells the user why,
     /// when the stop was not their own doing.
@@ -24,23 +26,6 @@ public protocol TranslationSessionControlling: Sendable {
 /// earlier connection is ignored when it reports back.
 public actor TranslationSession: TranslationSessionControlling {
     public nonisolated let events: AsyncStream<SessionEvent>
-
-    struct Languages {
-        let source: TranslationLanguage?
-        let target: TargetLanguage
-        let bidirectional: Bool
-
-        var fixedSourceCode: String? { bidirectional ? nil : source?.rawValue }
-    }
-
-    struct Run {
-        let id: Int
-        let languages: Languages
-        var startup: Task<Void, Never>
-        var pump: Task<Void, Never>?
-        var supervisor: Task<Void, Never>?
-        var auxiliary: [Task<Void, Never>] = []
-    }
 
     let audio: any AudioCapturing
     let connector: any STTConnecting
@@ -104,6 +89,12 @@ public actor TranslationSession: TranslationSessionControlling {
     var lastActivity = Date.distantPast
     var turnStartedAt: Date?
     var endTurnRequested = false
+    /// Speech mode: finished turns of the open phrase, waiting for the rest
+    /// of their sentence.
+    var heldText = ""
+    /// When the open phrase last ended a turn mid-sentence; nil once more
+    /// words arrive.
+    var heldAt: Date?
     var translationLimitNoticed = false
 
     public init(
@@ -140,18 +131,14 @@ public actor TranslationSession: TranslationSessionControlling {
     public func start(
         sourceLanguage: TranslationLanguage? = nil,
         targetLanguage: TargetLanguage = .english,
-        bidirectional: Bool = false
+        mode: ListeningMode = .conversation
     ) {
         guard run == nil else { return }
         observeTranslations()
         observeSpeech()
         runCounter += 1
         let id = runCounter
-        let languages = Languages(
-            source: sourceLanguage,
-            target: targetLanguage,
-            bidirectional: bidirectional && sourceLanguage != nil && sourceLanguage != targetLanguage
-        )
+        let languages = Languages(source: sourceLanguage, target: targetLanguage, mode: mode)
 
         // A stop still collecting its last results is cut short. The new run
         // waits for it, so capture is never started and stopped out of order.

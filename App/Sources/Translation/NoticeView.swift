@@ -62,6 +62,9 @@ final class NoticeView: UIView {
         case .openAPIKeySettings:
             actionButton.configuration?.title = String(localized: "Add API Key")
             actionButton.isHidden = false
+        case .chooseSourceLanguage:
+            actionButton.configuration?.title = String(localized: "Choose From Language")
+            actionButton.isHidden = false
         case nil:
             actionButton.isHidden = true
         }

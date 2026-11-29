@@ -37,6 +37,14 @@ enum TranslationPrompt {
             interpretation = "If \"phrase\" is already in \(name), return it unchanged apart from obvious capitalization and punctuation fixes."
         }
         let emptyLanguage = request.bidirectional ? "und" : request.sourceLanguage?.rawValue ?? "und"
+        var talkRule = ""
+        if request.mode == .speech {
+            task += " The speech is one person giving a talk, sent in segments of one or more sentences."
+            talkRule = """
+
+            - The segments come from one continuous talk. Write natural, well-formed \(name) that reads on from the translations in "context", and keep terms, names, and register consistent with them.
+            """
+        }
         return """
         You are the translation engine of a live-captioning app. \(task)
 
@@ -58,7 +66,7 @@ enum TranslationPrompt {
         - Keep names, numbers, dates, amounts, and units exact. Do not translate personal names; \(namesRule).
         - If "phrase" is a fragment, translate it as a fragment. Do not complete it.
         - \(interpretation)
-        - If "phrase" is unintelligible or has no translatable words in the source language, write \(emptyLanguage) on line 1 and leave line 2 empty.
+        - If "phrase" is unintelligible or has no translatable words in the source language, write \(emptyLanguage) on line 1 and leave line 2 empty.\(talkRule)
         """
     }
 
