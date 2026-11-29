@@ -8,10 +8,12 @@ extension TranslationViewController {
         renderConnectionStatus()
         renderLanguages()
         renderJumpButton()
-        if let pictureInPicture, pictureInPicture.isEngaged {
+        if let pictureInPicture {
             if status.isRunning {
                 updatePictureInPicture(pictureInPicture)
-            } else {
+            }
+            pictureInPicture.setAutomaticStartEnabled(status.isRunning && status != .interrupted)
+            if !status.isRunning {
                 pictureInPicture.stop()
             }
         }
