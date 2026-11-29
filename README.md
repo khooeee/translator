@@ -188,8 +188,10 @@ Off by default; the setting is remembered. When it is on:
   translations finish out of order. One phrase plays at a time. While one
   phrase plays, the next phrase's audio is requested ahead, so consecutive
   phrases play without a pause for the network.
-- **Taking turns.** Speech waits while someone is mid-sentence and starts at
-  the next pause. A phrase already playing finishes.
+- **Taking turns.** In **Converse**, queued playback waits for the next pause
+  when someone is mid-sentence. A phrase already playing finishes. In
+  **Speech**, finished translations keep playing in order while listening
+  continues.
 - **Listening during playback.** Captions continue while the phone speaks,
   so a reply that starts over a translation is heard from its first word.
   On the built-in speaker and microphone, Apple's voice processing cancels

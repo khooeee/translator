@@ -49,9 +49,9 @@ public actor TranslationSession: TranslationSessionControlling {
     /// The phrase of the turn being spoken, if any.
     var current: Phrase? {
         didSet {
-            // Speech waits for a pause in the conversation.
+            // Only Converse waits for the speaker to finish their turn.
             if (oldValue == nil) != (current == nil) {
-                speech?.setFloorTaken(current != nil)
+                speech?.setFloorTaken(current != nil && run?.languages.mode == .conversation)
             }
         }
     }

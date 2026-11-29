@@ -3,10 +3,9 @@ import Synchronization
 
 /// Speaks translations aloud, one at a time, in the order given.
 ///
-/// Speech waits while someone is mid-sentence (the floor is taken), so the
-/// phone does not talk over the conversation it is translating. Finished
-/// translations wait for their turn. The queue's methods are
-/// synchronous, so requests are handled in exactly the order they were made.
+/// Callers can mark the floor as taken to hold queued playback while someone
+/// is talking. The queue's methods are synchronous, so requests are handled
+/// in exactly the order they were made.
 public final class SpeechQueue: Sendable {
     public struct Configuration: Sendable, Equatable {
         /// Phrases allowed to wait behind the one being spoken. The default
