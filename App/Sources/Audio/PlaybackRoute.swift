@@ -22,6 +22,12 @@ enum PlaybackRoute {
         }
     }
 
+    /// Whether sound goes to Bluetooth headphones in high quality, with no
+    /// microphone of theirs in use.
+    static var playsToBluetoothHeadphones: Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .bluetoothA2DP }
+    }
+
     /// The current input and output ports, for logs.
     static var summary: String {
         let route = AVAudioSession.sharedInstance().currentRoute

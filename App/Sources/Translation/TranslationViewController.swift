@@ -10,6 +10,7 @@ final class TranslationViewController: UIViewController {
     let openAPIKeySettings: () -> Void
     let openVoiceSettings: () -> Void
     let openSpeedSettings: () -> Void
+    let audioRouter: AudioRouter
 
     let statusView = ConnectionStatusView()
     let levelMeter = LevelMeterView()
@@ -23,6 +24,7 @@ final class TranslationViewController: UIViewController {
     let speechButton = UIButton(configuration: .filled())
     let speakButton = UIButton(configuration: .gray())
     let pictureInPicture = CaptionPictureInPicture.makeIfSupported()
+    let routePicker = SystemRoutePicker()
     var pictureInPictureButton: UIBarButtonItem?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
@@ -35,11 +37,13 @@ final class TranslationViewController: UIViewController {
 
     init(
         viewModel: TranslationViewModel,
+        audioRouter: AudioRouter,
         openAPIKeySettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
         openSpeedSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
+        self.audioRouter = audioRouter
         self.openAPIKeySettings = openAPIKeySettings
         self.openVoiceSettings = openVoiceSettings
         self.openSpeedSettings = openSpeedSettings

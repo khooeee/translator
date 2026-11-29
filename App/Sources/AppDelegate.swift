@@ -19,7 +19,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let environment = AppEnvironment()
 
         let navigation = UINavigationController()
-        let translation = TranslationViewController(viewModel: environment.viewModel) { [weak navigation] in
+        let translation = TranslationViewController(viewModel: environment.viewModel, audioRouter: environment.audioRouter) { [weak navigation] in
             let keyScreen = APIKeyViewController(store: environment.keyStore, baseURL: environment.baseURL) {
                 environment.viewModel.apiKeyChanged()
             }

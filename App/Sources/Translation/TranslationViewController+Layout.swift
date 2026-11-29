@@ -73,6 +73,17 @@ extension TranslationViewController {
         ])
         tableView.cellLayoutMarginsFollowReadableWidth = true
 
+        // Invisible; on iPad its popover points at the top corner, under ⋯.
+        let picker = routePicker.view
+        picker.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(picker)
+        NSLayoutConstraint.activate([
+            picker.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            picker.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+            picker.widthAnchor.constraint(equalToConstant: 44),
+            picker.heightAnchor.constraint(equalToConstant: 1),
+        ])
+
         if let source = pictureInPicture?.sourceView {
             source.translatesAutoresizingMaskIntoConstraints = false
             view.insertSubview(source, belowSubview: tableView)
