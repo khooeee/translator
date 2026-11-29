@@ -76,6 +76,20 @@ extension TranslationViewController {
     func configureHeader() {
         configureLanguageButton(sourceButton, mode: .source)
         configureLanguageButton(targetButton, mode: .target)
+
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        configuration.imagePlacement = .trailing
+        configuration.imagePadding = 6
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
+        configuration.titleLineBreakMode = .byTruncatingTail
+        compactLanguageButton.configuration = configuration
+        compactLanguageButton.accessibilityLabel = String(localized: "Languages")
+        compactLanguageButton.showsMenuAsPrimaryAction = true
+        compactLanguageButton.menu = UIMenu(children: [
+            UIAction(title: LanguagePickerViewController.Mode.source.title) { [weak self] _ in self?.openLanguagePicker(.source) },
+            UIAction(title: LanguagePickerViewController.Mode.target.title) { [weak self] _ in self?.openLanguagePicker(.target) },
+        ])
     }
 
     func openLanguagePicker(_ mode: LanguagePickerViewController.Mode) {

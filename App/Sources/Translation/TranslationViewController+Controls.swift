@@ -59,10 +59,14 @@ extension TranslationViewController {
 
     func renderListeningButtons() {
         let status = viewModel.status
+        let showsBothModes = !usesCompactLayout || !status.isRunning
+        if !showsBothModes { equalListeningButtonWidths.isActive = false }
         let buttons: [(UIButton, ListeningMode)] = [(converseButton, .conversation), (speechButton, .speech)]
         for (button, mode) in buttons {
             let active = status.isRunning && viewModel.mode == mode
             var configuration = button.configuration ?? .filled()
+            configuration.contentInsets.top = usesCompactLayout ? 8 : 14
+            configuration.contentInsets.bottom = configuration.contentInsets.top
             if active {
                 configuration.title = String(localized: "Stop")
                 configuration.image = UIImage(systemName: "stop.fill")
@@ -83,7 +87,9 @@ extension TranslationViewController {
             }
             button.configuration = configuration
             button.isEnabled = !status.isRunning || active
+            button.isHidden = !showsBothModes && !active
         }
+        equalListeningButtonWidths.isActive = showsBothModes
     }
 
     func renderSpeechToggle() {

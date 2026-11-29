@@ -30,10 +30,13 @@ extension TranslationViewController {
         statusRow.alignment = .center
         statusRow.spacing = 12
 
-        let bottomStack = UIStackView(arrangedSubviews: [noticeView, controls, statusRow])
+        let footer = UIStackView(arrangedSubviews: [controls, statusRow])
+        footer.axis = .vertical
+        footer.spacing = 8
+
+        let bottomStack = UIStackView(arrangedSubviews: [noticeView, footer])
         bottomStack.axis = .vertical
         bottomStack.spacing = 12
-        bottomStack.setCustomSpacing(8, after: controls)
         bottomStack.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(languageRow)
@@ -43,6 +46,10 @@ extension TranslationViewController {
 
         let margins = view.layoutMarginsGuide
         let readable = view.readableContentGuide
+        let portraitTableTop = tableView.topAnchor.constraint(equalTo: languageRow.bottomAnchor, constant: 8)
+        let compactTableTop = tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor)
+        let buttonHeight = converseButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 56)
+        let compactMeterWidth = levelMeter.widthAnchor.constraint(equalToConstant: 44)
         NSLayoutConstraint.activate([
             languageRow.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
             languageRow.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
@@ -50,7 +57,7 @@ extension TranslationViewController {
             sourceButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             targetButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
 
-            tableView.topAnchor.constraint(equalTo: languageRow.bottomAnchor, constant: 8),
+            portraitTableTop,
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: bottomStack.topAnchor, constant: -8),
@@ -64,13 +71,29 @@ extension TranslationViewController {
             bottomStack.leadingAnchor.constraint(equalTo: readable.leadingAnchor),
             bottomStack.trailingAnchor.constraint(equalTo: readable.trailingAnchor),
             bottomStack.bottomAnchor.constraint(equalTo: margins.bottomAnchor, constant: -8),
-            converseButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
+            buttonHeight,
             speechButton.heightAnchor.constraint(equalTo: converseButton.heightAnchor),
-            speechButton.widthAnchor.constraint(equalTo: converseButton.widthAnchor),
+            equalListeningButtonWidths,
             speakButton.widthAnchor.constraint(equalToConstant: 48),
             speakButton.heightAnchor.constraint(equalTo: speakButton.widthAnchor),
             levelMeter.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
+        applyCompactLayout = { compact in
+            languageRow.isHidden = compact
+            if compact {
+                portraitTableTop.isActive = false
+                compactTableTop.isActive = true
+            } else {
+                compactTableTop.isActive = false
+                portraitTableTop.isActive = true
+            }
+            footer.axis = compact ? .horizontal : .vertical
+            footer.alignment = compact ? .center : .fill
+            footer.distribution = compact ? .equalSpacing : .fill
+            footer.spacing = compact ? 16 : 8
+            buttonHeight.constant = compact ? 48 : 56
+            compactMeterWidth.isActive = compact
+        }
         tableView.cellLayoutMarginsFollowReadableWidth = true
 
         // Invisible; on iPad its popover points at the top corner, under ⋯.
