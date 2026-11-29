@@ -13,6 +13,8 @@
 //   --only a,b          play only these sample IDs
 //   --drop-every SECS   cut the STT connection this often (mock server only)
 //   --model ID          translation model
+//   --reasoning-effort LEVEL  reasoning_effort sent with each translation
+//                       (default none)
 //   --server-turn-defaults   compare with the server's turn detection settings
 //   --speak             also turn each translation into speech with Inworld
 //                       TTS (not played out loud) and report how long the
@@ -21,8 +23,8 @@
 //   --speaking-rate X   speed of spoken translations, 0.5–1.5 (default 1)
 //   --report PATH       also write the report as JSON
 //   --stt-price X       USD per hour of audio (default 0.15, On-Demand)
-//   --input-price X     USD per million input tokens (default 0.10)
-//   --output-price X    USD per million output tokens (default 0.40)
+//   --input-price X     USD per million input tokens (default 0.30)
+//   --output-price X    USD per million output tokens (default 2.50)
 //   --tts-price X       USD per million characters spoken (default 15)
 
 import Darwin
@@ -58,6 +60,7 @@ let samplesByID = Dictionary(manifest.samples.map { ($0.id, $0) }, uniquingKeysW
 
 var clientConfiguration = InworldClient.Configuration(baseURL: options.baseURL)
 if let model = options.model { clientConfiguration.translationModel = model }
+if let effort = options.reasoningEffort { clientConfiguration.translationReasoningEffort = effort }
 let speakingRate = options.speakingRate
 let client = InworldClient(configuration: clientConfiguration, selectedSpeakingRate: { speakingRate }) { apiKey }
 let translator = MeteredTranslator(client)

@@ -19,10 +19,12 @@ extension InworldClient {
         let stream: Bool
         let temperature: Double
         let maxTokens: Int
+        let reasoningEffort: String?
 
         enum CodingKeys: String, CodingKey {
             case model, models, messages, stream, temperature
             case maxTokens = "max_tokens"
+            case reasoningEffort = "reasoning_effort"
         }
     }
 

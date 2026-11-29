@@ -232,7 +232,7 @@ export async function startMockInworld({
       // The app's key check: lists models, and fails with 401 for a bad key.
       if (req.method === 'GET' && pathname === '/llm/v1alpha/models') {
         if (!hasApiKey(req)) return json(res, 401, { error: { message: 'Unauthorized' } });
-        return json(res, 200, { models: [{ model: 'gemini-2.5-flash-lite', provider: 'google-ai-studio' }] });
+        return json(res, 200, { models: [{ model: 'gemini-3.5-flash-lite', provider: 'google-ai-studio' }] });
       }
       if (req.method === 'POST' && pathname === '/__mock/faults') {
         Object.assign(faults, await readBody(req));

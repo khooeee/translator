@@ -10,13 +10,14 @@ struct Options {
     var only: Set<String>?
     var dropEvery: Double?
     var model: String?
+    var reasoningEffort: String?
     var useServerTurnDefaults = false
     var speak = false
     var speakingRate = 1.0
     var report: URL?
     var sttPricePerHour = 0.15
-    var inputPricePerMillion = 0.10
-    var outputPricePerMillion = 0.40
+    var inputPricePerMillion = 0.30
+    var outputPricePerMillion = 2.50
     var ttsPricePerMillion = 15.0
 
     static func parse(_ arguments: [String]) -> Options {
@@ -39,6 +40,7 @@ struct Options {
             case "--only": options.only = Set(value(argument).split(separator: ",").map(String.init))
             case "--drop-every": options.dropEvery = number(argument)
             case "--model": options.model = value(argument)
+            case "--reasoning-effort": options.reasoningEffort = value(argument)
             case "--server-turn-defaults": options.useServerTurnDefaults = true
             case "--speak": options.speak = true
             case "--speaking-rate": options.speakingRate = number(argument)
@@ -48,7 +50,7 @@ struct Options {
             case "--output-price": options.outputPricePerMillion = number(argument)
             case "--tts-price": options.ttsPricePerMillion = number(argument)
             case "-h", "--help":
-                print("usage: translator-cli MANIFEST [--base-url URL] [--speed X] [--loops N] [--only ids] [--drop-every S] [--model ID] [--server-turn-defaults] [--speak] [--speaking-rate X] [--report PATH]")
+                print("usage: translator-cli MANIFEST [--base-url URL] [--speed X] [--loops N] [--only ids] [--drop-every S] [--model ID] [--reasoning-effort LEVEL] [--server-turn-defaults] [--speak] [--speaking-rate X] [--report PATH]")
                 exit(0)
             default:
                 if argument.hasPrefix("-") { fail("unknown option \(argument)") }

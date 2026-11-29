@@ -196,7 +196,7 @@ final class APIKeyViewController: UIViewController {
         var components = URLComponents(url: baseURL.appendingPathComponent("llm/v1alpha/models"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "provider", value: "google-ai-studio"),
-            URLQueryItem(name: "model", value: "gemini-2.5-flash-lite"),
+            URLQueryItem(name: "model", value: "gemini-3.5-flash-lite"),
         ]
         guard let url = components?.url else { return .unverified }
         var request = URLRequest(url: url, timeoutInterval: 10)
