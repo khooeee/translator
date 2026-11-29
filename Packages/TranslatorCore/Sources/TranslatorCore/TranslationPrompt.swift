@@ -155,7 +155,7 @@ struct TranslationReplyParser {
 
     private var buffer = ""
     private var headerDone = false
-    private var pendingWhitespace = ""
+    private var pendingSuffix = ""
 
     private static let maxLanguageLineLength = 16
 
@@ -174,15 +174,15 @@ struct TranslationReplyParser {
         return finishHeader(firstLine: String(buffer[..<newline]), rest: String(buffer[buffer.index(after: newline)...]))
     }
 
-    /// Call once the stream ends, to flush a reply that never reached a newline.
+    /// Flush any buffered translation text when the stream ends.
     mutating func end() -> String {
-        guard !headerDone else { return "" }
-        if let code = Self.languageCode(in: buffer) {
+        if !headerDone, let code = Self.languageCode(in: buffer) {
             headerDone = true
             language = code
             return ""
         }
-        return finishHeader(firstLine: "", rest: buffer)
+        let tail = headerDone ? "" : finishHeader(firstLine: "", rest: buffer)
+        return tail + emit("", isFinal: true)
     }
 
     private mutating func finishHeader(firstLine: String, rest: String) -> String {
@@ -195,17 +195,21 @@ struct TranslationReplyParser {
         return emit(firstLine.isEmpty ? rest : firstLine + "\n" + rest)
     }
 
-    /// Trims leading whitespace and holds back trailing whitespace until more
-    /// text follows, so the emitted pieces concatenate to a trimmed translation.
-    private mutating func emit(_ text: String) -> String {
-        var out = pendingWhitespace + text
-        pendingWhitespace = ""
+    /// Holds trailing whitespace and a possible quote escape until more text arrives.
+    private mutating func emit(_ text: String, isFinal: Bool = false) -> String {
+        var out = pendingSuffix + text
+        pendingSuffix = ""
+        if !isFinal, out.last == "\\" {
+            pendingSuffix = "\\"
+            out.removeLast()
+        }
+        out = out.replacingOccurrences(of: "\\\"", with: "\"")
         if translation.isEmpty {
             out = String(out.drop(while: \.isWhitespace))
         }
         let trailing = out.reversed().prefix(while: \.isWhitespace).count
         if trailing > 0 {
-            pendingWhitespace = String(out.suffix(trailing))
+            pendingSuffix = String(out.suffix(trailing)) + pendingSuffix
             out = String(out.dropLast(trailing))
         }
         translation += out
