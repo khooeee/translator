@@ -254,15 +254,14 @@ extension TranslationSession {
     func watchTimers(runID: Int) async {
         while isCurrent(runID), !Task.isCancelled {
             try? await Task.sleep(for: configuration.pollInterval)
-            guard isCurrent(runID), status == .listening else { continue }
+            guard isCurrent(runID), status == .listening, let languages = run?.languages else { continue }
             let now = now()
 
-            if let idleTimeout = configuration.idleTimeout,
+            if languages.mode == .speech, let idleTimeout = configuration.idleTimeout,
                now.timeIntervalSince(lastActivity) > idleTimeout.timeInterval {
                 beginStop(runID: runID, notice: .stoppedAfterSilence)
                 return
             }
-            guard let languages = run?.languages else { continue }
             let turnTaking = configuration.turnTaking(for: languages.mode)
             if let maxTurnDuration = turnTaking.maxTurnDuration,
                let turnStartedAt, !endTurnRequested,

@@ -249,7 +249,8 @@ Off by default; the setting is remembered. When it is on:
 - **Picture in Picture.** While listening, tap the Picture in Picture icon
   next to **⋯** to show recent originals and translations over other apps.
   Closing the floating window leaves the listening session running.
-- **Automatic stop.** Listening stops after 3 minutes without speech.
+- **Automatic stop.** Speech stops after 3 minutes without recognized speech.
+  Converse keeps listening and streaming audio through quiet pauses.
 - **Stop.** Stop releases the microphone first. It then closes the stream so
   the last words finalize, waits up to 6 s for translations in flight, and
   cancels the rest.
