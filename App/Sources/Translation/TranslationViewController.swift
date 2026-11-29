@@ -16,6 +16,7 @@ final class TranslationViewController: UIViewController {
     let levelMeter = LevelMeterView()
     let sourceButton = UIButton(configuration: .tinted())
     let targetButton = UIButton(configuration: .tinted())
+    let compactLanguageButton = UIButton(configuration: .plain())
     let tableView = UITableView(frame: .zero, style: .plain)
     let emptyView = TranslationEmptyView()
     let noticeView = NoticeView()
@@ -23,9 +24,12 @@ final class TranslationViewController: UIViewController {
     let converseButton = UIButton(configuration: .filled())
     let speechButton = UIButton(configuration: .filled())
     let speakButton = UIButton(configuration: .gray())
+    lazy var equalListeningButtonWidths = speechButton.widthAnchor.constraint(equalTo: converseButton.widthAnchor)
     let pictureInPicture = CaptionPictureInPicture.makeIfSupported()
     let routePicker = SystemRoutePicker()
     var pictureInPictureButton: UIBarButtonItem?
+    private(set) var usesCompactLayout = false
+    var applyCompactLayout: ((Bool) -> Void)?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
     var pendingExport: URL?
@@ -68,5 +72,25 @@ final class TranslationViewController: UIViewController {
         configureButtons()
         layout()
         bindViewModel()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let compact = traitCollection.userInterfaceIdiom == .phone && view.bounds.width > view.bounds.height
+        guard compact != usesCompactLayout else { return }
+        usesCompactLayout = compact
+        applyCompactLayout?(compact)
+        renderLanguages()
+        renderListeningButtons()
+        renderConnectionStatus()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        guard traitCollection.userInterfaceIdiom == .phone else { return }
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self, self.followsLatest else { return }
+            self.scrollToLatest(animated: false)
+        }
     }
 }

@@ -11,10 +11,7 @@ extension TranslationViewController {
         viewModel.onStatusChanged = { [weak self] status in self?.render(status: status) }
         viewModel.onLevelChanged = { [weak self] level in self?.levelMeter.set(level: level) }
         viewModel.onNoticeChanged = { [weak self] notice in self?.render(notice: notice) }
-        viewModel.onSpeakingChanged = { [weak self] speaking in
-            guard let self else { return }
-            self.statusView.show(self.viewModel.status, speaking: speaking != nil)
-        }
+        viewModel.onSpeakingChanged = { [weak self] _ in self?.renderConnectionStatus() }
         viewModel.onSpeaksTranslationsChanged = { [weak self] _ in self?.renderSpeechToggle() }
         viewModel.onSpeechQueueChanged = { [weak self] in self?.renderJumpButton() }
         viewModel.onLanguagesChanged = { [weak self] in self?.renderLanguages() }

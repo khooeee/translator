@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 extension TranslationViewController {
     func render(status: SessionStatus) {
-        statusView.show(status, speaking: viewModel.speaking != nil)
+        renderConnectionStatus()
         renderLanguages()
         renderJumpButton()
         if let pictureInPicture, pictureInPicture.isEngaged {
@@ -31,6 +31,10 @@ extension TranslationViewController {
         }
     }
 
+    func renderConnectionStatus() {
+        statusView.show(viewModel.status, speaking: viewModel.speaking != nil, compact: usesCompactLayout)
+    }
+
     func render(notice: TranslationViewModel.Notice?) {
         if let notice {
             noticeView.show(notice)
@@ -52,6 +56,23 @@ extension TranslationViewController {
         let target = viewModel.targetLanguage.name()
         targetButton.configuration?.title = String(localized: "To · \(target)")
         targetButton.accessibilityValue = target
+
+        guard usesCompactLayout else {
+            navigationItem.titleView = nil
+            navigationItem.title = title
+            return
+        }
+        if canChange {
+            navigationItem.title = title
+            compactLanguageButton.configuration?.title = String(localized: "\(source) → \(target)")
+            compactLanguageButton.accessibilityValue = String(localized: "From \(source), to \(target)")
+            navigationItem.titleView = compactLanguageButton
+        } else {
+            navigationItem.titleView = nil
+            navigationItem.title = viewModel.mode == .conversation
+                ? String(localized: "\(source) ↔ \(target)")
+                : String(localized: "\(source) → \(target)")
+        }
     }
 
     /// Switches between speech bubbles and the reading view.

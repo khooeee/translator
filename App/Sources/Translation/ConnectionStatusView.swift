@@ -40,9 +40,10 @@ final class ConnectionStatusView: UIView {
         fatalError("init(coder:) is not supported")
     }
 
-    func show(_ status: SessionStatus, speaking: Bool = false) {
+    func show(_ status: SessionStatus, speaking: Bool = false, compact: Bool = false) {
         let (text, color) = Self.describe(status, speaking: speaking)
-        label.text = text
+        label.numberOfLines = compact ? 1 : 0
+        label.text = compact && status == .interrupted ? String(localized: "Mic paused") : text
         dot.backgroundColor = color
         accessibilityValue = text
     }
