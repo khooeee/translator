@@ -18,14 +18,18 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         public var translationModel: String
         /// Tried in order if the main model fails before answering.
         public var translationFallbackModels: [String]
+        /// Sent as `reasoning_effort`. "none" turns thinking off where the
+        /// model allows it; models that always think use their lowest level.
+        public var translationReasoningEffort: String?
         public var ttsModel: String
         public var ttsVoice: String
 
         public init(
             baseURL: URL = URL(string: "https://api.inworld.ai")!,
             sttModel: String = "inworld/inworld-stt-1",
-            translationModel: String = "google-ai-studio/gemini-2.5-flash-lite",
-            translationFallbackModels: [String] = ["openai/gpt-4o-mini"],
+            translationModel: String = "google-ai-studio/gemini-3.5-flash-lite",
+            translationFallbackModels: [String] = ["anthropic/claude-haiku-5-5"],
+            translationReasoningEffort: String? = "none",
             ttsModel: String = "inworld-tts-2-flash",
             ttsVoice: String = Self.defaultTTSVoice
         ) {
@@ -33,6 +37,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
             self.sttModel = sttModel
             self.translationModel = translationModel
             self.translationFallbackModels = translationFallbackModels
+            self.translationReasoningEffort = translationReasoningEffort
             self.ttsModel = ttsModel
             self.ttsVoice = ttsVoice
         }
@@ -145,7 +150,8 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
                 messages: TranslationPrompt.messages(for: translation),
                 stream: true,
                 temperature: 0,
-                maxTokens: TranslationPrompt.maxOutputTokens(for: translation.text)
+                maxTokens: TranslationPrompt.maxOutputTokens(for: translation.text),
+                reasoningEffort: configuration.translationReasoningEffort
             )
         )
 
