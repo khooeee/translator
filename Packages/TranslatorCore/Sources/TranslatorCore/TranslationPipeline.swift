@@ -253,6 +253,14 @@ public actor TranslationPipeline {
                 return .completed(trimmed, language: language, targetLanguage: request.bidirectional ? target : nil)
             } catch {
                 if Task.isCancelled { return .unavailable(.cancelled, error: nil) }
+                if error is TranslationOutputLimit {
+                    guard attempt < configuration.maxAttempts, !nextRequest.usesExpandedOutputBudget else {
+                        return .unavailable(.failed, error: .invalidResponse)
+                    }
+                    nextRequest.usesExpandedOutputBudget = true
+                    attempt += 1
+                    continue
+                }
                 let serviceError = error as? ServiceError
                 switch serviceError {
                 case .rateLimited, .quotaExceeded:

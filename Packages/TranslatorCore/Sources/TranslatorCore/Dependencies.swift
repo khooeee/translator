@@ -193,6 +193,8 @@ public struct TranslationRequest: Sendable, Equatable {
     public let bidirectional: Bool
     /// Speech mode: a segment of one continuous talk.
     public let mode: ListeningMode
+    /// A previous attempt ran out of output tokens.
+    var usesExpandedOutputBudget = false
 
     public init(
         text: String,
@@ -221,9 +223,13 @@ public struct TranslationRequest: Sendable, Equatable {
     func fixedDirection(from languageCode: String?) -> TranslationRequest? {
         guard bidirectional, let sourceLanguage, let destination = destination(for: languageCode) else { return nil }
         let source = destination == targetLanguage ? sourceLanguage : targetLanguage
-        return TranslationRequest(text: text, context: context, sourceLanguage: source, targetLanguage: destination, mode: mode)
+        var request = TranslationRequest(text: text, context: context, sourceLanguage: source, targetLanguage: destination, mode: mode)
+        request.usesExpandedOutputBudget = usesExpandedOutputBudget
+        return request
     }
 }
+
+struct TranslationOutputLimit: Error {}
 
 public enum TranslationUpdate: Sendable, Equatable {
     case language(String)

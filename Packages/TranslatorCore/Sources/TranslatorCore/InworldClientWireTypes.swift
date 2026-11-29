@@ -35,6 +35,12 @@ extension InworldClient {
             }
 
             let delta: Delta?
+            let finishReason: String?
+
+            enum CodingKeys: String, CodingKey {
+                case delta
+                case finishReason = "finish_reason"
+            }
         }
 
         struct Usage: Decodable {

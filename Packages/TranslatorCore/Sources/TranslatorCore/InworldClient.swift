@@ -125,6 +125,8 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
                 do {
                     try await self.runTranslation(request) { continuation.yield($0) }
                     continuation.finish()
+                } catch let error as TranslationOutputLimit {
+                    continuation.finish(throwing: error)
                 } catch {
                     continuation.finish(throwing: Self.normalize(error))
                 }
@@ -150,7 +152,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
                 messages: TranslationPrompt.messages(for: translation),
                 stream: true,
                 temperature: 0,
-                maxTokens: TranslationPrompt.maxOutputTokens(for: translation.text),
+                maxTokens: TranslationPrompt.maxOutputTokens(for: translation),
                 reasoningEffort: configuration.translationReasoningEffort
             )
         )
@@ -162,6 +164,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
 
         var parser = TranslationReplyParser()
         var languageSent = false
+        var finishReason: String?
         func forward(_ text: String) {
             if let language = parser.language, !languageSent {
                 languageSent = true
@@ -175,6 +178,8 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
             guard line.hasPrefix("data:") else { continue }
             let data = line.dropFirst("data:".count).trimmingCharacters(in: .whitespaces)
             if data == "[DONE]" {
+                if finishReason == "length" { throw TranslationOutputLimit() }
+                guard finishReason == "stop" else { throw ServiceError.invalidResponse }
                 forward(parser.end())
                 yield(.completed(translation: parser.translation, language: parser.language))
                 return
@@ -185,7 +190,10 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
             if let usage = chunk.usage {
                 yield(.usage(promptTokens: usage.promptTokens ?? 0, completionTokens: usage.completionTokens ?? 0, model: chunk.model))
             }
-            forward(parser.push(chunk.choices?.first?.delta?.content ?? ""))
+            if let choice = chunk.choices?.first {
+                if let reason = choice.finishReason { finishReason = reason }
+                forward(parser.push(choice.delta?.content ?? ""))
+            }
         }
         // A stream that stops without [DONE] is a failed request.
         throw ServiceError.invalidResponse

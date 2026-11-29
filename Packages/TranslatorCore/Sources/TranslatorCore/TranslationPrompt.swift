@@ -119,8 +119,9 @@ enum TranslationPrompt {
 
     /// Generous enough for any faithful translation of the phrase, small
     /// enough that a model that ignores the rules cannot run on.
-    static func maxOutputTokens(for text: String) -> Int {
-        min(1024, 64 + text.count * 2)
+    static func maxOutputTokens(for request: TranslationRequest) -> Int {
+        let budget = min(1024, 64 + request.text.count * 2)
+        return request.usesExpandedOutputBudget ? max(512, budget * 4) : budget
     }
 
     private struct Envelope: Encodable {
