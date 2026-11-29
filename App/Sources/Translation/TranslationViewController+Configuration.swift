@@ -50,7 +50,7 @@ extension TranslationViewController {
             self?.routePicker.present()
         }
         routePicker.onDismiss = { [audioRouter] in audioRouter.outputPicked() }
-        let menu = UIMenu(children: [captionScrollingMenu(), audio, conversation, copy, settings])
+        let menu = UIMenu(children: [captionScrollingMenu(), conversation, copy, settings, audio])
         let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.preferredMenuElementOrder = .fixed
         more.accessibilityLabel = String(localized: "More")
