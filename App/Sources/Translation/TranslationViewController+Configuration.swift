@@ -88,12 +88,7 @@ extension TranslationViewController {
                     state: self.captionScrollMode == .spoken ? .on : .off
                 ) { [weak self] _ in
                     guard let self, self.viewModel.speaksTranslations else { return }
-                    if self.captionScrollMode == .spoken {
-                        self.updateFollowing(self.tableView)
-                    } else {
-                        self.captionScrollMode = .spoken
-                        self.scrollToFollowedCaption(animateLatest: false)
-                    }
+                    self.setFollowingSpokenCaption(self.captionScrollMode != .spoken)
                 }
                 completion([action])
             },
@@ -196,6 +191,9 @@ extension TranslationViewController {
                 cell.configure(with: phrase, isSpeaking: isSpeaking, spokenWord: spokenWord)
             }
             cell.onCopy = { [weak self] text in self?.copy(text) }
+            cell.onTapTranslation = { [weak self] anchor in
+                self?.toggleFollowSpokenCaption(for: id, anchor: anchor)
+            }
             return cell
         }
         dataSource.defaultRowAnimation = .fade

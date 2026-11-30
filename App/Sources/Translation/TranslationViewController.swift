@@ -39,9 +39,14 @@ final class TranslationViewController: UIViewController {
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
     var pendingExport: URL?
-    var captionScrollMode: CaptionScrollMode = .latest
+    var captionScrollMode: CaptionScrollMode = .latest {
+        didSet {
+            if captionScrollMode != .spoken { hideFollowingSpokenCaptionTooltip() }
+        }
+    }
     /// Paragraphs of the reading view showing their original in full.
     var revealedOriginals = Set<PhraseID>()
+    var followingSpokenCaptionTooltip: FollowSpokenCaptionTooltip?
 
     init(
         viewModel: TranslationViewModel,
