@@ -64,6 +64,23 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
 
+  TranslatorAutosaveTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget:
+      macOS: "15.0"
+    sources:
+      - App/Tests
+      - App/Sources/Translation/ConversationArchive.swift
+      - App/Sources/Translation/ConversationAutosave.swift
+    dependencies:
+      - package: TranslatorCore
+        product: TranslatorCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.Translator.AutosaveTests
+
 schemes:
   Translator:
     build:
@@ -71,3 +88,10 @@ schemes:
         Translator: all
     run:
       config: Debug
+  TranslatorAutosaveTests:
+    build:
+      targets:
+        TranslatorAutosaveTests: [test]
+    test:
+      targets:
+        - TranslatorAutosaveTests

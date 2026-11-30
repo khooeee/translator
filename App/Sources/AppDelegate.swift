@@ -13,10 +13,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
+    private var environment: AppEnvironment?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let environment = AppEnvironment()
+        self.environment = environment
+        environment.viewModel.restoreAutosavedConversation()
 
         let navigation = UINavigationController()
         let translation = TranslationViewController(viewModel: environment.viewModel, audioRouter: environment.audioRouter) { [weak navigation] in
@@ -45,5 +48,17 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let mode = environment.autoStart {
             environment.viewModel.start(mode)
         }
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        environment?.viewModel.autosaveWillResignActive()
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        environment?.viewModel.autosaveWillResignActive()
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        environment?.viewModel.autosaveDidBecomeActive()
     }
 }

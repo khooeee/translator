@@ -52,6 +52,7 @@ final class TranslationViewModel {
     private let hasAPIKey: @MainActor () -> Bool
     private var positions: [PhraseID: Int] = [:]
     private var events: Task<Void, Never>?
+    private let autosave = ConversationAutosaveCoordinator()
 
     init(session: any TranslationSessionControlling, defaults: UserDefaults = .standard, hasAPIKey: @escaping @MainActor () -> Bool) {
         self.session = session
@@ -111,6 +112,7 @@ final class TranslationViewModel {
         if self.mode != mode {
             self.mode = mode
             onModeChanged?(mode)
+            autosave.schedule(phrases: phrases, mode: mode)
         }
         let sourceLanguage = self.sourceLanguage
         let targetLanguage = self.targetLanguage
@@ -178,6 +180,22 @@ final class TranslationViewModel {
         phrases = keep
         reindex()
         onPhrasesChanged?(PhraseChanges(removed: removed))
+        autosave.discard()
+    }
+
+    /// Opens a snapshot from a recent quit. Listening stays stopped.
+    func restoreAutosavedConversation() {
+        guard let saved = autosave.restore() else { return }
+        mode = saved.mode
+        _ = replaceConversation(with: saved.archive)
+    }
+
+    func autosaveWillResignActive() {
+        autosave.leave(phrases: phrases, mode: mode)
+    }
+
+    func autosaveDidBecomeActive() {
+        autosave.enter(phrases: phrases, mode: mode)
     }
 
     func replaceConversation(with archive: ConversationArchive) -> Bool {
@@ -192,26 +210,8 @@ final class TranslationViewModel {
             updated: current.filter(previousIDs.contains),
             removed: previous.filter { positions[$0] == nil }
         ))
+        autosave.persist(phrases: phrases, mode: mode)
         return true
-    }
-
-    /// The whole conversation as text, for copying.
-    func transcript(_ content: TranscriptContent) -> String {
-        phrases
-            .filter { $0.sourceState != .provisional }
-            .compactMap { phrase in
-                switch content {
-                case .original: phrase.sourceText
-                case .translation: phrase.isSpokenInTargetLanguage ? nil : phrase.translatedText
-                case .both: Self.text(for: phrase)
-                }
-            }
-            .joined(separator: "\n\n")
-    }
-
-    static func text(for phrase: Phrase) -> String {
-        guard let translation = phrase.translatedText, !phrase.isSpokenInTargetLanguage else { return phrase.sourceText }
-        return "\(phrase.sourceText)\n\(translation)"
     }
 
     // MARK: Events
@@ -233,6 +233,7 @@ final class TranslationViewModel {
             phrases.remove(at: index)
             reindex()
             onPhrasesChanged?(PhraseChanges(removed: [id]))
+            autosave.schedule(phrases: phrases, mode: mode)
         case .speaking(let id):
             guard id != speaking else { return }
             let previous = speaking
@@ -256,6 +257,7 @@ final class TranslationViewModel {
     }
 
     private func upsert(_ phrase: Phrase) {
+        defer { autosave.schedule(phrases: phrases, mode: mode) }
         if let index = positions[phrase.id] {
             let wasCompleted = phrases[index].translatedText != nil
             phrases[index] = phrase
