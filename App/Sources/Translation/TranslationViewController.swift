@@ -1,7 +1,5 @@
-import AVKit
 import TranslatorCore
 import UIKit
-import UniformTypeIdentifiers
 
 /// Language choices above the conversation, with listening controls,
 /// connection status, and microphone level at the bottom.
@@ -38,7 +36,6 @@ final class TranslationViewController: UIViewController {
     var applyCompactLayout: ((Bool) -> Void)?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
-    var pendingExport: URL?
     var captionScrollMode: CaptionScrollMode = .latest {
         didSet {
             if captionScrollMode != .spoken { hideFollowingSpokenCaptionTooltip() }

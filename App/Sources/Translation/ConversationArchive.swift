@@ -99,6 +99,13 @@ struct ConversationArchive: Sendable {
     private let captions: [Caption]
 
     var isEmpty: Bool { captions.isEmpty }
+    var captionCount: Int { captions.count }
+
+    /// The first caption, as one line. An empty caption uses `fallback`.
+    func displayTitle(fallback: String) -> String {
+        let text = captions.first?.sourceText.split(whereSeparator: \.isWhitespace).joined(separator: " ") ?? ""
+        return text.isEmpty ? fallback : text
+    }
 
     init(phrases: [Phrase]) {
         captions = phrases.compactMap(Caption.archive)
@@ -124,21 +131,6 @@ struct ConversationArchive: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(FileContents(version: Self.version, captions: captions))
-    }
-
-    func writeForExport() throws -> URL {
-        let files = FileManager.default
-        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let timestamp = Date.now.formatted(.iso8601).replacingOccurrences(of: ":", with: "-")
-        let file = directory.appendingPathComponent("Conversation-\(timestamp).json")
-        try files.createDirectory(at: directory, withIntermediateDirectories: false)
-        do {
-            try encoded().write(to: file, options: .atomic)
-            return file
-        } catch {
-            try? files.removeItem(at: directory)
-            throw error
-        }
     }
 
     func restoredPhrases() -> [Phrase] {

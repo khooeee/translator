@@ -1,0 +1,112 @@
+import Foundation
+import Testing
+import TranslatorCore
+
+struct ConversationLibraryTests {
+    private let zone = TimeZone(secondsFromGMT: 0)!
+    private let moment = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func namesAFileWithTheLocalDateAndTime() {
+        #expect(ConversationLibrary.filename(for: moment, existing: [], timeZone: zone) == "2027-01-15 08-00-00.json")
+    }
+
+    @Test func suffixesASecondFileInTheSameSecond() {
+        let taken: Set<String> = ["2027-01-15 08-00-00.json", "2027-01-15 08-00-00-2.json"]
+        #expect(ConversationLibrary.filename(for: moment, existing: taken, timeZone: zone) == "2027-01-15 08-00-00-3.json")
+    }
+
+    @Test func titlesFromTheFirstCaption() {
+        let archive = ConversationArchive(phrases: [caption("  Hello\nthere  ", translation: "Hi")])
+        #expect(archive.displayTitle(fallback: "fallback") == "Hello there")
+        #expect(archive.captionCount == 1)
+    }
+
+    @Test func titlesFromTheDateWhenTheCaptionIsBlank() {
+        let archive = ConversationArchive(phrases: [caption(" \n ", translation: "Hi")])
+        #expect(archive.displayTitle(fallback: "2027-01-15 08-00-00") == "2027-01-15 08-00-00")
+    }
+
+    @Test func roundTripsModeAndSaveTime() throws {
+        let archive = ConversationArchive(phrases: [caption("Hola", translation: "Hello")])
+        let document = ConversationDocument(archive: archive, mode: .speech, savedAt: moment)
+        let loaded = try ConversationDocument(data: try document.encoded(), maxPhrases: 2000)
+        #expect(loaded.mode == .speech)
+        #expect(loaded.savedAt == moment)
+        #expect(loaded.archive.restoredPhrases().map(\.sourceText) == ["Hola"])
+    }
+
+    @Test func opensAnOlderFileThatHasNoModeOrSaveTime() throws {
+        let data = try ConversationArchive(phrases: [caption("Hola", translation: "Hello")]).encoded()
+        let loaded = try ConversationDocument(data: data, maxPhrases: 2000)
+        #expect(loaded.mode == nil)
+        #expect(loaded.savedAt == nil)
+        #expect(loaded.archive.displayTitle(fallback: "fallback") == "Hola")
+    }
+
+    @Test func savesOverwritesAndListsNewestFirst() throws {
+        let scratch = try scratch()
+        let library = scratch.library
+        let first = try library.writeNew(phrases: [caption("Earlier", translation: "Antes")], mode: .conversation, at: moment)
+        let later = moment.addingTimeInterval(60)
+        let second = try library.writeNew(phrases: [caption("Later", translation: "Después")], mode: .speech, at: later)
+        #expect(first.url.lastPathComponent == "\(ConversationLibrary.stamp(for: moment)).json")
+        #expect(second.url.lastPathComponent == "\(ConversationLibrary.stamp(for: later)).json")
+
+        let replaced = try library.overwrite(first.url, phrases: [caption("Changed", translation: "Cambió")], mode: .speech)
+        #expect(replaced.url.lastPathComponent == first.url.lastPathComponent)
+        #expect(replaced.savedAt == moment)
+        #expect(replaced.title == "Changed")
+        #expect(replaced.mode == .speech)
+
+        let listed = library.entries()
+        #expect(listed.map(\.title) == ["Later", "Changed"])
+        try library.delete(second.url)
+        #expect(library.entries().map(\.title) == ["Changed"])
+    }
+
+    @Test func importsAnOutsideFileUnderANewName() throws {
+        let scratch = try scratch()
+        let outside = scratch.directory.appendingPathComponent("elsewhere.json")
+        let original = ConversationDocument(phrases: [caption("Outside", translation: "Afuera")], mode: .speech, savedAt: moment)
+        try original.encoded().write(to: outside)
+        let imported = try scratch.library.importFile(at: outside, now: moment.addingTimeInterval(120))
+        #expect(imported.url.deletingLastPathComponent().standardizedFileURL == scratch.library.directory.standardizedFileURL)
+        #expect(imported.url.lastPathComponent == "\(ConversationLibrary.stamp(for: moment.addingTimeInterval(120))).json")
+        #expect(imported.title == "Outside")
+        #expect(imported.mode == .speech)
+        #expect(imported.savedAt == moment.addingTimeInterval(120))
+    }
+
+    private func scratch() throws -> Scratch {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let library = ConversationLibrary(directory: directory.appendingPathComponent("Translator", isDirectory: true))
+        return Scratch(directory: directory, library: library)
+    }
+
+    private final class Scratch {
+        let library: ConversationLibrary
+        let directory: URL
+
+        init(directory: URL, library: ConversationLibrary) {
+            self.directory = directory
+            self.library = library
+        }
+
+        deinit {
+            try? FileManager.default.removeItem(at: directory)
+        }
+    }
+
+    private func caption(_ source: String, translation: String) -> Phrase {
+        Phrase(
+            id: PhraseID(1),
+            sourceText: source,
+            sourceState: .final,
+            translation: .completed(translation),
+            languageCode: "es",
+            targetLanguage: .english,
+            timing: PhraseTiming(startedAt: moment)
+        )
+    }
+}
