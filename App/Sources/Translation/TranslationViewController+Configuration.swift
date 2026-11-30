@@ -1,7 +1,6 @@
 import AVKit
 import TranslatorCore
 import UIKit
-import UniformTypeIdentifiers
 
 extension TranslationViewController {
     func configureNavigationItems() {
@@ -22,13 +21,16 @@ extension TranslationViewController {
         }
 
         let newConversation = UIAction(title: String(localized: "New"), image: UIImage(systemName: "doc.badge.plus")) { [weak self] _ in
-            self?.viewModel.clear()
+            self?.startNewFile()
         }
-        let load = UIAction(title: String(localized: "Load"), image: UIImage(systemName: "folder")) { [weak self] _ in
-            self?.chooseConversationFile()
+        let open = UIAction(title: String(localized: "Open…"), image: UIImage(systemName: "folder")) { [weak self] _ in
+            self?.openLibrary()
         }
         let save = UIAction(title: String(localized: "Save"), image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
-            self?.saveConversation()
+            self?.saveCurrentFile()
+        }
+        let saveAs = UIAction(title: String(localized: "Save As…"), image: UIImage(systemName: "square.and.arrow.down.on.square")) { [weak self] _ in
+            self?.saveAsNewFile()
         }
         let apiKey = UIAction(title: String(localized: "Inworld API Key"), image: UIImage(systemName: "key")) { [weak self] _ in
             self?.openAPIKeySettings()
@@ -39,7 +41,7 @@ extension TranslationViewController {
         let speed = UIAction(title: String(localized: "Speed"), image: UIImage(systemName: "speedometer")) { [weak self] _ in
             self?.openSpeedSettings()
         }
-        let conversation = UIMenu(options: .displayInline, children: [newConversation, load, save])
+        let conversation = UIMenu(options: .displayInline, children: [newConversation, open, save, saveAs])
         let copy = UIMenu(options: .displayInline, children: [
             copyAction(.original, title: String(localized: "Copy Original"), icon: "text.quote"),
             copyAction(.translation, title: String(localized: "Copy Translation"), icon: "doc.on.doc"),

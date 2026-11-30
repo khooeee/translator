@@ -38,17 +38,21 @@ final class TranslationViewModel {
     private(set) var speaking: PhraseID?
     private(set) var spokenWord: NSRange?
     /// Whether translations are spoken aloud. Remembered between launches.
-    private(set) var speaksTranslations: Bool
+    var speaksTranslations: Bool
     private var speechQueueDepth = 0
-    private var isJumpingToLatestSpeech = false
-    private(set) var sourceLanguage: TranslationLanguage?
-    private(set) var targetLanguage: TargetLanguage
+    var isJumpingToLatestSpeech = false
+    var sourceLanguage: TranslationLanguage?
+    var targetLanguage: TargetLanguage
     /// The mode of the session running now, or of the last one. Sets how the
     /// conversation is shown.
-    private(set) var mode = ListeningMode.conversation
+    var mode = ListeningMode.conversation
+    /// The library file Save overwrites. Nil until Open, Save, or Save As.
+    var openFileURL: URL?
+    /// True after captions or mode change since the last Open, Save, or Save As.
+    var hasUnsavedChanges = false
 
-    private let session: any TranslationSessionControlling
-    private let defaults: UserDefaults
+    let session: any TranslationSessionControlling
+    let defaults: UserDefaults
     private let hasAPIKey: @MainActor () -> Bool
     private var positions: [PhraseID: Int] = [:]
     private var events: Task<Void, Never>?
@@ -112,6 +116,7 @@ final class TranslationViewModel {
         if self.mode != mode {
             self.mode = mode
             onModeChanged?(mode)
+            hasUnsavedChanges = true
             autosave.schedule(phrases: phrases, mode: mode)
         }
         let sourceLanguage = self.sourceLanguage
@@ -130,43 +135,6 @@ final class TranslationViewModel {
         show(nil)
     }
 
-    func setSpeaksTranslations(_ enabled: Bool) {
-        guard enabled != speaksTranslations else { return }
-        speaksTranslations = enabled
-        defaults.set(enabled, forKey: Self.speaksTranslationsKey)
-        onSpeaksTranslationsChanged?(enabled)
-        Task { [session] in await session.setSpeaksTranslations(enabled) }
-    }
-
-    func jumpToLatestSpeech() {
-        guard canJumpToLatestSpeech else { return }
-        isJumpingToLatestSpeech = true
-        onSpeechQueueChanged?()
-        Task { [session] in await session.jumpToLatestSpeech() }
-    }
-
-    func setSourceLanguage(_ language: TranslationLanguage?) {
-        guard canChangeLanguages, sourceLanguage != language else { return }
-        sourceLanguage = language
-        defaults.set(language?.rawValue, forKey: Self.sourceLanguageKey)
-        languagesChanged()
-    }
-
-    func setTargetLanguage(_ language: TargetLanguage) {
-        guard canChangeLanguages, targetLanguage != language else { return }
-        targetLanguage = language
-        defaults.set(language.rawValue, forKey: Self.targetLanguageKey)
-        languagesChanged()
-    }
-
-    private func languagesChanged() {
-        // The notice asking for two languages is done once there are two.
-        if notice?.action == .chooseSourceLanguage, canConverse {
-            show(nil)
-        }
-        onLanguagesChanged?()
-    }
-
     /// A notice asking for a key is out of date once the key changes.
     func apiKeyChanged() {
         guard notice?.action == .openAPIKeySettings else { return }
@@ -174,20 +142,36 @@ final class TranslationViewModel {
     }
 
     func clear() {
+        openFileURL = nil
+        hasUnsavedChanges = false
+        autosave.discard()
         let removed = phrases.filter(\.isSettled).map(\.id)
         guard !removed.isEmpty else { return }
         let keep = phrases.filter { !$0.isSettled }
         phrases = keep
         reindex()
         onPhrasesChanged?(PhraseChanges(removed: removed))
-        autosave.discard()
     }
 
     /// Opens a snapshot from a recent quit. Listening stays stopped.
+    /// The snapshot is not a library file, so the screen starts unsaved.
     func restoreAutosavedConversation() {
         guard let saved = autosave.restore() else { return }
         mode = saved.mode
         _ = replaceConversation(with: saved.archive)
+        openFileURL = nil
+        hasUnsavedChanges = true
+    }
+
+    func openSavedFile(_ archive: ConversationArchive, mode: ListeningMode?, url: URL) -> Bool {
+        if let mode, self.mode != mode {
+            self.mode = mode
+            onModeChanged?(mode)
+        }
+        guard replaceConversation(with: archive) else { return false }
+        openFileURL = url
+        hasUnsavedChanges = false
+        return true
     }
 
     func autosaveWillResignActive() {
@@ -232,6 +216,7 @@ final class TranslationViewModel {
             guard let index = positions[id] else { return }
             phrases.remove(at: index)
             reindex()
+            hasUnsavedChanges = true
             onPhrasesChanged?(PhraseChanges(removed: [id]))
             autosave.schedule(phrases: phrases, mode: mode)
         case .speaking(let id):
@@ -257,6 +242,7 @@ final class TranslationViewModel {
     }
 
     private func upsert(_ phrase: Phrase) {
+        hasUnsavedChanges = true
         defer { autosave.schedule(phrases: phrases, mode: mode) }
         if let index = positions[phrase.id] {
             let wasCompleted = phrases[index].translatedText != nil
@@ -286,7 +272,7 @@ final class TranslationViewModel {
         positions = Dictionary(uniqueKeysWithValues: phrases.enumerated().map { ($1.id, $0) })
     }
 
-    private func show(_ newNotice: Notice?) {
+    func show(_ newNotice: Notice?) {
         guard notice != newNotice else { return }
         notice = newNotice
         onNoticeChanged?(newNotice)
