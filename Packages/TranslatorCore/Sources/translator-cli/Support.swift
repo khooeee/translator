@@ -27,25 +27,17 @@ final class MeteredTranslator: Translating {
     func translate(_ request: TranslationRequest) -> AsyncThrowingStream<TranslationUpdate, Error> {
         let upstream = inner.translate(request)
         totals.withLock { $0.requests += 1 }
-        return AsyncThrowingStream { continuation in
-            let task = Task { [self] in
-                do {
-                    for try await update in upstream {
-                        if case .usage(let prompt, let completion, let model) = update {
-                            self.totals.withLock {
-                                $0.prompt += prompt
-                                $0.completion += completion
-                                if let model { $0.models[model, default: 0] += 1 }
-                            }
-                        }
-                        continuation.yield(update)
+        return .producing { [self] yield in
+            for try await update in upstream {
+                if case .usage(let prompt, let completion, let model) = update {
+                    totals.withLock {
+                        $0.prompt += prompt
+                        $0.completion += completion
+                        if let model { $0.models[model, default: 0] += 1 }
                     }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
                 }
+                yield(update)
             }
-            continuation.onTermination = { _ in task.cancel() }
         }
     }
 }
@@ -71,26 +63,22 @@ final class MeteredSynthesizer: SpeechSynthesizing {
             $0.requests += 1
             $0.characters += text.count
         }
-        return AsyncThrowingStream { continuation in
-            let task = Task { [self] in
-                do {
-                    var started = false
-                    for try await chunk in upstream {
-                        if !started, !chunk.pcm.isEmpty {
-                            started = true
-                            self.totals.withLock { $0.firstAudio.append(Date().timeIntervalSince(requestedAt)) }
-                        }
-                        continuation.yield(chunk)
+        return .producing { [self] yield in
+            do {
+                var started = false
+                for try await chunk in upstream {
+                    if !started, !chunk.pcm.isEmpty {
+                        started = true
+                        totals.withLock { $0.firstAudio.append(Date().timeIntervalSince(requestedAt)) }
                     }
-                    continuation.finish()
-                } catch {
-                    if !(error is CancellationError) {
-                        self.totals.withLock { $0.failures += 1 }
-                    }
-                    continuation.finish(throwing: error)
+                    yield(chunk)
                 }
+            } catch {
+                if !(error is CancellationError) {
+                    totals.withLock { $0.failures += 1 }
+                }
+                throw error
             }
-            continuation.onTermination = { _ in task.cancel() }
         }
     }
 }

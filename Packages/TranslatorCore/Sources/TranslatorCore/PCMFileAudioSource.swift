@@ -42,7 +42,7 @@ public final class PCMFileAudioSource: AudioCapturing, SpeechPlaying {
     private let speed: Double
     private let gap: Duration
     private let state = Mutex(State())
-    private static let chunkBytes = 3200 // 100 ms at 16 kHz mono PCM16
+    private static let chunkBytes = PCM16.bytes(for: .milliseconds(100), sampleRate: AudioChunk.sampleRate)
 
     public init(playlist: [Clip], speed: Double = 1, gap: Duration = .milliseconds(1500)) {
         self.playlist = playlist
@@ -51,10 +51,10 @@ public final class PCMFileAudioSource: AudioCapturing, SpeechPlaying {
     }
 
     public var playback: [Playback] { state.withLock { $0.playback } }
-    public var audioSeconds: Double { Double(state.withLock { $0.bytesSent }) / 32_000 }
+    public var audioSeconds: Double { PCM16.seconds(ofBytes: state.withLock { $0.bytesSent }, sampleRate: AudioChunk.sampleRate) }
     public var isFinished: Bool { state.withLock { $0.finished } }
     /// How much speech has been played, in seconds of audio.
-    public var speechSeconds: Double { Double(state.withLock { $0.speechBytes }) / Double(SpeechAudio.sampleRate * 2) }
+    public var speechSeconds: Double { PCM16.seconds(ofBytes: state.withLock { $0.speechBytes }, sampleRate: SpeechAudio.sampleRate) }
 
     public func start() async throws -> AudioCaptureStream {
         let (chunks, chunkContinuation) = AsyncStream<AudioChunk>.makeStream(bufferingPolicy: .bufferingNewest(50))
@@ -70,7 +70,7 @@ public final class PCMFileAudioSource: AudioCapturing, SpeechPlaying {
                 try? await clock.sleep(until: next)
                 if Task.isCancelled { return false }
                 self.state.withLock { $0.bytesSent += pcm.count }
-                chunkContinuation.yield(AudioChunk(pcm: pcm, level: Self.level(of: pcm)))
+                chunkContinuation.yield(AudioChunk(pcm: pcm))
                 return true
             }
             func sendSilence(_ duration: Duration) async -> Bool {
@@ -135,21 +135,10 @@ public final class PCMFileAudioSource: AudioCapturing, SpeechPlaying {
         for try await chunk in audio where !chunk.pcm.isEmpty {
             state.withLock { $0.speechBytes += chunk.pcm.count }
             // Audio that arrives after a gap starts when it arrives.
-            let duration = Duration.seconds(Double(chunk.pcm.count) / Double(SpeechAudio.sampleRate * 2)) / speed
+            let duration = Duration.seconds(PCM16.seconds(ofBytes: chunk.pcm.count, sampleRate: SpeechAudio.sampleRate)) / speed
             end = max(end, clock.now) + duration
         }
         try Task.checkCancellation()
         try await clock.sleep(until: end)
-    }
-
-    /// Loudness of a PCM16 chunk on a 0 to 1 scale, for the level meter.
-    public static func level(of pcm: Data) -> Float {
-        pcm.withUnsafeBytes { raw in
-            let samples = raw.bindMemory(to: Int16.self)
-            guard !samples.isEmpty else { return 0 }
-            let sum = samples.reduce(0.0) { $0 + Double($1) * Double($1) }
-            let rms = (sum / Double(samples.count)).squareRoot() / Double(Int16.max)
-            return Float(min(1, rms * 4))
-        }
     }
 }

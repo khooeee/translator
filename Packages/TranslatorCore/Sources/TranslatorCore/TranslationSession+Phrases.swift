@@ -14,8 +14,7 @@ extension TranslationSession {
             heldAt = nil
             show(SentenceText.join(heldText, text), languages: languages)
             if turnStartedAt == nil {
-                turnStartedAt = now()
-                endTurnRequested = false
+                resetTurnTimer(startingAt: now())
             }
         case .final(let text):
             lastActivity = now()
@@ -74,8 +73,7 @@ extension TranslationSession {
     private func hold(_ text: String, languages: Languages) {
         heldText = text
         heldAt = now()
-        turnStartedAt = nil
-        endTurnRequested = false
+        resetTurnTimer()
         show(heldText, languages: languages)
     }
 
@@ -100,8 +98,7 @@ extension TranslationSession {
         keeping remainder: String = ""
     ) async {
         let existing = current
-        turnStartedAt = nil
-        endTurnRequested = false
+        resetTurnTimer()
         heldText = remainder
         heldAt = remainder.isEmpty ? nil : now()
 
@@ -136,6 +133,12 @@ extension TranslationSession {
             bidirectional: languages.bidirectional,
             mode: languages.mode
         )
+    }
+
+    /// Starts timing a new turn, or stops timing with nil.
+    private func resetTurnTimer(startingAt start: Date? = nil) {
+        turnStartedAt = start
+        endTurnRequested = false
     }
 
     private func makePhrase(_ text: String, languages: Languages) -> Phrase {

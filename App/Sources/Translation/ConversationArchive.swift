@@ -95,6 +95,9 @@ struct ConversationArchive: Sendable {
         }
     }
 
+    /// The most captions a screen or a file holds.
+    static let maxCaptions = 2000
+
     private static let version = 2
     private let captions: [Caption]
 
@@ -131,6 +134,21 @@ struct ConversationArchive: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(FileContents(version: Self.version, captions: captions))
+    }
+
+    /// The file's JSON with `fields` added beside the captions.
+    func encoded(adding fields: [String: Any]) throws -> Data {
+        var object = try Self.fields(of: encoded())
+        object.merge(fields) { _, added in added }
+        return try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+    }
+
+    /// A file's top-level JSON fields, for the ones stored beside the captions.
+    static func fields(of data: Data) throws -> [String: Any] {
+        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw CocoaError(.coderInvalidValue)
+        }
+        return object
     }
 
     func restoredPhrases() -> [Phrase] {

@@ -67,7 +67,7 @@ final class ReadingCell: UITableViewCell {
     }
 
     func configure(with phrase: Phrase, isSpeaking: Bool, spokenWord: NSRange?, showsOriginal: Bool) {
-        let showsOnlySource = phrase.isSpokenInTargetLanguage || phrase.translation == .unavailable(.outsideLanguagePair)
+        let showsOnlySource = phrase.showsOnlySource
         var notes: [String] = []
         var paragraph = phrase.sourceText
         var settled = false
@@ -86,17 +86,9 @@ final class ReadingCell: UITableViewCell {
             paragraph = text
             settled = true
         case (_, .unavailable(let reason)):
-            notes.append(PhraseCell.describe(reason))
+            notes.append(reason.captionText)
         }
-        if phrase.sourceState == .interrupted {
-            notes.append(String(localized: "cut off"))
-        }
-        if isSpeaking {
-            notes.append(String(localized: "Speaking"))
-        }
-        noteLabel.text = notes.joined(separator: " · ")
-        noteLabel.isHidden = notes.isEmpty
-        noteLabel.textColor = isSpeaking ? TranslationTheme.accent : TranslationTheme.secondaryText
+        CaptionNote.show(notes, for: phrase, isSpeaking: isSpeaking, on: noteLabel)
 
         paragraphLabel.text = paragraph
         paragraphLabel.font = TranslationTheme.captionFont(.title3, italic: phrase.sourceState == .provisional)
@@ -117,15 +109,11 @@ final class ReadingCell: UITableViewCell {
 
     private func updateAccessibility(for phrase: Phrase, paragraph: String, isSpeaking: Bool, showsOriginal: Bool) {
         let translated = paragraph != phrase.sourceText
-        let language = translated ? phrase.targetLanguage.rawValue : phrase.languageCode.flatMap { $0 == "und" ? nil : $0 }
-        let label = NSMutableAttributedString(
-            string: paragraph,
-            attributes: language.map { [.accessibilitySpeechLanguage: $0] } ?? [:]
-        )
+        let language = translated ? phrase.targetLanguage.rawValue : phrase.knownLanguageCode
+        let label = NSMutableAttributedString(attributedString: CaptionAccessibility.text(paragraph, language: language))
         if translated, showsOriginal {
             label.append(NSAttributedString(string: ". "))
-            let attributes: [NSAttributedString.Key: Any] = phrase.languageCode.map { [.accessibilitySpeechLanguage: $0] } ?? [:]
-            label.append(NSAttributedString(string: phrase.sourceText, attributes: attributes))
+            label.append(CaptionAccessibility.text(phrase.sourceText, language: phrase.knownLanguageCode))
         }
         accessibilityAttributedLabel = label
         accessibilityValue = noteLabel.isHidden ? nil : noteLabel.text
@@ -133,18 +121,6 @@ final class ReadingCell: UITableViewCell {
             ? (showsOriginal ? String(localized: "Hides the original.") : String(localized: "Shows the original."))
             : nil
 
-        var actions: [UIAccessibilityCustomAction] = []
-        if let translation = phrase.translatedText, !phrase.isSpokenInTargetLanguage {
-            actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy Translation")) { [weak self] _ in
-                self?.onCopy?(translation)
-                return true
-            })
-        }
-        let source = phrase.sourceText
-        actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy original")) { [weak self] _ in
-            self?.onCopy?(source)
-            return true
-        })
-        accessibilityCustomActions = actions
+        accessibilityCustomActions = CaptionAccessibility.copyActions(for: phrase) { [weak self] in self?.onCopy?($0) }
     }
 }

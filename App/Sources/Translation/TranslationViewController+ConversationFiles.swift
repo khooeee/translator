@@ -2,22 +2,22 @@ import UIKit
 
 extension TranslationViewController {
     func startNewFile() {
-        guard viewModel.status == .idle else {
-            showStopFirst()
-            return
-        }
-        confirmUnsavedChanges { [weak self] in
-            self?.viewModel.clear()
-        }
+        replaceScreen { $0.viewModel.clear() }
     }
 
     func openLibrary() {
+        replaceScreen { $0.showLibrary() }
+    }
+
+    /// Runs an action that replaces the captions on screen, once listening
+    /// has stopped and any unsaved changes are saved or discarded.
+    private func replaceScreen(with action: @escaping (TranslationViewController) -> Void) {
         guard viewModel.status == .idle else {
             showStopFirst()
             return
         }
         confirmUnsavedChanges { [weak self] in
-            self?.showLibrary()
+            if let self { action(self) }
         }
     }
 
@@ -37,7 +37,7 @@ extension TranslationViewController {
 
     /// Says “Nothing to Save” when the screen has no captions yet.
     func hasCaptionsToSave() -> Bool {
-        guard ConversationArchive(phrases: viewModel.phrases).isEmpty else { return true }
+        guard viewModel.archive.isEmpty else { return true }
         showAlert(String(localized: "Nothing to Save"), message: String(localized: "There aren’t any captions to save yet."))
         return false
     }

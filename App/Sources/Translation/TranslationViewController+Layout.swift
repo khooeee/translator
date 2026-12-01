@@ -1,7 +1,4 @@
-import AVKit
-import TranslatorCore
 import UIKit
-import UniformTypeIdentifiers
 
 extension TranslationViewController {
     static func stacksLanguagePickers(in traits: UITraitCollection) -> Bool {

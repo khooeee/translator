@@ -13,7 +13,7 @@ extension MicrophoneCapture {
         if playback != nil { cutPlayback() }
         let tracker = PlaybackTracker(onWord: onWord)
         playback = tracker
-        let listening = PlaybackRoute.allowsListening(voiceProcessingEnabled: graph.voiceProcessingEnabled)
+        let listening = graph.allowsListening
         gate.updateRoute(allowsListening: listening)
         gate.startPlayback()
         _ = converter?.takePeak()

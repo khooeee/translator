@@ -36,19 +36,11 @@ extension InworldClient {
     }
 
     func voiceData(path: String, query: [URLQueryItem], authorization: String) async throws -> Data {
-        guard var components = URLComponents(url: configuration.baseURL, resolvingAgainstBaseURL: false) else {
-            throw ServiceError.invalidResponse
-        }
-        components.path = components.path.trimmingSuffix("/") + path
-        components.queryItems = query
-        // Preserve plus signs in opaque page tokens for form-style query decoders.
-        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        guard let url = components.url else { throw ServiceError.invalidResponse }
+        guard let url = configuration.url(path: path, query: query) else { throw ServiceError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue(authorization, forHTTPHeaderField: "Authorization")
         let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw ServiceError.invalidResponse }
-        guard http.statusCode == 200 else { throw Self.error(for: http) }
+        try Self.requireOK(response)
         return data
     }
 }

@@ -82,13 +82,7 @@ final class LanguagePickerViewController: UITableViewController {
             )
         }
         cell.contentConfiguration = content
-        let isCurrent = current == option.language
-        cell.accessoryType = isCurrent ? .checkmark : .none
-        if isCurrent {
-            cell.accessibilityTraits.insert(.selected)
-        } else {
-            cell.accessibilityTraits.remove(.selected)
-        }
+        cell.showsSelection(current == option.language)
         return cell
     }
 

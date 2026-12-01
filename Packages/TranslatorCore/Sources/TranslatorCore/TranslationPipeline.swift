@@ -29,11 +29,8 @@ public actor TranslationPipeline {
 
     private struct Job {
         let id: PhraseID
-        let text: String
-        let sourceLanguage: TranslationLanguage?
-        let targetLanguage: TargetLanguage
-        let bidirectional: Bool
-        let mode: ListeningMode
+        /// The request without context, which is added when it starts.
+        let request: TranslationRequest
         let contextStartID: PhraseID?
     }
 
@@ -75,15 +72,15 @@ public actor TranslationPipeline {
         bidirectional: Bool = false,
         mode: ListeningMode = .conversation
     ) {
-        let job = Job(
-            id: id,
+        let request = TranslationRequest(
             text: text,
+            context: [],
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
             bidirectional: bidirectional,
-            mode: mode,
-            contextStartID: bidirectional ? conversationStartID : nil
+            mode: mode
         )
+        let job = Job(id: id, request: request, contextStartID: request.bidirectional ? conversationStartID : nil)
         history.append(HistoryEntry(job: job, translation: nil))
         waiting.append(job)
         while let limit = configuration.pacing(for: mode).maxWaiting, waiting.count > limit {
@@ -131,14 +128,7 @@ public actor TranslationPipeline {
     private func startWaitingJobs() {
         while running.count < configuration.maxConcurrent, !waiting.isEmpty {
             let job = waiting.removeFirst()
-            let request = TranslationRequest(
-                text: job.text,
-                context: context(before: job),
-                sourceLanguage: job.sourceLanguage,
-                targetLanguage: job.targetLanguage,
-                bidirectional: job.bidirectional,
-                mode: job.mode
-            )
+            let request = job.request.with(context: context(before: job))
             running[job.id] = Task { [translator, configuration, continuation] in
                 let outcome = await Self.run(request, translator: translator, configuration: configuration) { kind in
                     continuation.yield(Update(id: job.id, kind: kind))
@@ -178,11 +168,11 @@ public actor TranslationPipeline {
                 let id = entry.job.id
                 return id < job.id && id >= (job.contextStartID ?? id)
             }
-            .suffix(configuration.pacing(for: job.mode).contextSize)
+            .suffix(configuration.pacing(for: job.request.mode).contextSize)
             .map { entry in
-                let previous = entry.job
-                let includeTranslation = !job.bidirectional && !previous.bidirectional
-                    && previous.targetLanguage == job.targetLanguage
+                let (current, previous) = (job.request, entry.job.request)
+                let includeTranslation = !current.bidirectional && !previous.bidirectional
+                    && previous.targetLanguage == current.targetLanguage
                 return TranslationContextItem(
                     source: previous.text,
                     translation: includeTranslation ? entry.translation : nil

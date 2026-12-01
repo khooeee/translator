@@ -33,7 +33,7 @@ struct ConversationAutosave: Sendable {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
-    func load(maxPhrases: Int = 2000, library: ConversationLibrary = .live()) -> Saved? {
+    func load(maxPhrases: Int = ConversationArchive.maxCaptions, library: ConversationLibrary = .live()) -> Saved? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
         guard let saved = try? restore(data, maxPhrases: maxPhrases, library: library) else {
             remove()
@@ -63,22 +63,17 @@ struct ConversationAutosave: Sendable {
     }
 
     private func encoded(archive: ConversationArchive, snapshot: Snapshot) throws -> Data {
-        let base = try archive.encoded()
-        guard var object = try JSONSerialization.jsonObject(with: base) as? [String: Any] else {
-            throw CocoaError(.coderInvalidValue)
-        }
-        object["mode"] = snapshot.mode.rawValue
+        var fields: [String: Any] = ["mode": snapshot.mode.rawValue]
         if let url = snapshot.openFileURL {
-            object["openFileName"] = url.lastPathComponent
-            object["hasUnsavedChanges"] = snapshot.hasUnsavedChanges
+            fields["openFileName"] = url.lastPathComponent
+            fields["hasUnsavedChanges"] = snapshot.hasUnsavedChanges
         }
-        return try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
+        return try archive.encoded(adding: fields)
     }
 
     private func restore(_ data: Data, maxPhrases: Int, library: ConversationLibrary) throws -> Saved? {
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let modeName = json["mode"] as? String,
-              let mode = ListeningMode(rawValue: modeName) else {
+        let json = try ConversationArchive.fields(of: data)
+        guard let modeName = json["mode"] as? String, let mode = ListeningMode(rawValue: modeName) else {
             throw CocoaError(.coderInvalidValue)
         }
         let hasUnsavedChanges = json["hasUnsavedChanges"] as? Bool ?? true

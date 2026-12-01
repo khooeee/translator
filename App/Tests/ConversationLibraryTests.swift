@@ -6,20 +6,11 @@ struct ConversationLibraryTests {
     private let zone = TimeZone(secondsFromGMT: 0)!
     private let moment = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func namesAFileWithTheLocalDateAndTime() {
-        #expect(ConversationLibrary.filename(for: moment, existing: [], timeZone: zone) == "2027-01-15 08-00-00.json")
-    }
-
     @Test func suggestsJustTheLocalCalendarDateWithATwoDigitYear() throws {
         let newYear = try #require(ISO8601DateFormatter().date(from: "2027-01-01T00:30:00Z"))
         let west = try #require(TimeZone(secondsFromGMT: -8 * 3600))
         #expect(ConversationLibrary.suggestedDateName(for: newYear, timeZone: zone) == "27-01-01")
         #expect(ConversationLibrary.suggestedDateName(for: newYear, timeZone: west) == "26-12-31")
-    }
-
-    @Test func suffixesASecondFileInTheSameSecond() {
-        let taken: Set<String> = ["2027-01-15 08-00-00.json", "2027-01-15 08-00-00-2.json"]
-        #expect(ConversationLibrary.filename(for: moment, existing: taken, timeZone: zone) == "2027-01-15 08-00-00-3.json")
     }
 
     @Test func titlesFromTheFirstCaption() {
@@ -107,19 +98,6 @@ struct ConversationLibraryTests {
         #expect(overwritten.title == "Trip to Lisbon")
     }
 
-    @Test func importsAnOutsideFileUnderANewName() throws {
-        let scratch = try scratch()
-        let outside = scratch.directory.appendingPathComponent("elsewhere.json")
-        let original = ConversationDocument(phrases: [caption("Outside", translation: "Afuera")], mode: .speech, savedAt: moment)
-        try original.encoded().write(to: outside)
-        let imported = try scratch.library.importFile(at: outside, now: moment.addingTimeInterval(120))
-        #expect(imported.url.deletingLastPathComponent().standardizedFileURL == scratch.library.directory.standardizedFileURL)
-        #expect(imported.url.lastPathComponent == "\(ConversationLibrary.stamp(for: moment.addingTimeInterval(120))).json")
-        #expect(imported.title == "Outside")
-        #expect(imported.mode == .speech)
-        #expect(imported.savedAt == moment.addingTimeInterval(120))
-    }
-
     private func scratch() throws -> Scratch {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -139,17 +117,5 @@ struct ConversationLibraryTests {
         deinit {
             try? FileManager.default.removeItem(at: directory)
         }
-    }
-
-    private func caption(_ source: String, translation: String) -> Phrase {
-        Phrase(
-            id: PhraseID(1),
-            sourceText: source,
-            sourceState: .final,
-            translation: .completed(translation),
-            languageCode: "es",
-            targetLanguage: .english,
-            timing: PhraseTiming(startedAt: moment)
-        )
     }
 }

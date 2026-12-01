@@ -42,21 +42,21 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
             self.ttsVoice = ttsVoice
         }
 
-        var sttWebSocketURL: URL {
-            var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
-            components.scheme = components.scheme == "http" ? "ws" : "wss"
-            components.path = components.path.trimmingSuffix("/") + "/stt/v1/transcribe:streamBidirectional"
-            return components.url!
-        }
+        var sttWebSocketURL: URL { url(path: "/stt/v1/transcribe:streamBidirectional", webSocket: true)! }
+        var chatCompletionsURL: URL { url(path: "/v1/chat/completions")! }
+        var ttsStreamURL: URL { url(path: "/tts/v1/voice:stream")! }
 
-        var chatCompletionsURL: URL {
-            baseURL.appendingPathComponent("v1/chat/completions")
-        }
-
-        var ttsStreamURL: URL {
-            var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)!
-            components.path = components.path.trimmingSuffix("/") + "/tts/v1/voice:stream"
-            return components.url!
+        /// `path` under the base URL, after any path the base URL already has.
+        func url(path: String, query: [URLQueryItem]? = nil, webSocket: Bool = false) -> URL? {
+            guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else { return nil }
+            if webSocket { components.scheme = components.scheme == "http" ? "ws" : "wss" }
+            components.path = components.path.trimmingSuffix("/") + path
+            if let query {
+                components.queryItems = query
+                // Preserve plus signs in opaque page tokens for form-style query decoders.
+                components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            }
+            return components.url
         }
     }
 
@@ -120,16 +120,8 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
     // MARK: Translating
 
     public func translate(_ request: TranslationRequest) -> AsyncThrowingStream<TranslationUpdate, Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task {
-                do {
-                    try await self.runTranslation(request) { continuation.yield($0) }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: Self.normalize(error))
-                }
-            }
-            continuation.onTermination = { _ in task.cancel() }
+        .producing(mapError: Self.normalize) { yield in
+            try await self.runTranslation(request, yield: yield)
         }
     }
 
@@ -137,28 +129,16 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         _ translation: TranslationRequest,
         yield: @Sendable (TranslationUpdate) -> Void
     ) async throws {
-        var request = URLRequest(url: configuration.chatCompletionsURL)
-        request.httpMethod = "POST"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.setValue(try await authorization(), forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        request.httpBody = try JSONEncoder().encode(
-            ChatRequest(
-                model: configuration.translationModel,
-                models: configuration.translationFallbackModels.isEmpty ? nil : configuration.translationFallbackModels,
-                messages: TranslationPrompt.messages(for: translation),
-                stream: true,
-                temperature: 0,
-                maxTokens: TranslationPrompt.maxOutputTokens(for: translation.text),
-                reasoningEffort: configuration.translationReasoningEffort
-            )
+        let body = ChatRequest(
+            model: configuration.translationModel,
+            models: configuration.translationFallbackModels.isEmpty ? nil : configuration.translationFallbackModels,
+            messages: TranslationPrompt.messages(for: translation),
+            stream: true,
+            temperature: 0,
+            maxTokens: TranslationPrompt.maxOutputTokens(for: translation.text),
+            reasoningEffort: configuration.translationReasoningEffort
         )
-
-        let (bytes, response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse else { throw ServiceError.invalidResponse }
-        // Failures before the first chunk arrive as a normal HTTP error.
-        guard http.statusCode == 200 else { throw Self.error(for: http) }
+        let bytes = try await post(body, to: configuration.chatCompletionsURL, accept: "text/event-stream")
 
         var parser = TranslationReplyParser()
         var languageSent = false

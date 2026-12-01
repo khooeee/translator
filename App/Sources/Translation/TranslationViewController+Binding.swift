@@ -1,7 +1,5 @@
-import AVKit
 import TranslatorCore
 import UIKit
-import UniformTypeIdentifiers
 
 extension TranslationViewController {
     // MARK: View model
@@ -14,7 +12,7 @@ extension TranslationViewController {
         viewModel.onSpeakingChanged = { [weak self] _ in self?.renderConnectionStatus() }
         viewModel.onSpokenWordChanged = { [weak self] id, range in
             guard let self else { return }
-            if let pictureInPicture, pictureInPicture.needsCaptionUpdates { updatePictureInPicture(pictureInPicture) }
+            refreshPictureInPicture()
             guard let indexPath = dataSource.indexPath(for: id) else { return }
             let cell = tableView.cellForRow(at: indexPath)
             (cell as? PhraseCell)?.showSpokenWord(range)
@@ -34,7 +32,7 @@ extension TranslationViewController {
         viewModel.onTranslationCompleted = { [weak self] phrase in
             // With speech on, the phone reads it out already.
             guard UIAccessibility.isVoiceOverRunning, self?.viewModel.speaksTranslations == false,
-                  let translation = phrase.translatedText, !phrase.isSpokenInTargetLanguage else { return }
+                  let translation = phrase.distinctTranslation else { return }
             // Queued, so a new caption never cuts off the one being read.
             let announcement = NSAttributedString(string: translation, attributes: [
                 .accessibilitySpeechQueueAnnouncement: true,
@@ -52,7 +50,7 @@ extension TranslationViewController {
     }
 
     func apply(_ changes: TranslationViewModel.PhraseChanges) {
-        if let pictureInPicture, pictureInPicture.needsCaptionUpdates { updatePictureInPicture(pictureInPicture) }
+        refreshPictureInPicture()
         var snapshot = dataSource.snapshot()
         let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty
         if structureChanged || snapshot.numberOfSections == 0 {

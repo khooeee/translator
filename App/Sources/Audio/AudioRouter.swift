@@ -6,7 +6,7 @@ import Synchronization
 /// Applies the user's input and output choice to the audio session, and
 /// keeps it applied as headphones come and go.
 final class AudioRouter: Sendable {
-    private static let log = Logger(subsystem: "InworldTranslator", category: "audio")
+    private static let log = Logger.audio
 
     private struct State {
         var choice: AudioRouteChoice
@@ -33,8 +33,7 @@ final class AudioRouter: Sendable {
             object: AVAudioSession.sharedInstance(),
             queue: nil
         ) { [weak self] note in
-            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
-            self?.routeChanged(reason)
+            self?.routeChanged(note.routeChangeReason)
         }
     }
 

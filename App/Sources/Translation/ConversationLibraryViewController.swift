@@ -117,8 +117,6 @@ final class ConversationLibraryViewController: UITableViewController {
     }
 
     private func showAlert(_ title: String, message: String) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
+        present(UIAlertController.notice(title, message: message), animated: true)
     }
 }

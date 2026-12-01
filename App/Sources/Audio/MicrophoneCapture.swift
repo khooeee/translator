@@ -13,7 +13,7 @@ import TranslatorCore
 ///
 /// During playback, the microphone stays open on routes that handle echo.
 actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
-    static let log = Logger(subsystem: "InworldTranslator", category: "audio")
+    static let log = Logger.audio
 
     struct CaptureGraph {
         let id = UUID()
@@ -21,6 +21,8 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         let player = AVAudioPlayerNode()
 
         var voiceProcessingEnabled: Bool { engine.inputNode.isVoiceProcessingEnabled }
+        /// Whether the microphone can stay open during playback on the current route.
+        var allowsListening: Bool { PlaybackRoute.allowsListening(voiceProcessingEnabled: voiceProcessingEnabled) }
     }
 
     let speechFormat = AVAudioFormat(standardFormatWithSampleRate: Double(SpeechAudio.sampleRate), channels: 1)!
@@ -139,7 +141,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
 
     private func startEngine(_ graph: CaptureGraph) throws {
         let (engine, player) = (graph.engine, graph.player)
-        gate.updateRoute(allowsListening: PlaybackRoute.allowsListening(voiceProcessingEnabled: graph.voiceProcessingEnabled))
+        gate.updateRoute(allowsListening: graph.allowsListening)
         let input = engine.inputNode
         input.removeTap(onBus: 0)
         let format = input.outputFormat(forBus: 0)
@@ -216,8 +218,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: session, queue: nil) { [gate] note in
             // Update the gate before any asynchronous engine restart.
             gate.updateRoute(allowsListening: PlaybackRoute.allowsListening(voiceProcessingEnabled: voiceProcessingEnabled))
-            let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).flatMap(AVAudioSession.RouteChangeReason.init)
-            Self.log.info("Audio route changed: \(String(describing: reason?.rawValue), privacy: .public)")
+            Self.log.info("Audio route changed: \(String(describing: note.routeChangeReason?.rawValue), privacy: .public)")
         })
 
         // The audio server restarted; every audio object is now invalid.

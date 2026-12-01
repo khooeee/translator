@@ -9,8 +9,8 @@ import TranslatorCore
 /// Used only from the audio tap, which runs its callbacks one at a time on a
 /// single thread; the lock makes that assumption safe rather than relying on it.
 final class PCMConverter: Sendable {
-    private static let outputRate = 16_000.0
-    private static let chunkSamples = 1600 // 100 ms
+    private static let outputRate = Double(AudioChunk.sampleRate)
+    private static let chunkSamples = AudioChunk.sampleRate / 10 // 100 ms
 
     private struct State: @unchecked Sendable {
         // AVAudioConverter and AVAudioPCMBuffer are not Sendable; they never
@@ -81,7 +81,7 @@ final class PCMConverter: Sendable {
             return ready
         }
         for pcm in ready {
-            chunks.yield(AudioChunk(pcm: pcm, level: PCMFileAudioSource.level(of: pcm)))
+            chunks.yield(AudioChunk(pcm: pcm))
         }
     }
 }

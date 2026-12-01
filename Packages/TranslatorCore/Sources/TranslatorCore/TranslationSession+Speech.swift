@@ -9,13 +9,19 @@ extension TranslationSession {
         guard let index = speechBacklog.firstIndex(where: { $0.id == phrase.id }) else { return }
         speechBacklog[index].settled = true
         speechBacklog[index].language = phrase.targetLanguage
-        speechBacklog[index].text = phrase.isSpokenInTargetLanguage ? nil : phrase.translatedText
+        speechBacklog[index].text = phrase.distinctTranslation
         while let first = speechBacklog.first, first.settled {
             speechBacklog.removeFirst()
             if let text = first.text {
                 speech?.enqueue(id: first.id, text: text, language: first.language)
             }
         }
+    }
+
+    /// Forgets what was waiting to be said and stops what is being said.
+    func silenceSpeech() {
+        speechBacklog.removeAll()
+        speech?.cancelAll()
     }
 
     func observeSpeech() {
@@ -54,10 +60,5 @@ extension TranslationSession {
 
     func emit(_ event: SessionEvent) {
         eventContinuation.yield(event)
-    }
-}
-extension Duration {
-    var timeInterval: TimeInterval {
-        TimeInterval(components.seconds) + TimeInterval(components.attoseconds) / 1e18
     }
 }

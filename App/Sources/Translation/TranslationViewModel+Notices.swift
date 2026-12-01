@@ -19,7 +19,6 @@ extension TranslationViewModel {
         var removed: [PhraseID] = []
     }
 
-
     static func notice(for notice: SessionNotice) -> Notice {
         switch notice {
         case .microphoneDenied:

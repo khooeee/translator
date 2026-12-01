@@ -117,13 +117,14 @@ public struct Phrase: Identifiable, Sendable, Equatable {
         targetLanguage == .english ? translatedText : nil
     }
 
-    public var isSpokenInEnglish: Bool {
-        TargetLanguage.english.matches(languageCode)
-    }
-
     /// True when the translation would repeat the source.
     public var isSpokenInTargetLanguage: Bool {
         targetLanguage.matches(languageCode)
+    }
+
+    /// The finished translation, unless it would only repeat the source.
+    public var distinctTranslation: String? {
+        isSpokenInTargetLanguage ? nil : translatedText
     }
 
     /// True once neither the source nor the translation can change again.
