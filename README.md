@@ -259,9 +259,8 @@ Off by default; the setting is remembered. When it is on:
 - **History.** The app keeps up to 2,000 captions on screen. Use
   **⋯ → Save** to write finalized originals, completed translations, and
   their target languages to a JSON file in the app's library. Save
-  overwrites the open file; with none open it names the file with the date
-  and time. **⋯ → Save As…** asks for a name and offers to replace a file
-  that already has it. **⋯ → Open…** reopens a saved file
+  overwrites the open file; with none open it asks for a name, like
+  **⋯ → Save As…**, which offers to replace a file that already has it. **⋯ → Open…** reopens a saved file
   while the app is stopped and asks before replacing captions on screen.
   Older English files still open. New listening sessions use the picker
   selection and can add captions in a different language.

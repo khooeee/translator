@@ -21,17 +21,18 @@ extension TranslationViewController {
         }
     }
 
-    /// Overwrites the open file. With nothing open, writes a new date-time file.
-    @discardableResult
-    func saveCurrentFile() -> Bool {
-        guard hasCaptionsToSave() else { return false }
-        return commitSave { library in
-            if let url = viewModel.openFileURL {
-                try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
-            } else {
-                try library.writeNew(phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
-            }
+    /// Overwrites the open file. With nothing open, asks for a name first.
+    /// `done` runs only after the file is written.
+    func saveCurrentFile(then done: @escaping () -> Void = {}) {
+        guard hasCaptionsToSave() else { return }
+        guard let url = viewModel.openFileURL else {
+            saveAsNewFile(title: String(localized: "Save"), then: done)
+            return
         }
+        let saved = commitSave { library in
+            try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+        }
+        if saved { done() }
     }
 
     /// Says “Nothing to Save” when the screen has no captions yet.
@@ -42,7 +43,6 @@ extension TranslationViewController {
     }
 
     /// Runs one library write and makes its file the open file.
-    @discardableResult
     func commitSave(_ write: (ConversationLibrary) throws -> ConversationLibrary.Entry) -> Bool {
         do {
             let entry = try write(.live())
@@ -67,8 +67,7 @@ extension TranslationViewController {
             preferredStyle: .alert
         )
         let save = UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self] _ in
-            guard let self, self.saveCurrentFile() else { return }
-            proceed()
+            self?.saveCurrentFile(then: proceed)
         }
         alert.addAction(save)
         alert.addAction(UIAlertAction(title: String(localized: "Don’t Save"), style: .destructive) { _ in

@@ -46,11 +46,10 @@ struct ConversationLibraryTests {
     @Test func savesOverwritesAndListsNewestFirst() throws {
         let scratch = try scratch()
         let library = scratch.library
-        let first = try library.writeNew(phrases: [caption("Earlier", translation: "Antes")], mode: .conversation, at: moment)
+        let first = try library.write(named: ConversationLibrary.stamp(for: moment), phrases: [caption("Earlier", translation: "Antes")], mode: .conversation, at: moment)
         let later = moment.addingTimeInterval(60)
-        let second = try library.writeNew(phrases: [caption("Later", translation: "Después")], mode: .speech, at: later)
-        #expect(first.url.lastPathComponent == "\(ConversationLibrary.stamp(for: moment)).json")
-        #expect(second.url.lastPathComponent == "\(ConversationLibrary.stamp(for: later)).json")
+        let second = try library.write(named: ConversationLibrary.stamp(for: later), phrases: [caption("Later", translation: "Después")], mode: .speech, at: later)
+        #expect(first.title == "Earlier")
 
         let replaced = try library.overwrite(first.url, phrases: [caption("Changed", translation: "Cambió")], mode: .speech)
         #expect(replaced.url.lastPathComponent == first.url.lastPathComponent)

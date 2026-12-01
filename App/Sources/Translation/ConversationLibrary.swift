@@ -63,12 +63,6 @@ struct ConversationLibrary: Sendable {
         }.sorted { $0.savedAt > $1.savedAt }
     }
 
-    func writeNew(phrases: [Phrase], mode: ListeningMode, at date: Date = .now, maxPhrases: Int = 2000) throws -> Entry {
-        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
-        guard !document.archive.isEmpty else { throw WriteError.empty }
-        return try store(document, namedFor: date, maxPhrases: maxPhrases)
-    }
-
     /// The file for a name chosen in Save As: `Trip to Lisbon.json`.
     func url(named name: String) -> URL {
         directory.appendingPathComponent("\(name).json")
