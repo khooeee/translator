@@ -13,9 +13,11 @@ extension TranslationViewController {
         }
     }
 
-    /// Tapping the caption being spoken toggles following it.
+    /// The listening paragraph in Speech mode can turn on follow before playback starts.
     func toggleFollowSpokenCaption(for id: PhraseID) {
-        guard viewModel.speaksTranslations, viewModel.speaking == id else { return }
+        guard viewModel.speaksTranslations else { return }
+        let isListeningParagraph = viewModel.mode == .speech && viewModel.phrase(for: id)?.sourceState == .provisional
+        guard viewModel.speaking == id || isListeningParagraph else { return }
         setFollowingSpokenCaption(captionScrollMode != .spoken)
     }
 

@@ -194,7 +194,7 @@ extension TranslationViewController {
                 }
                 cell.onCopy = { [weak self] text in self?.copy(text) }
                 cell.onToggleOriginal = { [weak self] in self?.toggleOriginal(id) }
-                cell.onTapSpokenParagraph = { [weak self] in self?.toggleFollowSpokenCaption(for: id) }
+                cell.onTapActiveParagraph = { [weak self] in self?.toggleFollowSpokenCaption(for: id) }
                 return cell
             }
             let cell = tableView.dequeueReusableCell(withIdentifier: PhraseCell.reuseIdentifier, for: indexPath) as! PhraseCell
