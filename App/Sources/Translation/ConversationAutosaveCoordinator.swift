@@ -1,5 +1,4 @@
 import Foundation
-import TranslatorCore
 
 /// Debounces live caption updates, and writes immediately when the app leaves or returns.
 @MainActor
@@ -20,7 +19,7 @@ final class ConversationAutosaveCoordinator {
         store.load(now: now, maxPhrases: TranslationViewModel.maxPhrases)
     }
 
-    func schedule(phrases: [Phrase], mode: ListeningMode) {
+    func schedule(_ snapshot: ConversationAutosave.Snapshot) {
         generation += 1
         let generation = generation
         let delay = delay
@@ -28,28 +27,24 @@ final class ConversationAutosaveCoordinator {
         task = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard let self, !Task.isCancelled, generation == self.generation else { return }
-            self.store.write(phrases: phrases, mode: mode, leftAt: self.leftAt)
+            self.store.write(snapshot, leftAt: self.leftAt)
         }
     }
 
-    func persist(phrases: [Phrase], mode: ListeningMode) {
+    func persist(_ snapshot: ConversationAutosave.Snapshot) {
         generation += 1
         task?.cancel()
-        store.write(phrases: phrases, mode: mode, leftAt: leftAt)
+        store.write(snapshot, leftAt: leftAt)
     }
 
-    func leave(phrases: [Phrase], mode: ListeningMode, at date: Date = .now) {
-        generation += 1
-        task?.cancel()
+    func leave(_ snapshot: ConversationAutosave.Snapshot, at date: Date = .now) {
         leftAt = date
-        store.write(phrases: phrases, mode: mode, leftAt: date)
+        persist(snapshot)
     }
 
-    func enter(phrases: [Phrase], mode: ListeningMode) {
-        generation += 1
-        task?.cancel()
+    func enter(_ snapshot: ConversationAutosave.Snapshot) {
         leftAt = nil
-        store.write(phrases: phrases, mode: mode, leftAt: nil)
+        persist(snapshot)
     }
 
     func discard() {
