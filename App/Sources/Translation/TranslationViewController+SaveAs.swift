@@ -5,35 +5,12 @@ extension TranslationViewController {
     /// `done` runs only after the file is written.
     func saveAsNewFile(title: String = String(localized: "Save As"), then done: @escaping () -> Void = {}) {
         guard hasCaptionsToSave() else { return }
-        let suggestion = suggestedSaveName()
-        let alert = UIAlertController(
+        let prompt = SavePromptViewController(.fileName(
             title: title,
-            message: String(localized: "Enter a name for this file."),
-            preferredStyle: .alert
-        )
-        let save = UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self, weak alert] _ in
-            guard let self, let name = ConversationFileName.clean(alert?.textFields?.first?.text ?? "") else { return }
-            self.save(named: name, then: done)
-        }
-        alert.addTextField { field in
-            field.text = suggestion
-            field.placeholder = String(localized: "Name")
-            field.clearButtonMode = .whileEditing
-            field.autocapitalizationType = .sentences
-            field.returnKeyType = .done
-            field.addAction(UIAction { [weak save, weak field] _ in
-                save?.isEnabled = ConversationFileName.clean(field?.text ?? "") != nil
-            }, for: .editingChanged)
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.addAction(save)
-        alert.preferredAction = save
-        alert.view.tintColor = TranslationTheme.primary
-        present(alert, animated: true) { [weak alert] in
-            // Select the suggestion so typing replaces it.
-            guard let field = alert?.textFields?.first else { return }
-            field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
-        }
+            suggestion: suggestedSaveName(),
+            save: { [weak self] name in self?.save(named: name, then: done) }
+        ))
+        present(prompt, animated: true)
     }
 
     /// The open file's name when someone chose it, otherwise the current date and time.

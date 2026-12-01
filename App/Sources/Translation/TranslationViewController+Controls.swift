@@ -31,12 +31,9 @@ extension TranslationViewController {
     }
 
     private func configureListeningButton(_ button: UIButton, mode: ListeningMode) {
-        var configuration = UIButton.Configuration.filled()
-        configuration.cornerStyle = .capsule
-        configuration.buttonSize = .large
+        var configuration = TranslationTheme.primaryButtonConfiguration()
         configuration.imagePadding = 6
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)
-        configuration.baseForegroundColor = .white
         configuration.titleLineBreakMode = .byTruncatingTail
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
             var attributes = attributes
@@ -44,12 +41,7 @@ extension TranslationViewController {
             return attributes
         }
         button.configuration = configuration
-        button.configurationUpdateHandler = { button in
-            guard var configuration = button.configuration else { return }
-            let gradient = configuration.baseBackgroundColor == TranslationTheme.primary && button.isEnabled && !button.isHighlighted
-            configuration.background.image = gradient ? TranslationTheme.startBackground : nil
-            button.configuration = configuration
-        }
+        button.configurationUpdateHandler = TranslationTheme.updatePrimaryButtonBackground
         // Two buttons share the row; shrink a long title before cutting it off.
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.titleLabel?.minimumScaleFactor = 0.7
