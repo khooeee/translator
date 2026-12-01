@@ -14,6 +14,8 @@ final class ReadingCell: UITableViewCell {
     var onCopy: ((String) -> Void)?
     var onToggleOriginal: (() -> Void)?
     var onTapSpokenParagraph: (() -> Void)?
+    var onTapCaptionStatus: (() -> Void)?
+    private var isListening = false
     private var isSpeaking = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -53,7 +55,9 @@ final class ReadingCell: UITableViewCell {
     }
 
     @objc private func tap(_ sender: UITapGestureRecognizer) {
-        if isSpeaking, paragraphLabel.bounds.contains(sender.location(in: paragraphLabel)) {
+        if (isListening || isSpeaking), noteLabel.bounds.contains(sender.location(in: noteLabel)) {
+            onTapCaptionStatus?()
+        } else if isSpeaking, paragraphLabel.bounds.contains(sender.location(in: paragraphLabel)) {
             onTapSpokenParagraph?()
         } else if !originalLabel.isHidden {
             onToggleOriginal?()
@@ -71,6 +75,7 @@ final class ReadingCell: UITableViewCell {
         var notes: [String] = []
         var paragraph = phrase.sourceText
         var settled = false
+        isListening = phrase.sourceState == .provisional
         self.isSpeaking = isSpeaking
 
         switch (phrase.sourceState, phrase.translation) {
