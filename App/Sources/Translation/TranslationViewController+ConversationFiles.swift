@@ -60,23 +60,12 @@ extension TranslationViewController {
             proceed()
             return
         }
-        let name = viewModel.discardPromptTitle
-        let alert = UIAlertController(
-            title: String(localized: "Do you want to save the changes made to “\(name)”?"),
-            message: nil,
-            preferredStyle: .alert
-        )
-        let save = UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self] _ in
-            self?.saveCurrentFile(then: proceed)
-        }
-        alert.addAction(save)
-        alert.addAction(UIAlertAction(title: String(localized: "Don’t Save"), style: .destructive) { _ in
-            proceed()
-        })
-        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.preferredAction = save
-        alert.view.tintColor = TranslationTheme.primary
-        present(alert, animated: true)
+        let prompt = SavePromptViewController(.unsavedChanges(
+            fileName: viewModel.discardPromptTitle,
+            save: { [weak self] in self?.saveCurrentFile(then: proceed) },
+            discard: proceed
+        ))
+        present(prompt, animated: true)
     }
 
     private func showLibrary() {

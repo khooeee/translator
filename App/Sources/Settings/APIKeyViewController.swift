@@ -59,13 +59,10 @@ final class APIKeyViewController: UIViewController {
         statusLabel.adjustsFontForContentSizeCategory = true
         statusLabel.numberOfLines = 0
 
-        var save = UIButton.Configuration.filled()
+        var save = TranslationTheme.primaryButtonConfiguration()
         save.title = String(localized: "Check and Save")
-        save.cornerStyle = .capsule
-        save.baseBackgroundColor = TranslationTheme.primary
-        save.baseForegroundColor = .white
-        save.buttonSize = .large
         saveButton.configuration = save
+        saveButton.configurationUpdateHandler = TranslationTheme.updatePrimaryButtonBackground
         saveButton.addAction(UIAction { [weak self] _ in self?.save() }, for: .primaryActionTriggered)
 
         var remove = UIButton.Configuration.plain()

@@ -12,7 +12,7 @@ enum TranslationTheme {
     static let outline = adaptive(light: 0xEFD3DC, dark: 0x664354)
     static let secondaryText = adaptive(light: 0x75515F, dark: 0xDBB8C8)
 
-    static let startBackground: UIImage = {
+    private static let primaryButtonBackground: UIImage = {
         let size = CGSize(width: 256, height: 48)
         let colors = [color(0xB5433D).cgColor, color(0xBB285D).cgColor, primary.cgColor] as CFArray
         let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: nil)
@@ -23,6 +23,25 @@ enum TranslationTheme {
             )
         }
     }()
+
+    static func primaryButtonConfiguration() -> UIButton.Configuration {
+        var configuration = UIButton.Configuration.filled()
+        configuration.cornerStyle = .capsule
+        configuration.buttonSize = .large
+        configuration.baseBackgroundColor = primary
+        configuration.baseForegroundColor = .white
+        return configuration
+    }
+
+    @MainActor
+    static func updatePrimaryButtonBackground(_ button: UIButton) {
+        guard var configuration = button.configuration else { return }
+        let showsGradient = configuration.baseBackgroundColor == primary && button.isEnabled && !button.isHighlighted
+        let image = showsGradient ? primaryButtonBackground : nil
+        guard configuration.background.image != image else { return }
+        configuration.background.image = image
+        button.configuration = configuration
+    }
 
     static func pill(fill: UIColor, foreground: UIColor) -> UIButton.Configuration {
         var configuration = UIButton.Configuration.filled()
