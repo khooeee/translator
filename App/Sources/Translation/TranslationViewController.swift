@@ -36,14 +36,10 @@ final class TranslationViewController: UIViewController {
     var applyCompactLayout: ((Bool) -> Void)?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
-    var captionScrollMode: CaptionScrollMode = .latest {
-        didSet {
-            if captionScrollMode != .spoken { hideFollowingSpokenCaptionTooltip() }
-        }
-    }
+    var captionScrollMode: CaptionScrollMode = .latest
     /// Paragraphs of the reading view showing their original in full.
     var revealedOriginals = Set<PhraseID>()
-    var followingSpokenCaptionTooltip: FollowSpokenCaptionTooltip?
+    let followToast = ToastView()
 
     init(
         viewModel: TranslationViewModel,
@@ -77,6 +73,7 @@ final class TranslationViewController: UIViewController {
         configureNotice()
         configureButtons()
         layout()
+        configureFollowToast()
         bindViewModel()
     }
 

@@ -186,9 +186,7 @@ extension TranslationViewController {
                 }
                 cell.onCopy = { [weak self] text in self?.copy(text) }
                 cell.onToggleOriginal = { [weak self] in self?.toggleOriginal(id) }
-                cell.onTapSpokenParagraph = { [weak self] anchor in
-                    self?.toggleFollowSpokenCaption(for: id, anchor: anchor)
-                }
+                cell.onTapSpokenParagraph = { [weak self] in self?.toggleFollowSpokenCaption(for: id) }
                 return cell
             }
             let cell = tableView.dequeueReusableCell(withIdentifier: PhraseCell.reuseIdentifier, for: indexPath) as! PhraseCell
@@ -196,9 +194,7 @@ extension TranslationViewController {
                 cell.configure(with: phrase, isSpeaking: isSpeaking, spokenWord: spokenWord)
             }
             cell.onCopy = { [weak self] text in self?.copy(text) }
-            cell.onTapTranslation = { [weak self] anchor in
-                self?.toggleFollowSpokenCaption(for: id, anchor: anchor)
-            }
+            cell.onTapTranslation = { [weak self] in self?.toggleFollowSpokenCaption(for: id) }
             return cell
         }
         dataSource.defaultRowAnimation = .fade

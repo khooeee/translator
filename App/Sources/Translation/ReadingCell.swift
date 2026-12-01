@@ -13,7 +13,7 @@ final class ReadingCell: UITableViewCell {
 
     var onCopy: ((String) -> Void)?
     var onToggleOriginal: (() -> Void)?
-    var onTapSpokenParagraph: ((UIView) -> Void)?
+    var onTapSpokenParagraph: (() -> Void)?
     private var isSpeaking = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -54,7 +54,7 @@ final class ReadingCell: UITableViewCell {
 
     @objc private func tap(_ sender: UITapGestureRecognizer) {
         if isSpeaking, paragraphLabel.bounds.contains(sender.location(in: paragraphLabel)) {
-            onTapSpokenParagraph?(contentView)
+            onTapSpokenParagraph?()
         } else if !originalLabel.isHidden {
             onToggleOriginal?()
         }
