@@ -13,13 +13,13 @@ extension TranslationViewController {
         present(prompt, animated: true)
     }
 
-    /// The open file's name when someone chose it, otherwise the current date and time.
+    /// The open file's name when someone chose it, otherwise today's date.
     private func suggestedSaveName() -> String {
         if let url = viewModel.openFileURL {
             let name = url.deletingPathExtension().lastPathComponent
             if !ConversationLibrary.isStamped(name) { return name }
         }
-        return ConversationLibrary.stamp(for: .now)
+        return ConversationLibrary.suggestedDateName(for: .now)
     }
 
     private func save(named name: String, then done: @escaping () -> Void) {
