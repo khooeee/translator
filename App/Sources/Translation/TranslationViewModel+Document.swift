@@ -20,11 +20,13 @@ extension TranslationViewModel {
     func noteSaved(to url: URL) {
         openFileURL = url
         hasUnsavedChanges = false
+        persistAutosave()
     }
 
     func noteLibraryDeleted(_ url: URL) {
         guard openFileURL?.standardizedFileURL == url.standardizedFileURL else { return }
         openFileURL = nil
         hasUnsavedChanges = !ConversationArchive(phrases: phrases).isEmpty
+        persistAutosave()
     }
 }

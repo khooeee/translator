@@ -63,6 +63,9 @@ final class TranslationViewModel {
     private var positions: [PhraseID: Int] = [:]
     private var events: Task<Void, Never>?
     private let autosave = ConversationAutosaveCoordinator()
+    private var autosaveSnapshot: ConversationAutosave.Snapshot {
+        .init(phrases: phrases, mode: mode, openFileURL: openFileURL, hasUnsavedChanges: hasUnsavedChanges)
+    }
 
     init(session: any TranslationSessionControlling, defaults: UserDefaults = .standard, hasAPIKey: @escaping @MainActor () -> Bool) {
         self.session = session
@@ -123,7 +126,7 @@ final class TranslationViewModel {
             self.mode = mode
             onModeChanged?(mode)
             hasUnsavedChanges = true
-            autosave.schedule(phrases: phrases, mode: mode)
+            autosave.schedule(autosaveSnapshot)
         }
         let sourceLanguage = self.sourceLanguage
         let targetLanguage = self.targetLanguage
@@ -159,37 +162,39 @@ final class TranslationViewModel {
         onPhrasesChanged?(PhraseChanges(removed: removed))
     }
 
-    /// Opens a snapshot from a recent quit. Listening stays stopped.
-    /// The snapshot is not a library file, so the screen starts unsaved.
+    /// Restores the open file and any recoverable captions. Listening stays stopped.
     func restoreAutosavedConversation() {
-        guard let saved = autosave.restore() else { return }
+        guard status == .idle, let saved = autosave.restore() else { return }
         mode = saved.mode
-        _ = replaceConversation(with: saved.archive)
-        openFileURL = nil
-        hasUnsavedChanges = true
+        replaceConversation(with: saved.archive)
+        openFileURL = saved.openFileURL
+        hasUnsavedChanges = saved.hasUnsavedChanges
     }
 
     func openSavedFile(_ archive: ConversationArchive, mode: ListeningMode?, url: URL) -> Bool {
+        guard status == .idle else { return false }
         if let mode, self.mode != mode {
             self.mode = mode
             onModeChanged?(mode)
         }
-        guard replaceConversation(with: archive) else { return false }
-        openFileURL = url
-        hasUnsavedChanges = false
+        replaceConversation(with: archive)
+        noteSaved(to: url)
         return true
     }
 
     func autosaveWillResignActive() {
-        autosave.leave(phrases: phrases, mode: mode)
+        autosave.leave(autosaveSnapshot)
     }
 
     func autosaveDidBecomeActive() {
-        autosave.enter(phrases: phrases, mode: mode)
+        autosave.enter(autosaveSnapshot)
     }
 
-    func replaceConversation(with archive: ConversationArchive) -> Bool {
-        guard status == .idle else { return false }
+    func persistAutosave() {
+        autosave.persist(autosaveSnapshot)
+    }
+
+    private func replaceConversation(with archive: ConversationArchive) {
         let previous = phrases.map(\.id)
         let previousIDs = Set(previous)
         phrases = archive.restoredPhrases()
@@ -200,8 +205,6 @@ final class TranslationViewModel {
             updated: current.filter(previousIDs.contains),
             removed: previous.filter { positions[$0] == nil }
         ))
-        autosave.persist(phrases: phrases, mode: mode)
-        return true
     }
 
     // MARK: Events
@@ -224,7 +227,7 @@ final class TranslationViewModel {
             reindex()
             hasUnsavedChanges = true
             onPhrasesChanged?(PhraseChanges(removed: [id]))
-            autosave.schedule(phrases: phrases, mode: mode)
+            autosave.schedule(autosaveSnapshot)
         case .speaking(let id):
             guard id != speaking else { return }
             let previous = speaking
@@ -249,7 +252,7 @@ final class TranslationViewModel {
 
     private func upsert(_ phrase: Phrase) {
         hasUnsavedChanges = true
-        defer { autosave.schedule(phrases: phrases, mode: mode) }
+        defer { autosave.schedule(autosaveSnapshot) }
         if let index = positions[phrase.id] {
             let wasCompleted = phrases[index].translatedText != nil
             phrases[index] = phrase

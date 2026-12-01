@@ -74,6 +74,15 @@ struct ConversationLibrary: Sendable {
         directory.appendingPathComponent("\(name).json")
     }
 
+    /// Resolves a stored filename inside this installation's library.
+    func openFile(named filename: String, maxPhrases: Int) -> (url: URL, document: ConversationDocument)? {
+        guard !filename.contains("/"), (filename as NSString).pathExtension.lowercased() == "json" else { return nil }
+        let url = directory.appendingPathComponent(filename)
+        guard let data = try? Data(contentsOf: url),
+              let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else { return nil }
+        return (url, document)
+    }
+
     /// Saves under a chosen name, replacing any file already there.
     func write(named name: String, phrases: [Phrase], mode: ListeningMode, at date: Date = .now, maxPhrases: Int = 2000) throws -> Entry {
         let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
