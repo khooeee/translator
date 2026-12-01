@@ -21,29 +21,31 @@ extension TranslationViewController {
         }
     }
 
+    /// Overwrites the open file. With nothing open, writes a new date-time file.
     @discardableResult
     func saveCurrentFile() -> Bool {
-        save(overwriting: true)
-    }
-
-    func saveAsNewFile() {
-        _ = save(overwriting: false)
-    }
-
-    private func save(overwriting: Bool) -> Bool {
-        let archive = ConversationArchive(phrases: viewModel.phrases)
-        guard !archive.isEmpty else {
-            showAlert(String(localized: "Nothing to Save"), message: String(localized: "There aren’t any captions to save yet."))
-            return false
-        }
-        let library = ConversationLibrary.live()
-        do {
-            let entry: ConversationLibrary.Entry
-            if overwriting, let url = viewModel.openFileURL {
-                entry = try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+        guard hasCaptionsToSave() else { return false }
+        return commitSave { library in
+            if let url = viewModel.openFileURL {
+                try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
             } else {
-                entry = try library.writeNew(phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+                try library.writeNew(phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
             }
+        }
+    }
+
+    /// Says “Nothing to Save” when the screen has no captions yet.
+    func hasCaptionsToSave() -> Bool {
+        guard ConversationArchive(phrases: viewModel.phrases).isEmpty else { return true }
+        showAlert(String(localized: "Nothing to Save"), message: String(localized: "There aren’t any captions to save yet."))
+        return false
+    }
+
+    /// Runs one library write and makes its file the open file.
+    @discardableResult
+    func commitSave(_ write: (ConversationLibrary) throws -> ConversationLibrary.Entry) -> Bool {
+        do {
+            let entry = try write(.live())
             viewModel.noteSaved(to: entry.url)
             UIAccessibility.post(notification: .announcement, argument: String(localized: "Saved"))
             return true

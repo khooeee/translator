@@ -64,6 +64,32 @@ struct ConversationLibraryTests {
         #expect(library.entries().map(\.title) == ["Changed"])
     }
 
+    @Test func recognizesDateTimeNames() {
+        #expect(ConversationLibrary.isStamped("2027-01-15 08-00-00"))
+        #expect(ConversationLibrary.isStamped("2027-01-15 08-00-00-12"))
+        #expect(!ConversationLibrary.isStamped("Trip to Lisbon"))
+        #expect(!ConversationLibrary.isStamped("2027-01-15 notes"))
+    }
+
+    @Test func savesUnderAChosenNameAndTitlesTheRowWithIt() throws {
+        let scratch = try scratch()
+        let library = scratch.library
+        let named = try library.write(named: "Trip to Lisbon", phrases: [caption("Hola", translation: "Hello")], mode: .conversation, at: moment)
+        #expect(named.url == library.url(named: "Trip to Lisbon"))
+        #expect(named.title == "Trip to Lisbon")
+        #expect(named.savedAt == moment)
+
+        let later = moment.addingTimeInterval(60)
+        let replaced = try library.write(named: "Trip to Lisbon", phrases: [caption("Adiós", translation: "Bye")], mode: .speech, at: later)
+        #expect(replaced.url == named.url)
+        #expect(replaced.savedAt == later)
+        #expect(replaced.mode == .speech)
+        #expect(library.entries().count == 1)
+
+        let overwritten = try library.overwrite(named.url, phrases: [caption("Otra", translation: "Another")], mode: .speech)
+        #expect(overwritten.title == "Trip to Lisbon")
+    }
+
     @Test func importsAnOutsideFileUnderANewName() throws {
         let scratch = try scratch()
         let outside = scratch.directory.appendingPathComponent("elsewhere.json")

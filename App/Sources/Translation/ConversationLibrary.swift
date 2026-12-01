@@ -38,6 +38,11 @@ struct ConversationLibrary: Sendable {
         return candidate
     }
 
+    /// True for a name the library chose, like `2026-11-29 22-03-05` or `…-2`.
+    static func isStamped(_ name: String) -> Bool {
+        name.range(of: #"^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(-\d+)?$"#, options: .regularExpression) != nil
+    }
+
     static func stamp(for date: Date, timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -62,6 +67,20 @@ struct ConversationLibrary: Sendable {
         let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
         guard !document.archive.isEmpty else { throw WriteError.empty }
         return try store(document, namedFor: date, maxPhrases: maxPhrases)
+    }
+
+    /// The file for a name chosen in Save As: `Trip to Lisbon.json`.
+    func url(named name: String) -> URL {
+        directory.appendingPathComponent("\(name).json")
+    }
+
+    /// Saves under a chosen name, replacing any file already there.
+    func write(named name: String, phrases: [Phrase], mode: ListeningMode, at date: Date = .now, maxPhrases: Int = 2000) throws -> Entry {
+        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
+        guard !document.archive.isEmpty else { throw WriteError.empty }
+        let url = url(named: name)
+        try write(document, to: url)
+        return try requireEntry(at: url, maxPhrases: maxPhrases)
     }
 
     private func store(_ document: ConversationDocument, namedFor date: Date, maxPhrases: Int) throws -> Entry {
@@ -112,19 +131,22 @@ struct ConversationLibrary: Sendable {
     private func readEntry(at url: URL, maxPhrases: Int) -> Entry? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         let modified = modificationDate(of: url) ?? .now
+        let name = url.deletingPathExtension().lastPathComponent
         guard let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else {
             return Entry(
                 url: url,
-                title: url.deletingPathExtension().lastPathComponent,
+                title: name,
                 savedAt: modified,
                 mode: nil,
                 captionCount: 0
             )
         }
         let savedAt = document.savedAt ?? modified
+        // A date-time name says nothing, so those rows show the first caption instead.
+        let title = Self.isStamped(name) ? document.archive.displayTitle(fallback: Self.stamp(for: savedAt)) : name
         return Entry(
             url: url,
-            title: document.archive.displayTitle(fallback: Self.stamp(for: savedAt)),
+            title: title,
             savedAt: savedAt,
             mode: document.mode,
             captionCount: document.archive.captionCount
