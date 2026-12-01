@@ -15,7 +15,7 @@ final class PhraseCell: UITableViewCell {
     /// Copy actions for VoiceOver, which has no long-press menu.
     var onCopy: ((String) -> Void)?
     /// The translation bubble was pressed; the controller decides what to do.
-    var onTapTranslation: ((UIView) -> Void)?
+    var onTapTranslation: (() -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -143,9 +143,8 @@ final class PhraseCell: UITableViewCell {
         SpokenWordHighlight.show(range, on: translationLabel)
     }
 
-    @objc private func tapTranslation(_ sender: UITapGestureRecognizer) {
-        guard let anchor = sender.view else { return }
-        onTapTranslation?(anchor)
+    @objc private func tapTranslation() {
+        onTapTranslation?()
     }
 
     private func updateAccessibility(for phrase: Phrase, isSpeaking: Bool) {
