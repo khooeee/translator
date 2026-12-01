@@ -46,11 +46,10 @@ struct ConversationLibraryTests {
     @Test func savesOverwritesAndListsNewestFirst() throws {
         let scratch = try scratch()
         let library = scratch.library
-        let first = try library.writeNew(phrases: [caption("Earlier", translation: "Antes")], mode: .conversation, at: moment)
+        let first = try library.write(named: ConversationLibrary.stamp(for: moment), phrases: [caption("Earlier", translation: "Antes")], mode: .conversation, at: moment)
         let later = moment.addingTimeInterval(60)
-        let second = try library.writeNew(phrases: [caption("Later", translation: "Después")], mode: .speech, at: later)
-        #expect(first.url.lastPathComponent == "\(ConversationLibrary.stamp(for: moment)).json")
-        #expect(second.url.lastPathComponent == "\(ConversationLibrary.stamp(for: later)).json")
+        let second = try library.write(named: ConversationLibrary.stamp(for: later), phrases: [caption("Later", translation: "Después")], mode: .speech, at: later)
+        #expect(first.title == "Earlier")
 
         let replaced = try library.overwrite(first.url, phrases: [caption("Changed", translation: "Cambió")], mode: .speech)
         #expect(replaced.url.lastPathComponent == first.url.lastPathComponent)
@@ -62,6 +61,32 @@ struct ConversationLibraryTests {
         #expect(listed.map(\.title) == ["Later", "Changed"])
         try library.delete(second.url)
         #expect(library.entries().map(\.title) == ["Changed"])
+    }
+
+    @Test func recognizesDateTimeNames() {
+        #expect(ConversationLibrary.isStamped("2027-01-15 08-00-00"))
+        #expect(ConversationLibrary.isStamped("2027-01-15 08-00-00-12"))
+        #expect(!ConversationLibrary.isStamped("Trip to Lisbon"))
+        #expect(!ConversationLibrary.isStamped("2027-01-15 notes"))
+    }
+
+    @Test func savesUnderAChosenNameAndTitlesTheRowWithIt() throws {
+        let scratch = try scratch()
+        let library = scratch.library
+        let named = try library.write(named: "Trip to Lisbon", phrases: [caption("Hola", translation: "Hello")], mode: .conversation, at: moment)
+        #expect(named.url == library.url(named: "Trip to Lisbon"))
+        #expect(named.title == "Trip to Lisbon")
+        #expect(named.savedAt == moment)
+
+        let later = moment.addingTimeInterval(60)
+        let replaced = try library.write(named: "Trip to Lisbon", phrases: [caption("Adiós", translation: "Bye")], mode: .speech, at: later)
+        #expect(replaced.url == named.url)
+        #expect(replaced.savedAt == later)
+        #expect(replaced.mode == .speech)
+        #expect(library.entries().count == 1)
+
+        let overwritten = try library.overwrite(named.url, phrases: [caption("Otra", translation: "Another")], mode: .speech)
+        #expect(overwritten.title == "Trip to Lisbon")
     }
 
     @Test func importsAnOutsideFileUnderANewName() throws {

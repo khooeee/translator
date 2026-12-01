@@ -21,29 +21,31 @@ extension TranslationViewController {
         }
     }
 
-    @discardableResult
-    func saveCurrentFile() -> Bool {
-        save(overwriting: true)
-    }
-
-    func saveAsNewFile() {
-        _ = save(overwriting: false)
-    }
-
-    private func save(overwriting: Bool) -> Bool {
-        let archive = ConversationArchive(phrases: viewModel.phrases)
-        guard !archive.isEmpty else {
-            showAlert(String(localized: "Nothing to Save"), message: String(localized: "There aren’t any captions to save yet."))
-            return false
+    /// Overwrites the open file. With nothing open, asks for a name first.
+    /// `done` runs only after the file is written.
+    func saveCurrentFile(then done: @escaping () -> Void = {}) {
+        guard hasCaptionsToSave() else { return }
+        guard let url = viewModel.openFileURL else {
+            saveAsNewFile(title: String(localized: "Save"), then: done)
+            return
         }
-        let library = ConversationLibrary.live()
+        let saved = commitSave { library in
+            try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+        }
+        if saved { done() }
+    }
+
+    /// Says “Nothing to Save” when the screen has no captions yet.
+    func hasCaptionsToSave() -> Bool {
+        guard ConversationArchive(phrases: viewModel.phrases).isEmpty else { return true }
+        showAlert(String(localized: "Nothing to Save"), message: String(localized: "There aren’t any captions to save yet."))
+        return false
+    }
+
+    /// Runs one library write and makes its file the open file.
+    func commitSave(_ write: (ConversationLibrary) throws -> ConversationLibrary.Entry) -> Bool {
         do {
-            let entry: ConversationLibrary.Entry
-            if overwriting, let url = viewModel.openFileURL {
-                entry = try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
-            } else {
-                entry = try library.writeNew(phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
-            }
+            let entry = try write(.live())
             viewModel.noteSaved(to: entry.url)
             UIAccessibility.post(notification: .announcement, argument: String(localized: "Saved"))
             return true
@@ -65,8 +67,7 @@ extension TranslationViewController {
             preferredStyle: .alert
         )
         let save = UIAlertAction(title: String(localized: "Save"), style: .default) { [weak self] _ in
-            guard let self, self.saveCurrentFile() else { return }
-            proceed()
+            self?.saveCurrentFile(then: proceed)
         }
         alert.addAction(save)
         alert.addAction(UIAlertAction(title: String(localized: "Don’t Save"), style: .destructive) { _ in

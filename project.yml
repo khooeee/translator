@@ -74,6 +74,7 @@ targets:
       - App/Sources/Translation/ConversationArchive.swift
       - App/Sources/Translation/ConversationAutosave.swift
       - App/Sources/Translation/ConversationDocument.swift
+      - App/Sources/Translation/ConversationFileName.swift
       - App/Sources/Translation/ConversationLibrary.swift
     dependencies:
       - package: TranslatorCore
