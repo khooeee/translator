@@ -19,9 +19,17 @@ extension TranslationViewController {
         setFollowingSpokenCaption(captionScrollMode != .spoken)
     }
 
-    /// Floats the pill at the top of the captions, clear of the jump button below.
-    /// It shows for as long as captions follow speech, however following started.
-    func configureFollowPill() {
+    /// Tapping the Listening status toggles following whatever is spoken next.
+    func toggleFollowSpokenCaptionFromStatus() {
+        guard viewModel.status == .listening else { return }
+        setFollowingSpokenCaption(captionScrollMode != .spoken)
+    }
+
+    /// Lets the Listening status toggle following, and floats the pill at the top of
+    /// the captions, clear of the jump button below. The pill shows for as long as
+    /// captions follow speech, however following started.
+    func configureFollowSpokenCaption() {
+        statusView.onTap = { [weak self] in self?.toggleFollowSpokenCaptionFromStatus() }
         followPill.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(followPill)
         let readable = view.readableContentGuide

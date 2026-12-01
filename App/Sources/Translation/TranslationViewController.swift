@@ -77,7 +77,7 @@ final class TranslationViewController: UIViewController {
         configureNotice()
         configureButtons()
         layout()
-        configureFollowPill()
+        configureFollowSpokenCaption()
         bindViewModel()
     }
 
