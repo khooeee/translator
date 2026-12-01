@@ -188,6 +188,10 @@ public actor TranslationSession: TranslationSessionControlling {
 
     func startRun(_ id: Int) async {
         guard let languages = run?.languages, isCurrent(id) else { return }
+        if languages.bidirectional {
+            await pipeline.beginConversation(at: PhraseID(nextPhraseID))
+            guard isCurrent(id) else { return }
+        }
         suspended = false
         hasConnected = false
         networkAvailable = true

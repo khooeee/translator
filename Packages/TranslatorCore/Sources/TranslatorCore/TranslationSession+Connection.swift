@@ -257,8 +257,8 @@ extension TranslationSession {
             guard isCurrent(runID), status == .listening, let languages = run?.languages else { continue }
             let now = now()
 
-            if languages.mode == .speech, let idleTimeout = configuration.idleTimeout,
-               now.timeIntervalSince(lastActivity) > idleTimeout.timeInterval {
+            if let idleTimeout = configuration.idleTimeout,
+               now.timeIntervalSince(lastActivity) >= idleTimeout.timeInterval {
                 beginStop(runID: runID, notice: .stoppedAfterSilence)
                 return
             }
