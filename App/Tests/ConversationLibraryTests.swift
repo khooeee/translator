@@ -10,6 +10,13 @@ struct ConversationLibraryTests {
         #expect(ConversationLibrary.filename(for: moment, existing: [], timeZone: zone) == "2027-01-15 08-00-00.json")
     }
 
+    @Test func suggestsJustTheLocalCalendarDateWithATwoDigitYear() throws {
+        let newYear = try #require(ISO8601DateFormatter().date(from: "2027-01-01T00:30:00Z"))
+        let west = try #require(TimeZone(secondsFromGMT: -8 * 3600))
+        #expect(ConversationLibrary.suggestedDateName(for: newYear, timeZone: zone) == "27-01-01")
+        #expect(ConversationLibrary.suggestedDateName(for: newYear, timeZone: west) == "26-12-31")
+    }
+
     @Test func suffixesASecondFileInTheSameSecond() {
         let taken: Set<String> = ["2027-01-15 08-00-00.json", "2027-01-15 08-00-00-2.json"]
         #expect(ConversationLibrary.filename(for: moment, existing: taken, timeZone: zone) == "2027-01-15 08-00-00-3.json")
@@ -26,10 +33,11 @@ struct ConversationLibraryTests {
         #expect(archive.displayTitle(fallback: "2027-01-15 08-00-00") == "2027-01-15 08-00-00")
     }
 
-    @Test func titlesAChosenNameAsIsAndADateTimeNameByItsFirstCaption() {
+    @Test func titlesAChosenNameAsIsAndADateBasedNameByItsFirstCaption() {
         let archive = ConversationArchive(phrases: [caption("Hola", translation: "Hello")])
         let blank = ConversationArchive(phrases: [caption(" ", translation: "Hi")])
         #expect(ConversationLibrary.title(forFileNamed: "Trip to Lisbon", archive: archive, fallback: "x") == "Trip to Lisbon")
+        #expect(ConversationLibrary.title(forFileNamed: "27-01-15", archive: archive, fallback: "x") == "Hola")
         #expect(ConversationLibrary.title(forFileNamed: "2027-01-15 08-00-00", archive: archive, fallback: "x") == "Hola")
         #expect(ConversationLibrary.title(forFileNamed: "2027-01-15 08-00-00", archive: blank, fallback: "x") == "x")
     }
@@ -71,10 +79,12 @@ struct ConversationLibraryTests {
         #expect(library.entries().map(\.title) == ["Changed"])
     }
 
-    @Test func recognizesDateTimeNames() {
+    @Test func recognizesDateBasedNames() {
+        #expect(ConversationLibrary.isStamped("27-01-15"))
         #expect(ConversationLibrary.isStamped("2027-01-15 08-00-00"))
         #expect(ConversationLibrary.isStamped("2027-01-15 08-00-00-12"))
         #expect(!ConversationLibrary.isStamped("Trip to Lisbon"))
+        #expect(!ConversationLibrary.isStamped("27-01-15 notes"))
         #expect(!ConversationLibrary.isStamped("2027-01-15 notes"))
     }
 

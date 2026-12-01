@@ -38,23 +38,30 @@ struct ConversationLibrary: Sendable {
         return candidate
     }
 
-    /// True for a name the library chose, like `2026-11-29 22-03-05` or `…-2`.
+    /// True for a suggested date or an imported file's timestamp.
     static func isStamped(_ name: String) -> Bool {
-        name.range(of: #"^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(-\d+)?$"#, options: .regularExpression) != nil
+        name.range(of: #"^(?:\d{2}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(?:-\d+)?)$"#, options: .regularExpression) != nil
     }
 
-    /// How a file is listed: a chosen name as is. A date-time name says
-    /// nothing, so its first caption stands in, then `fallback`.
+    /// Shows a chosen name as is, or the first caption for a date-based name.
     static func title(forFileNamed name: String, archive: ConversationArchive, fallback: String) -> String {
         isStamped(name) ? archive.displayTitle(fallback: fallback) : name
     }
 
     static func stamp(for date: Date, timeZone: TimeZone = .current) -> String {
+        formatted(date, as: "yyyy-MM-dd HH-mm-ss", timeZone: timeZone)
+    }
+
+    static func suggestedDateName(for date: Date, timeZone: TimeZone = .current) -> String {
+        formatted(date, as: "yy-MM-dd", timeZone: timeZone)
+    }
+
+    private static func formatted(_ date: Date, as format: String, timeZone: TimeZone) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH-mm-ss"
+        formatter.dateFormat = format
         return formatter.string(from: date)
     }
 

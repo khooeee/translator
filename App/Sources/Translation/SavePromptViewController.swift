@@ -86,7 +86,8 @@ final class SavePromptViewController: UIViewController {
         super.viewDidAppear(animated)
         if let field = nameField {
             field.becomeFirstResponder()
-            field.selectedTextRange = field.textRange(from: field.beginningOfDocument, to: field.endOfDocument)
+            let end = field.endOfDocument
+            field.selectedTextRange = field.textRange(from: end, to: end)
         } else {
             becomeFirstResponder()
         }
