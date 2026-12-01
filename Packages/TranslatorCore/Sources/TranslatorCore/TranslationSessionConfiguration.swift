@@ -33,9 +33,9 @@ extension TranslationSession {
         public var maxReconnectAttempts = 6
         /// A connection that lasted this long resets the attempt count.
         public var stableConnectionInterval: Duration = .seconds(5)
-        /// Stop Speech sessions after this long without recognized speech.
+        /// Stop a listening session after this long without recognized speech or playback.
         /// Inworld bills for all audio sent, including silence.
-        public var idleTimeout: Duration? = .seconds(180)
+        public var idleTimeout: Duration? = .seconds(300)
         /// How long Stop waits for the service to finalize the last turn.
         public var finishTimeout: Duration = .seconds(2)
         /// How long Stop waits for translations already under way.

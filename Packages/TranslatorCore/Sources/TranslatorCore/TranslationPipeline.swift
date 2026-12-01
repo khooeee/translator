@@ -34,6 +34,7 @@ public actor TranslationPipeline {
         let targetLanguage: TargetLanguage
         let bidirectional: Bool
         let mode: ListeningMode
+        let contextStartID: PhraseID?
     }
 
     private struct HistoryEntry {
@@ -48,6 +49,7 @@ public actor TranslationPipeline {
     private var waiting: [Job] = []
     private var running: [PhraseID: Task<Void, Never>] = [:]
     private var history: [HistoryEntry] = []
+    private var conversationStartID: PhraseID?
     private var idleWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
     public init(translator: any Translating, configuration: Configuration = Configuration()) {
@@ -58,6 +60,10 @@ public actor TranslationPipeline {
 
     public var isIdle: Bool {
         waiting.isEmpty && running.isEmpty
+    }
+
+    func beginConversation(at firstPhraseID: PhraseID) {
+        conversationStartID = firstPhraseID
     }
 
     /// Queues a finalized phrase for translation.
@@ -75,7 +81,8 @@ public actor TranslationPipeline {
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
             bidirectional: bidirectional,
-            mode: mode
+            mode: mode,
+            contextStartID: bidirectional ? conversationStartID : nil
         )
         history.append(HistoryEntry(job: job, translation: nil))
         waiting.append(job)
@@ -164,20 +171,21 @@ public actor TranslationPipeline {
         continuation.yield(Update(id: id, kind: kind))
     }
 
-    /// Earlier phrases, with any translations in the request's target language.
+    /// Earlier originals, and for one-way requests any matching translations.
     private func context(before job: Job) -> [TranslationContextItem] {
-        // A previous turn can point in the opposite direction. Route and
-        // translate each two-way phrase on its own.
-        guard !job.bidirectional else { return [] }
         return history
-            .filter { $0.job.id < job.id }
+            .filter { entry in
+                let id = entry.job.id
+                return id < job.id && id >= (job.contextStartID ?? id)
+            }
             .suffix(configuration.pacing(for: job.mode).contextSize)
             .map { entry in
                 let previous = entry.job
-                let sameTarget = !previous.bidirectional && previous.targetLanguage == job.targetLanguage
+                let includeTranslation = !job.bidirectional && !previous.bidirectional
+                    && previous.targetLanguage == job.targetLanguage
                 return TranslationContextItem(
                     source: previous.text,
-                    translation: sameTarget ? entry.translation : nil
+                    translation: includeTranslation ? entry.translation : nil
                 )
             }
     }
@@ -201,23 +209,29 @@ public actor TranslationPipeline {
         var attempt = 1
         while true {
             let activeRequest = nextRequest
-            let selectedLanguage = activeRequest.bidirectional ? nil : activeRequest.sourceLanguage?.rawValue
             progress(.pending)
-            if request.bidirectional, let selectedLanguage {
-                progress(.language(selectedLanguage, targetLanguage: activeRequest.targetLanguage))
-            }
             do {
                 let timeout = configuration.pacing(for: request.mode).requestTimeout
                 let (translation, language) = try await withTimeout(timeout) {
+                    var resolvedRequest = activeRequest
+                    if activeRequest.bidirectional && !activeRequest.context.isEmpty {
+                        let code = try await detectLanguage(of: activeRequest, using: translator)
+                        guard let routed = activeRequest.fixedDirection(from: code) else { return ("", code) }
+                        resolvedRequest = routed
+                    }
+                    let selectedLanguage = resolvedRequest.bidirectional ? nil : resolvedRequest.sourceLanguage?.rawValue
+                    if request.bidirectional, let selectedLanguage {
+                        progress(.language(selectedLanguage, targetLanguage: resolvedRequest.targetLanguage))
+                    }
                     var language: String?
                     var text = ""
-                    for try await update in translator.translate(activeRequest) {
+                    for try await update in translator.translate(resolvedRequest) {
                         switch update {
                         case .language(let code):
                             if selectedLanguage == nil {
                                 language = code
-                                if activeRequest.bidirectional {
-                                    if let target = activeRequest.destination(for: code) {
+                                if resolvedRequest.bidirectional {
+                                    if let target = resolvedRequest.destination(for: code) {
                                         progress(.language(code, targetLanguage: target))
                                     }
                                 } else {
@@ -226,7 +240,7 @@ public actor TranslationPipeline {
                             }
                         case .delta(let delta):
                             text += delta
-                            if !activeRequest.bidirectional || activeRequest.destination(for: language) != nil {
+                            if !resolvedRequest.bidirectional || resolvedRequest.destination(for: language) != nil {
                                 progress(.partial(text))
                             }
                         case .usage:

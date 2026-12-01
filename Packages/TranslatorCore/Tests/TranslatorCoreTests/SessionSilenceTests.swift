@@ -5,45 +5,53 @@ import Testing
 
 struct SessionSilenceTests {
     @Test(arguments: ListeningMode.allCases)
-    func silenceStopsSpeechButConverseCaptionsTheNextTurn(mode: ListeningMode) async throws {
+    func stopsAfterFiveMinutesWithoutSpeechInEitherMode(mode: ListeningMode) async throws {
         let audio = TestAudio()
         let start = Date()
         let clock = Mutex(start)
-        let (timerChecks, checked) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let (timerChecks, checked) = AsyncStream<Date>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let session = TranslationSession(
             audio: audio, connector: audio, credentials: InworldClient(apiKey: { "test" }),
             translator: audio, connectivity: audio, now: {
                 let time = clock.withLock { $0 }
-                if time > start { checked.yield(()) }
+                checked.yield(time)
                 return time
             }
         )
         await session.start(sourceLanguage: .spanish, mode: mode)
         do {
             try await waitForEvent(in: session) { $0 == .status(.listening) }
-            clock.withLock { $0 = start.addingTimeInterval(181) }
-            try await withTimeout(.seconds(2)) {
-                for await _ in timerChecks { return }
-                throw TimeoutError()
+            let lastSpeech = start.addingTimeInterval(299)
+            clock.withLock { $0 = lastSpeech }
+            try await waitForTimerCheck(in: timerChecks, at: lastSpeech)
+            try #require(await session.status == .listening)
+
+            audio.chunks.continuation.yield(AudioChunk(pcm: Data([0, 0]), level: 0.5))
+            try await waitForEvent(in: session) { event in
+                guard case .phrase(let phrase) = event else { return false }
+                return phrase.sourceState == .final && phrase.sourceText == "Hola."
             }
 
-            switch mode {
-            case .conversation:
-                try #require(await session.status == .listening)
-                audio.chunks.continuation.yield(AudioChunk(pcm: Data([0, 0]), level: 0.5))
-                try await waitForEvent(in: session) { event in
-                    guard case .phrase(let phrase) = event else { return false }
-                    return phrase.sourceState == .final && phrase.sourceText == "Hola."
-                }
-            case .speech:
-                try await waitForEvent(in: session) { $0 == .notice(.stoppedAfterSilence) }
-                try await waitForEvent(in: session) { $0 == .status(.idle) }
-            }
+            let justBeforeTimeout = lastSpeech.addingTimeInterval(299)
+            clock.withLock { $0 = justBeforeTimeout }
+            try await waitForTimerCheck(in: timerChecks, at: justBeforeTimeout)
+            try #require(await session.status == .listening)
+
+            clock.withLock { $0 = lastSpeech.addingTimeInterval(300) }
+            try await waitForEvent(in: session) { $0 == .notice(.stoppedAfterSilence) }
+            try await waitForEvent(in: session) { $0 == .status(.idle) }
         } catch {
             await session.stop()
             throw error
         }
         await session.stop()
+    }
+
+    private func waitForTimerCheck(in timerChecks: AsyncStream<Date>, at time: Date) async throws {
+        try await withTimeout(.seconds(2)) {
+            for await check in timerChecks where check == time { return }
+            throw TimeoutError()
+        }
     }
 
     private func waitForEvent(

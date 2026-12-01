@@ -154,8 +154,9 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   end of a turn after 16 s in **Converse** or 30 s in **Speech** is sent as it
   stands. **Converse** also splits when it detects a switch between the
   two selected languages.
-- **Context.** **Converse** reads each phrase independently and sends a
-  fixed direction to Inworld when the transcript's language is clear.
+- **Context.** **Converse** uses up to three preceding original phrases from
+  the current listening session, in either language. It determines the
+  translation direction from the current phrase alone.
   **Speech** sends the previous eight phrases and their translations,
   and the prompt says they come from one continuous talk, so terms, names,
   and register stay consistent.
@@ -251,8 +252,8 @@ Off by default; the setting is remembered. When it is on:
   or switch apps and automatic Picture in Picture is enabled in iOS settings.
   Use the Picture in Picture button next to **⋯** to open or close the window
   manually. Closing the window leaves the listening session running.
-- **Automatic stop.** Speech stops after 3 minutes without recognized speech.
-  Converse keeps listening and streaming audio through quiet pauses.
+- **Automatic stop.** Converse and Speech stop after five minutes without
+  recognized speech or spoken translation playback.
 - **Stop.** Stop releases the microphone first. It then closes the stream so
   the last words finalize, waits up to 6 s for translations in flight, and
   cancels the rest.
