@@ -2,7 +2,8 @@ import TranslatorCore
 import UIKit
 
 /// One paragraph of a talk in the reading view: the translation as prose,
-/// with the original folded to one line beneath it until tapped.
+/// with the original folded to one line beneath it until tapped. Tapping the
+/// text of the paragraph being spoken follows it instead.
 final class ReadingCell: UITableViewCell {
     static let reuseIdentifier = "ReadingCell"
 
@@ -12,6 +13,8 @@ final class ReadingCell: UITableViewCell {
 
     var onCopy: ((String) -> Void)?
     var onToggleOriginal: (() -> Void)?
+    var onTapSpokenParagraph: ((UIView) -> Void)?
+    private var isSpeaking = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -39,7 +42,7 @@ final class ReadingCell: UITableViewCell {
             stack.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
         ])
-        contentView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggleOriginal)))
+        contentView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
 
         isAccessibilityElement = true
     }
@@ -49,9 +52,12 @@ final class ReadingCell: UITableViewCell {
         fatalError("init(coder:) is not supported")
     }
 
-    @objc private func toggleOriginal() {
-        guard !originalLabel.isHidden else { return }
-        onToggleOriginal?()
+    @objc private func tap(_ sender: UITapGestureRecognizer) {
+        if isSpeaking, paragraphLabel.bounds.contains(sender.location(in: paragraphLabel)) {
+            onTapSpokenParagraph?(contentView)
+        } else if !originalLabel.isHidden {
+            onToggleOriginal?()
+        }
     }
 
     override func accessibilityActivate() -> Bool {
@@ -65,6 +71,7 @@ final class ReadingCell: UITableViewCell {
         var notes: [String] = []
         var paragraph = phrase.sourceText
         var settled = false
+        self.isSpeaking = isSpeaking
 
         switch (phrase.sourceState, phrase.translation) {
         case (.provisional, _):
