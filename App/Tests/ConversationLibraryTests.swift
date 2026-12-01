@@ -26,6 +26,14 @@ struct ConversationLibraryTests {
         #expect(archive.displayTitle(fallback: "2027-01-15 08-00-00") == "2027-01-15 08-00-00")
     }
 
+    @Test func titlesAChosenNameAsIsAndADateTimeNameByItsFirstCaption() {
+        let archive = ConversationArchive(phrases: [caption("Hola", translation: "Hello")])
+        let blank = ConversationArchive(phrases: [caption(" ", translation: "Hi")])
+        #expect(ConversationLibrary.title(forFileNamed: "Trip to Lisbon", archive: archive, fallback: "x") == "Trip to Lisbon")
+        #expect(ConversationLibrary.title(forFileNamed: "2027-01-15 08-00-00", archive: archive, fallback: "x") == "Hola")
+        #expect(ConversationLibrary.title(forFileNamed: "2027-01-15 08-00-00", archive: blank, fallback: "x") == "x")
+    }
+
     @Test func roundTripsModeAndSaveTime() throws {
         let archive = ConversationArchive(phrases: [caption("Hola", translation: "Hello")])
         let document = ConversationDocument(archive: archive, mode: .speech, savedAt: moment)

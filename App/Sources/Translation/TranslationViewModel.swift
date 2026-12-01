@@ -30,6 +30,8 @@ final class TranslationViewModel {
     var onSpeechQueueChanged: (() -> Void)?
     var onLanguagesChanged: (() -> Void)?
     var onModeChanged: ((ListeningMode) -> Void)?
+    /// The open file, or whether it has unsaved changes, changed.
+    var onFileChanged: (() -> Void)?
 
     private(set) var phrases: [Phrase] = []
     private(set) var status: SessionStatus = .idle
@@ -47,9 +49,13 @@ final class TranslationViewModel {
     /// conversation is shown.
     var mode = ListeningMode.conversation
     /// The library file Save overwrites. Nil until Open, Save, or Save As.
-    var openFileURL: URL?
+    var openFileURL: URL? {
+        didSet { if openFileURL != oldValue { onFileChanged?() } }
+    }
     /// True after captions or mode change since the last Open, Save, or Save As.
-    var hasUnsavedChanges = false
+    var hasUnsavedChanges = false {
+        didSet { if hasUnsavedChanges != oldValue { onFileChanged?() } }
+    }
 
     let session: any TranslationSessionControlling
     let defaults: UserDefaults
