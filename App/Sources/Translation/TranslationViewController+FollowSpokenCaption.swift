@@ -2,11 +2,11 @@ import TranslatorCore
 import UIKit
 
 extension TranslationViewController {
-    /// The listening paragraph in Speech mode can turn on follow before playback starts.
+    /// Tapping a listening caption can turn on follow before playback starts.
     func toggleFollowSpokenCaption(for id: PhraseID) {
         guard viewModel.speaksTranslations else { return }
-        let isListeningParagraph = viewModel.mode == .speech && viewModel.phrase(for: id)?.sourceState == .provisional
-        guard viewModel.speaking == id || isListeningParagraph else { return }
+        let isListening = viewModel.phrase(for: id)?.sourceState == .provisional
+        guard viewModel.speaking == id || isListening else { return }
         if captionScrollMode == .spoken {
             updateFollowing(tableView)
         } else {
