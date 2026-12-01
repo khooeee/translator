@@ -60,7 +60,7 @@ extension TranslationViewController {
             proceed()
             return
         }
-        let name = viewModel.discardPromptTitle(library: ConversationLibrary.live())
+        let name = viewModel.discardPromptTitle
         let alert = UIAlertController(
             title: String(localized: "Do you want to save the changes made to “\(name)”?"),
             message: nil,

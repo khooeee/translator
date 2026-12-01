@@ -5,12 +5,16 @@ extension TranslationViewModel {
         hasUnsavedChanges && !ConversationArchive(phrases: phrases).isEmpty
     }
 
+    /// The open file's name as Open… lists it. Nil with no file open.
+    var openFileTitle: String? {
+        guard let openFileURL else { return nil }
+        let name = openFileURL.deletingPathExtension().lastPathComponent
+        return ConversationLibrary.title(forFileNamed: name, archive: ConversationArchive(phrases: phrases), fallback: name)
+    }
+
     /// The open file's title, or the title this screen would get if it were saved now.
-    func discardPromptTitle(library: ConversationLibrary) -> String {
-        if let openFileURL, let title = library.entries().first(where: { $0.url.standardizedFileURL == openFileURL.standardizedFileURL })?.title {
-            return title
-        }
-        return ConversationArchive(phrases: phrases).displayTitle(fallback: ConversationLibrary.stamp(for: .now))
+    var discardPromptTitle: String {
+        openFileTitle ?? ConversationArchive(phrases: phrases).displayTitle(fallback: ConversationLibrary.stamp(for: .now))
     }
 
     func noteSaved(to url: URL) {

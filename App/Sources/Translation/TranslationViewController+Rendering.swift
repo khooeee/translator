@@ -58,23 +58,39 @@ extension TranslationViewController {
         let target = viewModel.targetLanguage.name()
         targetButton.configuration?.title = String(localized: "To · \(target)")
         targetButton.accessibilityValue = target
+        compactLanguageButton.configuration?.title = String(localized: "\(source) → \(target)")
+        compactLanguageButton.accessibilityValue = String(localized: "From \(source), to \(target)")
+        renderTitle()
+    }
 
+    /// The open file's name, or the app's, with “Edited” beneath while the file
+    /// has unsaved changes. In iPhone landscape the languages take its place.
+    func renderTitle() {
+        let name = viewModel.openFileTitle ?? String(localized: "Translator")
+        let edited = viewModel.openFileURL != nil && viewModel.hasUnsavedChanges
         guard usesCompactLayout else {
             navigationItem.titleView = nil
-            navigationItem.title = title
+            navigationItem.title = name
+            setTitleSubtitle(edited ? String(localized: "Edited") : nil)
             return
         }
-        if canChange {
-            navigationItem.title = title
-            compactLanguageButton.configuration?.title = String(localized: "\(source) → \(target)")
-            compactLanguageButton.accessibilityValue = String(localized: "From \(source), to \(target)")
+        setTitleSubtitle(nil)
+        if viewModel.canChangeLanguages {
+            navigationItem.title = name
             navigationItem.titleView = compactLanguageButton
         } else {
+            let source = viewModel.sourceLanguage?.name() ?? LanguagePickerViewController.autoDetectTitle
+            let target = viewModel.targetLanguage.name()
             navigationItem.titleView = nil
             navigationItem.title = viewModel.mode == .conversation
                 ? String(localized: "\(source) ↔ \(target)")
                 : String(localized: "\(source) → \(target)")
         }
+    }
+
+    private func setTitleSubtitle(_ subtitle: String?) {
+        guard #available(iOS 26, *) else { return }
+        navigationItem.subtitle = subtitle
     }
 
     /// Switches between speech bubbles and the reading view.

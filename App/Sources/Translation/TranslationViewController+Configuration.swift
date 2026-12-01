@@ -10,8 +10,16 @@ extension TranslationViewController {
             .font: TranslationTheme.rounded(.systemFont(ofSize: 19, weight: .bold)),
             .foregroundColor: TranslationTheme.accent,
         ]
+        if #available(iOS 26, *) {
+            appearance.subtitleTextAttributes = [
+                .font: TranslationTheme.rounded(.systemFont(ofSize: 13, weight: .medium)),
+                .foregroundColor: TranslationTheme.secondaryText,
+            ]
+        }
         navigationItem.standardAppearance = appearance
         navigationItem.scrollEdgeAppearance = appearance
+        // The title shows the open file's name; screens pushed from here go back to the app.
+        navigationItem.backButtonTitle = String(localized: "Translator")
 
         func copyAction(_ content: TranslationViewModel.TranscriptContent, title: String, icon: String) -> UIAction {
             UIAction(title: title, image: UIImage(systemName: icon)) { [weak self] _ in

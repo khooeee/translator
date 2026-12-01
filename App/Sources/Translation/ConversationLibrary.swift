@@ -43,6 +43,12 @@ struct ConversationLibrary: Sendable {
         name.range(of: #"^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(-\d+)?$"#, options: .regularExpression) != nil
     }
 
+    /// How a file is listed: a chosen name as is. A date-time name says
+    /// nothing, so its first caption stands in, then `fallback`.
+    static func title(forFileNamed name: String, archive: ConversationArchive, fallback: String) -> String {
+        isStamped(name) ? archive.displayTitle(fallback: fallback) : name
+    }
+
     static func stamp(for date: Date, timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -136,8 +142,7 @@ struct ConversationLibrary: Sendable {
             )
         }
         let savedAt = document.savedAt ?? modified
-        // A date-time name says nothing, so those rows show the first caption instead.
-        let title = Self.isStamped(name) ? document.archive.displayTitle(fallback: Self.stamp(for: savedAt)) : name
+        let title = Self.title(forFileNamed: name, archive: document.archive, fallback: Self.stamp(for: savedAt))
         return Entry(
             url: url,
             title: title,

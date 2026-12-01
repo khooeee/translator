@@ -30,6 +30,7 @@ extension TranslationViewController {
         viewModel.onSpeechQueueChanged = { [weak self] in self?.renderJumpButton() }
         viewModel.onLanguagesChanged = { [weak self] in self?.renderLanguages() }
         viewModel.onModeChanged = { [weak self] _ in self?.renderMode() }
+        viewModel.onFileChanged = { [weak self] in self?.renderTitle() }
         viewModel.onTranslationCompleted = { [weak self] phrase in
             // With speech on, the phone reads it out already.
             guard UIAccessibility.isVoiceOverRunning, self?.viewModel.speaksTranslations == false,
