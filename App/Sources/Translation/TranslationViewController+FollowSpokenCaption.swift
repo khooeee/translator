@@ -13,26 +13,23 @@ extension TranslationViewController {
         }
     }
 
-    /// Tapping the caption being spoken toggles following it, acknowledged by a toast.
+    /// Tapping the caption being spoken toggles following it.
     func toggleFollowSpokenCaption(for id: PhraseID) {
         guard viewModel.speaksTranslations, viewModel.speaking == id else { return }
-        let following = captionScrollMode != .spoken
-        setFollowingSpokenCaption(following)
-        followToast.show(following
-            ? String(localized: "Following spoken caption")
-            : String(localized: "Stopped following spoken caption"))
+        setFollowingSpokenCaption(captionScrollMode != .spoken)
     }
 
-    /// Floats the toast at the top of the captions, clear of the jump button below.
-    func configureFollowToast() {
-        followToast.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(followToast)
+    /// Floats the pill at the top of the captions, clear of the jump button below.
+    /// It shows for as long as captions follow speech, however following started.
+    func configureFollowPill() {
+        followPill.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(followPill)
         let readable = view.readableContentGuide
         NSLayoutConstraint.activate([
-            followToast.topAnchor.constraint(equalTo: tableView.topAnchor, constant: 12),
-            followToast.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            followToast.leadingAnchor.constraint(greaterThanOrEqualTo: readable.leadingAnchor),
-            followToast.trailingAnchor.constraint(lessThanOrEqualTo: readable.trailingAnchor),
+            followPill.topAnchor.constraint(equalTo: tableView.topAnchor, constant: 12),
+            followPill.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            followPill.leadingAnchor.constraint(greaterThanOrEqualTo: readable.leadingAnchor),
+            followPill.trailingAnchor.constraint(lessThanOrEqualTo: readable.trailingAnchor),
         ])
     }
 }

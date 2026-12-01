@@ -36,10 +36,14 @@ final class TranslationViewController: UIViewController {
     var applyCompactLayout: ((Bool) -> Void)?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
-    var captionScrollMode: CaptionScrollMode = .latest
+    var captionScrollMode: CaptionScrollMode = .latest {
+        didSet {
+            if captionScrollMode != oldValue { followPill.setShown(captionScrollMode == .spoken) }
+        }
+    }
     /// Paragraphs of the reading view showing their original in full.
     var revealedOriginals = Set<PhraseID>()
-    let followToast = ToastView()
+    let followPill = StatusPill(text: String(localized: "Following spoken caption"))
 
     init(
         viewModel: TranslationViewModel,
@@ -73,7 +77,7 @@ final class TranslationViewController: UIViewController {
         configureNotice()
         configureButtons()
         layout()
-        configureFollowToast()
+        configureFollowPill()
         bindViewModel()
     }
 

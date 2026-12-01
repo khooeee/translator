@@ -1,12 +1,12 @@
 import UIKit
 
-/// Brief capsule message that fades in where it is placed, then dismisses itself.
-final class ToastView: UIView {
+/// Capsule label floating over content that shows an ongoing state for as long as it lasts.
+final class StatusPill: UIView {
     private let label = UILabel()
-    private var dismissal: DispatchWorkItem?
 
-    init() {
+    init(text: String) {
         super.init(frame: .zero)
+        label.text = text
         label.font = TranslationTheme.captionFont(.footnote, weight: .semibold)
         label.textColor = TranslationTheme.accent
         label.textAlignment = .center
@@ -31,7 +31,7 @@ final class ToastView: UIView {
         layer.shadowOpacity = 0.12
         layer.shadowRadius = 8
         layer.shadowOffset = CGSize(width: 0, height: 3)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: ToastView, _) in
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: StatusPill, _) in
             view.layer.borderColor = TranslationTheme.outline.cgColor
         }
     }
@@ -46,15 +46,8 @@ final class ToastView: UIView {
         layer.cornerRadius = min(bounds.height / 2, 18)
     }
 
-    /// Shows `message`, restarting the countdown if a toast is already up.
-    func show(_ message: String, for duration: TimeInterval = 1.6) {
-        label.text = message
-        dismissal?.cancel()
-        UIView.animate(withDuration: 0.2) { self.alpha = 1 }
-        let dismissal = DispatchWorkItem { [weak self] in
-            UIView.animate(withDuration: 0.3) { self?.alpha = 0 }
-        }
-        self.dismissal = dismissal
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: dismissal)
+    /// Fades in or out; stays put until told otherwise.
+    func setShown(_ shown: Bool) {
+        UIView.animate(withDuration: shown ? 0.2 : 0.3) { self.alpha = shown ? 1 : 0 }
     }
 }
