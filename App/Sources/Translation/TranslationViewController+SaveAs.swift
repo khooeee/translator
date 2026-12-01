@@ -28,6 +28,7 @@ extension TranslationViewController {
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(save)
         alert.preferredAction = save
+        alert.view.tintColor = TranslationTheme.primary
         present(alert, animated: true) { [weak alert] in
             // Select the suggestion so typing replaces it.
             guard let field = alert?.textFields?.first else { return }
