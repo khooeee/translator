@@ -1,7 +1,6 @@
 import AVKit
 import TranslatorCore
 import UIKit
-import UniformTypeIdentifiers
 
 extension TranslationViewController {
     func render(status: SessionStatus) {
@@ -52,7 +51,7 @@ extension TranslationViewController {
         let canChange = viewModel.canChangeLanguages
         sourceButton.isEnabled = canChange
         targetButton.isEnabled = canChange
-        let source = viewModel.sourceLanguage?.name() ?? LanguagePickerViewController.autoDetectTitle
+        let source = sourceLanguageName
         sourceButton.configuration?.title = String(localized: "From · \(source)")
         sourceButton.accessibilityValue = source
         let target = viewModel.targetLanguage.name()
@@ -79,13 +78,17 @@ extension TranslationViewController {
             navigationItem.title = name
             navigationItem.titleView = compactLanguageButton
         } else {
-            let source = viewModel.sourceLanguage?.name() ?? LanguagePickerViewController.autoDetectTitle
+            let source = sourceLanguageName
             let target = viewModel.targetLanguage.name()
             navigationItem.titleView = nil
             navigationItem.title = viewModel.mode == .conversation
                 ? String(localized: "\(source) ↔ \(target)")
                 : String(localized: "\(source) → \(target)")
         }
+    }
+
+    private var sourceLanguageName: String {
+        viewModel.sourceLanguage?.name() ?? LanguagePickerViewController.autoDetectTitle
     }
 
     private func setTitleSubtitle(_ subtitle: String?) {
@@ -113,6 +116,11 @@ extension TranslationViewController {
 
     func renderJumpButton() {
         jumpButton.isHidden = !viewModel.canJumpToLatestSpeech
+    }
+
+    /// Redraws the floating captions while they are shown or may start.
+    func refreshPictureInPicture() {
+        if let pictureInPicture, pictureInPicture.needsCaptionUpdates { updatePictureInPicture(pictureInPicture) }
     }
 
     func updatePictureInPicture(_ pictureInPicture: CaptionPictureInPicture) {
@@ -188,9 +196,7 @@ extension TranslationViewController {
     }
 
     func showAlert(_ title: String, message: String) {
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         let host = navigationController?.topViewController ?? self
-        host.present(alert, animated: true)
+        host.present(UIAlertController.notice(title, message: message), animated: true)
     }
 }

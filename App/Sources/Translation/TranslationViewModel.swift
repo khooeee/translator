@@ -5,14 +5,8 @@ import TranslatorCore
 /// session's events and holds the conversation shown on screen.
 @MainActor
 final class TranslationViewModel {
-    enum TranscriptContent {
-        case original
-        case translation
-        case both
-    }
-
     /// Older phrases are dropped past this, so a long session stays bounded.
-    nonisolated static let maxPhrases = 2000
+    nonisolated static let maxPhrases = ConversationArchive.maxCaptions
     static let speaksTranslationsKey = "SpeaksTranslations"
     private static let minimumSpeechQueueDepthForJump = 3
     static let sourceLanguageKey = "SourceLanguage"
@@ -114,7 +108,7 @@ final class TranslationViewModel {
     func start(_ mode: ListeningMode) {
         guard !isRunning else { return }
         guard hasAPIKey() else {
-            show(Notice(message: String(localized: "Add your Inworld API key to start translating."), action: .openAPIKeySettings))
+            show(Self.notice(for: .notConfigured))
             return
         }
         guard mode != .conversation || canConverse else {
@@ -122,9 +116,7 @@ final class TranslationViewModel {
             return
         }
         show(nil)
-        if self.mode != mode {
-            self.mode = mode
-            onModeChanged?(mode)
+        if setMode(mode) {
             hasUnsavedChanges = true
             autosave.schedule(autosaveSnapshot)
         }
@@ -173,10 +165,7 @@ final class TranslationViewModel {
 
     func openSavedFile(_ archive: ConversationArchive, mode: ListeningMode?, url: URL) -> Bool {
         guard status == .idle else { return false }
-        if let mode, self.mode != mode {
-            self.mode = mode
-            onModeChanged?(mode)
-        }
+        if let mode { setMode(mode) }
         replaceConversation(with: archive)
         noteSaved(to: url)
         return true
@@ -184,6 +173,15 @@ final class TranslationViewModel {
 
     func persistAutosave() {
         autosave.persist(autosaveSnapshot)
+    }
+
+    /// Returns whether the mode changed.
+    @discardableResult
+    private func setMode(_ newMode: ListeningMode) -> Bool {
+        guard mode != newMode else { return false }
+        mode = newMode
+        onModeChanged?(newMode)
+        return true
     }
 
     private func replaceConversation(with archive: ConversationArchive) {

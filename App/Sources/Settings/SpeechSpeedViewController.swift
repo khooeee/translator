@@ -47,13 +47,8 @@ final class SpeechSpeedViewController: UITableViewController {
             content.secondaryText = String(localized: "Normal")
         }
         cell.contentConfiguration = content
-        cell.accessoryType = isSelected ? .checkmark : .none
         cell.accessibilityLabel = String(localized: "Speed \(Self.label(for: rate))")
-        if isSelected {
-            cell.accessibilityTraits.insert(.selected)
-        } else {
-            cell.accessibilityTraits.remove(.selected)
-        }
+        cell.showsSelection(isSelected)
         return cell
     }
 

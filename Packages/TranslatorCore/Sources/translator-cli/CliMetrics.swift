@@ -37,6 +37,11 @@ func ms(_ value: Double?) -> String {
     value.map { String(format: "%.0f ms", $0 * 1000) } ?? "–"
 }
 
+/// The median and 95th percentile of durations, for the summary.
+func p50p95(_ values: [Double]) -> String {
+    "p50 \(ms(percentile(values, 0.5))), p95 \(ms(percentile(values, 0.95)))"
+}
+
 struct ClipResult: Encodable {
     let id: String
     let expectedLanguage: String

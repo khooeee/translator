@@ -151,11 +151,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
         content.secondaryText = Self.languageName(for: voice)
         cell.contentConfiguration = content
         cell.accessoryView = makeAccessory(for: voice, isSelected: isSelected, isPreviewing: isPreviewing)
-        if isSelected {
-            cell.accessibilityTraits.insert(.selected)
-        } else {
-            cell.accessibilityTraits.remove(.selected)
-        }
+        cell.showsSelection(isSelected, checkmark: false)
         let actionName = isPreviewing
             ? String(localized: "Stop preview for \(voice.name)")
             : String(localized: "Preview \(voice.name)")
@@ -260,9 +256,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     private func showPreviewAlert(_ message: String) {
         let presenter: UIViewController = presentedViewController === search ? search : self
         guard presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else { return }
-        let alert = UIAlertController(title: String(localized: "Voice Preview Unavailable"), message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        presenter.present(alert, animated: true)
+        presenter.present(UIAlertController.notice(String(localized: "Voice Preview Unavailable"), message: message), animated: true)
     }
 }
 

@@ -197,8 +197,7 @@ public actor TranslationSession: TranslationSessionControlling {
         networkAvailable = true
         translationLimitNoticed = false
         speechFailureNoticed = false
-        pendingAudio.removeAll()
-        pendingAudioBytes = 0
+        clearPendingAudio()
         lastActivity = now()
 
         let capture: AudioCaptureStream
@@ -241,8 +240,7 @@ public actor TranslationSession: TranslationSessionControlling {
             emit(.notice(notice))
         }
         // Stop means quiet: nothing more is said, starting now.
-        speechBacklog.removeAll()
-        speech?.cancelAll()
+        silenceSpeech()
         finishTask = Task { await self.finish(run) }
     }
 
@@ -271,8 +269,7 @@ public actor TranslationSession: TranslationSessionControlling {
         await run.pump?.value
         await run.supervisor?.value
         connection = nil
-        pendingAudio.removeAll()
-        pendingAudioBytes = 0
+        clearPendingAudio()
         await commitCurrentPhrase(as: .interrupted, languages: run.languages)
 
         // 3. Let translations already under way finish, within a bound.

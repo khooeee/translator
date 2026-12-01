@@ -79,30 +79,21 @@ final class PhraseCell: UITableViewCell {
     }
 
     func configure(with phrase: Phrase, isSpeaking: Bool, spokenWord: NSRange?) {
-        let spokenInTargetLanguage = phrase.isSpokenInTargetLanguage
         let targetName = phrase.targetLanguage.name()
         let outsideLanguagePair = phrase.translation == .unavailable(.outsideLanguagePair)
-        let showsOnlySource = spokenInTargetLanguage || outsideLanguagePair
+        let showsOnlySource = phrase.showsOnlySource
         let isListening = phrase.sourceState == .provisional
         listeningBubbleTap.isEnabled = isListening
 
         var header: [String] = []
         if isListening {
             header.append(String(localized: "Listening…"))
-        } else if let sourceName = Self.languageName(phrase.languageCode) {
+        } else if let sourceName = phrase.languageName {
             header.append(showsOnlySource ? sourceName : String(localized: "\(sourceName) → \(targetName)"))
         } else if phrase.translation != .pending, !outsideLanguagePair {
             header.append(String(localized: "To \(targetName)"))
         }
-        if phrase.sourceState == .interrupted {
-            header.append(String(localized: "cut off"))
-        }
-        if isSpeaking {
-            header.append(String(localized: "Speaking"))
-        }
-        headerLabel.text = header.joined(separator: " · ")
-        headerLabel.isHidden = header.isEmpty
-        headerLabel.textColor = isSpeaking ? TranslationTheme.accent : TranslationTheme.secondaryText
+        CaptionNote.show(header, for: phrase, isSpeaking: isSpeaking, on: headerLabel)
         translationBubble.strokeColor = isSpeaking ? TranslationTheme.accent : TranslationTheme.outline
 
         // The source appears at full strength when it is the caption itself.
@@ -133,7 +124,7 @@ final class PhraseCell: UITableViewCell {
             translationLabel.text = text
             translationLabel.textColor = TranslationTheme.accent
         case .unavailable(let reason):
-            translationLabel.text = Self.describe(reason)
+            translationLabel.text = reason.captionText
             translationLabel.font = TranslationTheme.captionFont(.subheadline, italic: true)
             translationLabel.textColor = TranslationTheme.secondaryText
         }
@@ -156,13 +147,12 @@ final class PhraseCell: UITableViewCell {
             if label.length > 0 {
                 label.append(NSAttributedString(string: ". "))
             }
-            let attributes: [NSAttributedString.Key: Any] = language.map { [.accessibilitySpeechLanguage: $0] } ?? [:]
-            label.append(NSAttributedString(string: text, attributes: attributes))
+            label.append(CaptionAccessibility.text(text, language: language))
         }
-        if let language = Self.languageName(phrase.languageCode), !phrase.isSpokenInTargetLanguage {
+        if let language = phrase.languageName, !phrase.isSpokenInTargetLanguage {
             append(language)
         }
-        append(phrase.sourceText, language: phrase.languageCode == "und" ? nil : phrase.languageCode)
+        append(phrase.sourceText, language: phrase.knownLanguageCode)
         if !translationRow.isHidden, let translation = translationLabel.text {
             switch phrase.translation {
             case .partial, .completed:
@@ -182,34 +172,6 @@ final class PhraseCell: UITableViewCell {
         default: accessibilityValue = nil
         }
 
-        var actions: [UIAccessibilityCustomAction] = []
-        if let translation = phrase.translatedText, !phrase.isSpokenInTargetLanguage {
-            actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy Translation")) { [weak self] _ in
-                self?.onCopy?(translation)
-                return true
-            })
-        }
-        let source = phrase.sourceText
-        actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy original")) { [weak self] _ in
-            self?.onCopy?(source)
-            return true
-        })
-        accessibilityCustomActions = actions
-    }
-
-    static func languageName(_ code: String?) -> String? {
-        guard let code, code != "und" else { return nil }
-        return Locale.current.localizedString(forLanguageCode: code) ?? code
-    }
-
-    static func describe(_ reason: TranslationUnavailableReason) -> String {
-        switch reason {
-        case .failed: String(localized: "Couldn't translate this phrase.")
-        case .skipped: String(localized: "Skipped to keep up with the conversation.")
-        case .cancelled: String(localized: "Stopped before it was translated.")
-        case .unintelligible: String(localized: "No words to translate.")
-        case .outsideLanguagePair: String(localized: "Neither selected language was recognized.")
-        case .limitReached: String(localized: "Not translated: Inworld usage limit.")
-        }
+        accessibilityCustomActions = CaptionAccessibility.copyActions(for: phrase) { [weak self] in self?.onCopy?($0) }
     }
 }

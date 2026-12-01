@@ -26,19 +26,8 @@ struct ConversationLibrary: Sendable {
         return Self(directory: documents.appendingPathComponent("Translator", isDirectory: true))
     }
 
-    /// `2026-11-29 22-03-05.json`. A second file in that second is `…-2.json`.
-    static func filename(for date: Date, existing: Set<String>, timeZone: TimeZone = .current) -> String {
-        let stamp = stamp(for: date, timeZone: timeZone)
-        var candidate = "\(stamp).json"
-        var suffix = 2
-        while existing.contains(candidate) {
-            candidate = "\(stamp)-\(suffix).json"
-            suffix += 1
-        }
-        return candidate
-    }
-
-    /// True for a suggested date or an imported file's timestamp.
+    /// True for a suggested date or a date-and-time name such as
+    /// `2026-11-29 22-03-05`, which titles itself by its first caption.
     static func isStamped(_ name: String) -> Bool {
         name.range(of: #"^(?:\d{2}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}(?:-\d+)?)$"#, options: .regularExpression) != nil
     }
@@ -65,7 +54,7 @@ struct ConversationLibrary: Sendable {
         return formatter.string(from: date)
     }
 
-    func entries(maxPhrases: Int = 2000) -> [Entry] {
+    func entries(maxPhrases: Int = ConversationArchive.maxCaptions) -> [Entry] {
         let files = FileManager.default
         guard let urls = try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]) else {
             return []
@@ -91,31 +80,25 @@ struct ConversationLibrary: Sendable {
     }
 
     /// Saves under a chosen name, replacing any file already there.
-    func write(named name: String, phrases: [Phrase], mode: ListeningMode, at date: Date = .now, maxPhrases: Int = 2000) throws -> Entry {
+    func write(
+        named name: String,
+        phrases: [Phrase],
+        mode: ListeningMode,
+        at date: Date = .now,
+        maxPhrases: Int = ConversationArchive.maxCaptions
+    ) throws -> Entry {
         let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
-        guard !document.archive.isEmpty else { throw WriteError.empty }
-        let url = url(named: name)
-        try write(document, to: url)
-        return try requireEntry(at: url, maxPhrases: maxPhrases)
-    }
-
-    private func store(_ document: ConversationDocument, namedFor date: Date, maxPhrases: Int) throws -> Entry {
-        let name = Self.filename(for: date, existing: Set(entries(maxPhrases: maxPhrases).map(\.url.lastPathComponent)))
-        let url = directory.appendingPathComponent(name)
-        try write(document, to: url)
-        return try requireEntry(at: url, maxPhrases: maxPhrases)
+        return try save(document, to: url(named: name), maxPhrases: maxPhrases)
     }
 
     /// Replaces the captions in place. The file name and original save time stay.
-    func overwrite(_ url: URL, phrases: [Phrase], mode: ListeningMode, maxPhrases: Int = 2000) throws -> Entry {
+    func overwrite(_ url: URL, phrases: [Phrase], mode: ListeningMode, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
         guard FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
         let existing = try Data(contentsOf: url)
         let previous = try ConversationDocument(data: existing, maxPhrases: maxPhrases)
         let savedAt = previous.savedAt ?? modificationDate(of: url) ?? .now
         let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: savedAt)
-        guard !document.archive.isEmpty else { throw WriteError.empty }
-        try write(document, to: url)
-        return try requireEntry(at: url, maxPhrases: maxPhrases)
+        return try save(document, to: url, maxPhrases: maxPhrases)
     }
 
     func delete(_ url: URL) throws {
@@ -123,23 +106,11 @@ struct ConversationLibrary: Sendable {
         try FileManager.default.removeItem(at: url)
     }
 
-    /// Copies an outside file into the library under a new date-time name.
-    func importFile(at url: URL, now: Date = .now, maxPhrases: Int = 2000) throws -> Entry {
-        let accessed = url.startAccessingSecurityScopedResource()
-        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-        let data = try Data(contentsOf: url)
-        let document = try ConversationDocument(data: data, maxPhrases: maxPhrases)
+    /// Writes a document that has captions and returns its row.
+    private func save(_ document: ConversationDocument, to url: URL, maxPhrases: Int) throws -> Entry {
         guard !document.archive.isEmpty else { throw WriteError.empty }
-        let stored = ConversationDocument(archive: document.archive, mode: document.mode, savedAt: now)
-        return try store(stored, namedFor: now, maxPhrases: maxPhrases)
-    }
-
-    private func write(_ document: ConversationDocument, to url: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try document.encoded().write(to: url, options: .atomic)
-    }
-
-    private func requireEntry(at url: URL, maxPhrases: Int) throws -> Entry {
         guard let entry = readEntry(at: url, maxPhrases: maxPhrases) else { throw CocoaError(.fileReadUnknown) }
         return entry
     }
@@ -149,13 +120,7 @@ struct ConversationLibrary: Sendable {
         let modified = modificationDate(of: url) ?? .now
         let name = url.deletingPathExtension().lastPathComponent
         guard let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else {
-            return Entry(
-                url: url,
-                title: name,
-                savedAt: modified,
-                mode: nil,
-                captionCount: 0
-            )
+            return Entry(url: url, title: name, savedAt: modified, mode: nil, captionCount: 0)
         }
         let savedAt = document.savedAt ?? modified
         let title = Self.title(forFileNamed: name, archive: document.archive, fallback: Self.stamp(for: savedAt))

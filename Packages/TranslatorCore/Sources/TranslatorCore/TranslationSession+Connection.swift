@@ -60,6 +60,11 @@ extension TranslationSession {
         return true
     }
 
+    func clearPendingAudio() {
+        pendingAudio.removeAll()
+        pendingAudioBytes = 0
+    }
+
     func hold(_ pcm: Data) {
         pendingAudio.append(pcm)
         pendingAudioBytes += pcm.count
@@ -229,11 +234,9 @@ extension TranslationSession {
         case .interruptionBegan:
             guard !suspended else { return }
             suspended = true
-            pendingAudio.removeAll()
-            pendingAudioBytes = 0
+            clearPendingAudio()
             // Whatever was waiting to be said is stale by the time a call ends.
-            speechBacklog.removeAll()
-            speech?.cancelAll()
+            silenceSpeech()
             setStatus(.interrupted)
             emit(.level(0))
             // The supervisor sees the close, commits the open phrase, and waits.

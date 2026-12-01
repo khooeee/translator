@@ -86,24 +86,12 @@ let session = TranslationSession(
 )
 await session.setSpeaksTranslations(options.speak)
 
-func residentMegabytes() -> Double {
-    var info = mach_task_basic_info()
-    var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<natural_t>.size)
-    let result = withUnsafeMutablePointer(to: &info) {
-        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-            task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
-        }
-    }
-    return result == KERN_SUCCESS ? Double(info.resident_size) / 1_048_576 : 0
-}
-
-
 let collector = Collector()
 let startedAt = Date()
 let memoryAtStart = residentMegabytes()
 var memorySamples: [(Double, Double)] = [(0, memoryAtStart)]
 
-print("Playing \(clips.count) clips in \(options.mode) mode (\(String(format: "%.0f", clips.reduce(0) { $0 + Double($1.pcm.count) } / 32_000))s of speech) at \(options.speed)x against \(options.baseURL.absoluteString)\n")
+print("Playing \(clips.count) clips in \(options.mode) mode (\(String(format: "%.0f", PCM16.seconds(ofBytes: clips.reduce(0) { $0 + $1.pcm.count }, sampleRate: AudioChunk.sampleRate)))s of speech) at \(options.speed)x against \(options.baseURL.absoluteString)\n")
 
 let consumer = Task {
     for await event in session.events {
@@ -246,9 +234,9 @@ print("Clips: \(results.count), phrases: \(phrases.count), translated: \(transla
 print("Language detected as expected: \(results.filter { $0.detectedLanguages.contains($0.expectedLanguage) }.count)/\(results.count)")
 let cers = results.map(\.characterErrorRate)
 print(String(format: "Recognition CER: median %.1f%%, mean %.1f%%", (percentile(cers, 0.5) ?? 0) * 100, cers.reduce(0, +) / Double(max(1, cers.count)) * 100))
-print("Final transcript → first English text: p50 \(ms(percentile(firstText, 0.5))), p95 \(ms(percentile(firstText, 0.95)))")
-print("Final transcript → complete English:   p50 \(ms(percentile(fullTranslation, 0.5))), p95 \(ms(percentile(fullTranslation, 0.95)))")
-print("End of speech → complete English:      p50 \(ms(percentile(speechToCaption, 0.5))), p95 \(ms(percentile(speechToCaption, 0.95)))")
+print("Final transcript → first English text: \(p50p95(firstText))")
+print("Final transcript → complete English:   \(p50p95(fullTranslation))")
+print("End of speech → complete English:      \(p50p95(speechToCaption))")
 print("Reconnects: \(reconnects), notices: \(collector.notices.isEmpty ? "none" : collector.notices.map { "\($0)" }.joined(separator: ", "))")
 print("Integrity: \(integrityProblems == 0 ? "ok" : "PROBLEMS") — new phrases out of order \(collector.outOfOrder), changed after settling \(collector.changedAfterSettling), final reopened \(collector.reopened), unsettled after Stop \(unsettled)\(options.speak ? ", spoken out of order \(spokenOutOfOrder)" : "")")
 let speechStartDelays = collector.speechStarts.compactMap { (id, at) in
@@ -257,10 +245,10 @@ let speechStartDelays = collector.speechStarts.compactMap { (id, at) in
 let speechGaps = zip(collector.speechStarts, collector.speechStarts.dropFirst()).map { $1.1.timeIntervalSince($0.1) }
 if options.speak {
     print("Speech: \(collector.spoken.count) phrases spoken, \(speech.requests) requests (\(speech.failures) failed), \(speech.characters) characters, " + String(format: "%.0fs of audio", audio.speechSeconds))
-    print("Speech request → first audio: p50 \(ms(percentile(speech.firstAudio, 0.5))), p95 \(ms(percentile(speech.firstAudio, 0.95)))")
+    print("Speech request → first audio: \(p50p95(speech.firstAudio))")
     print("Speech speed: \(options.speakingRate)×")
-    print("Translation complete → speech start: p50 \(ms(percentile(speechStartDelays, 0.5))), p95 \(ms(percentile(speechStartDelays, 0.95)))")
-    print("Time between spoken phrases: p50 \(ms(percentile(speechGaps, 0.5))), p95 \(ms(percentile(speechGaps, 0.95)))")
+    print("Translation complete → speech start: \(p50p95(speechStartDelays))")
+    print("Time between spoken phrases: \(p50p95(speechGaps))")
 }
 print(String(format: "Audio streamed: %.0fs; session wall time: %.0fs", audioSeconds, elapsed))
 print("Translation requests: \(usage.requests), tokens in/out: \(usage.prompt)/\(usage.completion), models: \(usage.models.map { "\($0.key) ×\($0.value)" }.sorted().joined(separator: ", "))")
@@ -269,7 +257,6 @@ print(String(format: "Estimated cost: STT $%.4f + LLM $%.4f\(options.speak ? Str
 print("Memory (MB resident): " + memorySamples.map { String(format: "%.0fs %.1f", $0.0, $0.1) }.joined(separator: " · "))
 
 if let reportURL = options.report {
-
     let report = CliReportPayload(
         baseURL: options.baseURL.absoluteString, speed: options.speed, clips: results,
         firstTextLatencyP50: percentile(firstText, 0.5),

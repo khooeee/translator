@@ -21,41 +21,26 @@ extension TranslationViewController {
         // The title shows the open file's name; screens pushed from here go back to the app.
         navigationItem.backButtonTitle = String(localized: "Translator")
 
-        func copyAction(_ content: TranslationViewModel.TranscriptContent, title: String, icon: String) -> UIAction {
+        func action(_ title: String, icon: String, _ handler: @escaping (TranslationViewController) -> Void) -> UIAction {
             UIAction(title: title, image: UIImage(systemName: icon)) { [weak self] _ in
-                guard let self else { return }
-                self.copy(self.viewModel.transcript(content))
+                if let self { handler(self) }
             }
         }
 
-        let newConversation = UIAction(title: String(localized: "New"), image: UIImage(systemName: "doc.badge.plus")) { [weak self] _ in
-            self?.startNewFile()
-        }
-        let open = UIAction(title: String(localized: "Open…"), image: UIImage(systemName: "folder")) { [weak self] _ in
-            self?.openLibrary()
-        }
-        let save = UIAction(title: String(localized: "Save"), image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
-            self?.saveCurrentFile()
-        }
-        let saveAs = UIAction(title: String(localized: "Save As…"), image: UIImage(systemName: "square.and.arrow.down.on.square")) { [weak self] _ in
-            self?.saveAsNewFile()
-        }
-        let apiKey = UIAction(title: String(localized: "Inworld API Key"), image: UIImage(systemName: "key")) { [weak self] _ in
-            self?.openAPIKeySettings()
-        }
-        let voice = UIAction(title: String(localized: "Voice"), image: UIImage(systemName: "waveform")) { [weak self] _ in
-            self?.openVoiceSettings()
-        }
-        let speed = UIAction(title: String(localized: "Speed"), image: UIImage(systemName: "speedometer")) { [weak self] _ in
-            self?.openSpeedSettings()
-        }
-        let conversation = UIMenu(options: .displayInline, children: [newConversation, open, save, saveAs])
-        let copy = UIMenu(options: .displayInline, children: [
-            copyAction(.original, title: String(localized: "Copy Original"), icon: "text.quote"),
-            copyAction(.translation, title: String(localized: "Copy Translation"), icon: "doc.on.doc"),
-            copyAction(.both, title: String(localized: "Copy Both"), icon: "doc.on.clipboard"),
+        let conversation = UIMenu(options: .displayInline, children: [
+            action(String(localized: "New"), icon: "doc.badge.plus") { $0.startNewFile() },
+            action(String(localized: "Open…"), icon: "folder") { $0.openLibrary() },
+            action(String(localized: "Save"), icon: "square.and.arrow.down") { $0.saveCurrentFile() },
+            action(String(localized: "Save As…"), icon: "square.and.arrow.down.on.square") { $0.saveAsNewFile() },
         ])
-        let settings = UIMenu(options: .displayInline, children: [apiKey, voice, speed])
+        let copy = UIMenu(options: .displayInline, children: TranslationViewModel.TranscriptContent.allCases.map { content in
+            action(content.copyTitle, icon: content.icon) { $0.copy($0.viewModel.transcript(content)) }
+        })
+        let settings = UIMenu(options: .displayInline, children: [
+            action(String(localized: "Inworld API Key"), icon: "key") { $0.openAPIKeySettings() },
+            action(String(localized: "Voice"), icon: "waveform") { $0.openVoiceSettings() },
+            action(String(localized: "Speed"), icon: "speedometer") { $0.openSpeedSettings() },
+        ])
         let audio = AudioRouteMenu.make(router: audioRouter) { [weak self] in
             self?.routePicker.present()
         }
@@ -89,9 +74,7 @@ extension TranslationViewController {
         configureLanguageButton(targetButton, mode: .target)
 
         var configuration = UIButton.Configuration.plain()
-        configuration.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
-        configuration.imagePlacement = .trailing
-        configuration.imagePadding = 6
+        Self.addChevron(to: &configuration)
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
         configuration.titleLineBreakMode = .byTruncatingTail
         compactLanguageButton.configuration = configuration
@@ -119,12 +102,11 @@ extension TranslationViewController {
 
     func configureLanguageButton(_ button: UIButton, mode: LanguagePickerViewController.Mode) {
         let fill = mode == .source ? TranslationTheme.original : TranslationTheme.translated
-        button.configuration = TranslationTheme.pill(fill: fill, foreground: TranslationTheme.accent)
-        button.configuration?.buttonSize = .small
-        button.configuration?.titleLineBreakMode = .byTruncatingTail
-        button.configuration?.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
-        button.configuration?.imagePlacement = .trailing
-        button.configuration?.imagePadding = 6
+        var configuration = TranslationTheme.pill(fill: fill, foreground: TranslationTheme.accent)
+        configuration.buttonSize = .small
+        configuration.titleLineBreakMode = .byTruncatingTail
+        Self.addChevron(to: &configuration)
+        button.configuration = configuration
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.titleLabel?.minimumScaleFactor = 0.6
         button.configurationUpdateHandler = { button in
@@ -147,6 +129,13 @@ extension TranslationViewController {
         }
         button.accessibilityLabel = mode.title
         button.addAction(UIAction { [weak self] _ in self?.openLanguagePicker(mode) }, for: .primaryActionTriggered)
+    }
+
+    /// A trailing chevron, for buttons that open a list of languages.
+    private static func addChevron(to configuration: inout UIButton.Configuration) {
+        configuration.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        configuration.imagePlacement = .trailing
+        configuration.imagePadding = 6
     }
 
     func configureTable() {

@@ -20,9 +20,7 @@ struct ConversationDocument: Sendable {
     /// `savedAt` and `mode` are optional so a file written by an older build still opens.
     init(data: Data, maxPhrases: Int) throws {
         archive = try ConversationArchive(data: data, maxPhrases: maxPhrases)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw CocoaError(.coderInvalidValue)
-        }
+        let json = try ConversationArchive.fields(of: data)
         switch json["mode"] {
         case nil:
             mode = nil
@@ -36,7 +34,7 @@ struct ConversationDocument: Sendable {
         case nil:
             savedAt = nil
         case let text as String:
-            guard let date = Self.date(from: text) else { throw CocoaError(.coderInvalidValue) }
+            guard let date = Self.timestampFormatter().date(from: text) else { throw CocoaError(.coderInvalidValue) }
             savedAt = date
         default:
             throw CocoaError(.coderInvalidValue)
@@ -44,28 +42,15 @@ struct ConversationDocument: Sendable {
     }
 
     func encoded() throws -> Data {
-        let base = try archive.encoded()
-        guard var object = try JSONSerialization.jsonObject(with: base) as? [String: Any] else {
-            throw CocoaError(.coderInvalidValue)
-        }
-        if let mode {
-            object["mode"] = mode.rawValue
-        }
-        if let savedAt {
-            object["savedAt"] = Self.timestamp(savedAt)
-        }
-        return try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        var fields: [String: Any] = [:]
+        fields["mode"] = mode?.rawValue
+        fields["savedAt"] = savedAt.map(Self.timestampFormatter().string(from:))
+        return try archive.encoded(adding: fields)
     }
 
-    private static func timestamp(_ date: Date) -> String {
+    private static func timestampFormatter() -> ISO8601DateFormatter {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
-        return formatter.string(from: date)
-    }
-
-    private static func date(from text: String) -> Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: text)
+        return formatter
     }
 }

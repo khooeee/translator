@@ -8,7 +8,7 @@ import UIKit
 /// Its view must be in a window, but stays invisible: a menu item opens it.
 @MainActor
 final class SystemRoutePicker: NSObject, @preconcurrency AVRoutePickerViewDelegate {
-    private static let log = Logger(subsystem: "InworldTranslator", category: "audio")
+    private static let log = Logger.audio
     let view = AVRoutePickerView()
     var onDismiss: (() -> Void)?
 

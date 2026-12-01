@@ -7,6 +7,8 @@ import Foundation
 
 /// 16 kHz mono signed 16-bit little-endian PCM, with its loudness.
 public struct AudioChunk: Sendable, Equatable {
+    public static let sampleRate = 16_000
+
     public let pcm: Data
     /// Loudness of this chunk, 0 through 1.
     public let level: Float
@@ -14,6 +16,11 @@ public struct AudioChunk: Sendable, Equatable {
     public init(pcm: Data, level: Float) {
         self.pcm = pcm
         self.level = level
+    }
+
+    /// Measures the chunk's loudness for the level meter.
+    public init(pcm: Data) {
+        self.init(pcm: pcm, level: PCM16.level(of: pcm))
     }
 }
 
@@ -78,7 +85,7 @@ public struct STTConfiguration: Sendable, Equatable {
     public var maxTurnSilenceMilliseconds: Int?
 
     public init(
-        sampleRate: Int = 16_000,
+        sampleRate: Int = AudioChunk.sampleRate,
         endOfTurnConfidenceThreshold: Double? = nil,
         minEndOfTurnSilenceMilliseconds: Int? = nil,
         maxTurnSilenceMilliseconds: Int? = nil,
@@ -208,6 +215,18 @@ public struct TranslationRequest: Sendable, Equatable {
         self.targetLanguage = targetLanguage
         self.bidirectional = bidirectional && sourceLanguage != nil && sourceLanguage != targetLanguage
         self.mode = mode
+    }
+
+    /// The same request with different conversation history.
+    func with(context: [TranslationContextItem]) -> TranslationRequest {
+        TranslationRequest(
+            text: text,
+            context: context,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            bidirectional: bidirectional,
+            mode: mode
+        )
     }
 
     /// Resolves a two-way phrase's destination from its detected source.
