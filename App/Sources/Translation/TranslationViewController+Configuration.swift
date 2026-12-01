@@ -181,7 +181,7 @@ extension TranslationViewController {
                 cell.configure(with: phrase, isSpeaking: isSpeaking, spokenWord: spokenWord)
             }
             cell.onCopy = { [weak self] text in self?.copy(text) }
-            cell.onTapTranslation = { [weak self] in self?.toggleFollowSpokenCaption(for: id) }
+            cell.onTapActiveBubble = { [weak self] in self?.toggleFollowSpokenCaption(for: id) }
             return cell
         }
         dataSource.defaultRowAnimation = .fade

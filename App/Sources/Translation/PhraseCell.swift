@@ -11,11 +11,11 @@ final class PhraseCell: UITableViewCell {
     private let sourceBubble = SpeechBubbleView(tail: .leading, fill: TranslationTheme.original)
     private let translationBubble = SpeechBubbleView(tail: .trailing, fill: TranslationTheme.translated)
     private let translationRow = UIStackView()
+    private lazy var listeningBubbleTap = UITapGestureRecognizer(target: self, action: #selector(tapActiveBubble))
 
     /// Copy actions for VoiceOver, which has no long-press menu.
     var onCopy: ((String) -> Void)?
-    /// The translation bubble was pressed; the controller decides what to do.
-    var onTapTranslation: (() -> Void)?
+    var onTapActiveBubble: (() -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -33,7 +33,8 @@ final class PhraseCell: UITableViewCell {
         let sourceRow = UIStackView()
         configureBubble(sourceBubble, label: sourceLabel, row: sourceRow, leading: 0, trailing: 26)
         configureBubble(translationBubble, label: translationLabel, row: translationRow, leading: 26, trailing: 0)
-        translationBubble.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapTranslation)))
+        sourceBubble.addGestureRecognizer(listeningBubbleTap)
+        translationBubble.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapActiveBubble)))
 
         let stack = UIStackView(arrangedSubviews: [headerLabel, sourceRow, translationRow])
         stack.axis = .vertical
@@ -82,9 +83,11 @@ final class PhraseCell: UITableViewCell {
         let targetName = phrase.targetLanguage.name()
         let outsideLanguagePair = phrase.translation == .unavailable(.outsideLanguagePair)
         let showsOnlySource = spokenInTargetLanguage || outsideLanguagePair
+        let isListening = phrase.sourceState == .provisional
+        listeningBubbleTap.isEnabled = isListening
 
         var header: [String] = []
-        if phrase.sourceState == .provisional {
+        if isListening {
             header.append(String(localized: "Listening…"))
         } else if let sourceName = Self.languageName(phrase.languageCode) {
             header.append(showsOnlySource ? sourceName : String(localized: "\(sourceName) → \(targetName)"))
@@ -143,8 +146,8 @@ final class PhraseCell: UITableViewCell {
         SpokenWordHighlight.show(range, on: translationLabel)
     }
 
-    @objc private func tapTranslation() {
-        onTapTranslation?()
+    @objc private func tapActiveBubble() {
+        onTapActiveBubble?()
     }
 
     private func updateAccessibility(for phrase: Phrase, isSpeaking: Bool) {
