@@ -19,12 +19,6 @@ extension TranslationViewController {
         setFollowingSpokenCaption(captionScrollMode != .spoken)
     }
 
-    /// The caption's Listening label can turn on follow before speech begins.
-    func toggleFollowSpokenCaptionFromLabel(for id: PhraseID) {
-        guard viewModel.speaking == id || viewModel.phrase(for: id)?.sourceState == .provisional else { return }
-        setFollowingSpokenCaption(captionScrollMode != .spoken)
-    }
-
     /// Floats the pill at the top of the captions for as long as follow mode is active.
     func configureFollowSpokenCaption() {
         followPill.translatesAutoresizingMaskIntoConstraints = false

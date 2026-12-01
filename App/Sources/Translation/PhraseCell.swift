@@ -16,7 +16,6 @@ final class PhraseCell: UITableViewCell {
     var onCopy: ((String) -> Void)?
     /// The translation bubble was pressed; the controller decides what to do.
     var onTapTranslation: (() -> Void)?
-    var onTapCaptionStatus: (() -> Void)?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -30,7 +29,6 @@ final class PhraseCell: UITableViewCell {
         }
         headerLabel.font = TranslationTheme.captionFont(.caption1, weight: .semibold)
         headerLabel.textColor = TranslationTheme.secondaryText
-        headerLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapCaptionStatus)))
 
         let sourceRow = UIStackView()
         configureBubble(sourceBubble, label: sourceLabel, row: sourceRow, leading: 0, trailing: 26)
@@ -101,7 +99,6 @@ final class PhraseCell: UITableViewCell {
         }
         headerLabel.text = header.joined(separator: " · ")
         headerLabel.isHidden = header.isEmpty
-        headerLabel.isUserInteractionEnabled = phrase.sourceState == .provisional || isSpeaking
         headerLabel.textColor = isSpeaking ? TranslationTheme.accent : TranslationTheme.secondaryText
         translationBubble.strokeColor = isSpeaking ? TranslationTheme.accent : TranslationTheme.outline
 
@@ -148,10 +145,6 @@ final class PhraseCell: UITableViewCell {
 
     @objc private func tapTranslation() {
         onTapTranslation?()
-    }
-
-    @objc private func tapCaptionStatus() {
-        onTapCaptionStatus?()
     }
 
     private func updateAccessibility(for phrase: Phrase, isSpeaking: Bool) {
