@@ -1,8 +1,7 @@
 import UIKit
-import UniformTypeIdentifiers
 
 /// The saved conversations and speeches in Documents/Translator.
-final class ConversationLibraryViewController: UITableViewController, UIDocumentPickerDelegate {
+final class ConversationLibraryViewController: UITableViewController {
     private let library: ConversationLibrary
     private let onOpen: (ConversationLibrary.Entry) -> Void
     private let onDelete: (URL) -> Void
@@ -28,10 +27,6 @@ final class ConversationLibraryViewController: UITableViewController, UIDocument
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "File")
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            title: String(localized: "Import"),
-            primaryAction: UIAction { [weak self] _ in self?.importFile() }
-        )
         emptyLabel.text = String(localized: "Saved conversations and speeches will show up here.")
         emptyLabel.textColor = TranslationTheme.secondaryText
         emptyLabel.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .body))
@@ -86,19 +81,6 @@ final class ConversationLibraryViewController: UITableViewController, UIDocument
         return configuration
     }
 
-    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let file = urls.first else { return }
-        do {
-            _ = try library.importFile(at: file, maxPhrases: TranslationViewModel.maxPhrases)
-            try? FileManager.default.removeItem(at: file)
-            reload()
-        } catch ConversationArchive.FileError.unsupportedVersion {
-            showAlert(String(localized: "Couldn’t Import"), message: String(localized: "This version of the file isn’t supported."))
-        } catch {
-            showAlert(String(localized: "Couldn’t Import"), message: String(localized: "Choose a valid file saved by Translator."))
-        }
-    }
-
     private func reload() {
         entries = library.entries(maxPhrases: TranslationViewModel.maxPhrases)
         if entries.isEmpty {
@@ -122,12 +104,6 @@ final class ConversationLibraryViewController: UITableViewController, UIDocument
         case .speech: String(localized: "Speech")
         }
         return "\(when) · \(name) · \(captions)"
-    }
-
-    private func importFile() {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)
-        picker.delegate = self
-        present(picker, animated: true)
     }
 
     private func delete(_ entry: ConversationLibrary.Entry) {
