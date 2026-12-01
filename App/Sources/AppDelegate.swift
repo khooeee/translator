@@ -51,14 +51,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
-        environment?.viewModel.autosaveWillResignActive()
+        environment?.viewModel.persistAutosave()
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
-        environment?.viewModel.autosaveWillResignActive()
-    }
-
-    func sceneDidBecomeActive(_ scene: UIScene) {
-        environment?.viewModel.autosaveDidBecomeActive()
+        environment?.viewModel.persistAutosave()
     }
 }
