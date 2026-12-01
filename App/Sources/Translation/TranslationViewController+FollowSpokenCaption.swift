@@ -2,27 +2,17 @@ import TranslatorCore
 import UIKit
 
 extension TranslationViewController {
-    func setFollowingSpokenCaption(_ enabled: Bool) {
+    /// The listening paragraph in Speech mode can turn on follow before playback starts.
+    func toggleFollowSpokenCaption(for id: PhraseID) {
         guard viewModel.speaksTranslations else { return }
-        if enabled {
-            guard captionScrollMode != .spoken else { return }
+        let isListeningParagraph = viewModel.mode == .speech && viewModel.phrase(for: id)?.sourceState == .provisional
+        guard viewModel.speaking == id || isListeningParagraph else { return }
+        if captionScrollMode == .spoken {
+            updateFollowing(tableView)
+        } else {
             captionScrollMode = .spoken
             scrollToFollowedCaption(animateLatest: false)
-        } else if captionScrollMode == .spoken {
-            updateFollowing(tableView)
         }
-    }
-
-    /// Tapping the caption being spoken toggles following it.
-    func toggleFollowSpokenCaption(for id: PhraseID) {
-        guard viewModel.speaksTranslations, viewModel.speaking == id else { return }
-        setFollowingSpokenCaption(captionScrollMode != .spoken)
-    }
-
-    /// The caption's Listening label can turn on follow before speech begins.
-    func toggleFollowSpokenCaptionFromLabel(for id: PhraseID) {
-        guard viewModel.speaking == id || viewModel.phrase(for: id)?.sourceState == .provisional else { return }
-        setFollowingSpokenCaption(captionScrollMode != .spoken)
     }
 
     /// Floats the pill at the top of the captions for as long as follow mode is active.

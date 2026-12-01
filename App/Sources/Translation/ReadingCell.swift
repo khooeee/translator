@@ -3,7 +3,7 @@ import UIKit
 
 /// One paragraph of a talk in the reading view: the translation as prose,
 /// with the original folded to one line beneath it until tapped. Tapping the
-/// text of the paragraph being spoken follows it instead.
+/// paragraph text while listening or speaking toggles spoken-caption follow.
 final class ReadingCell: UITableViewCell {
     static let reuseIdentifier = "ReadingCell"
 
@@ -13,10 +13,8 @@ final class ReadingCell: UITableViewCell {
 
     var onCopy: ((String) -> Void)?
     var onToggleOriginal: (() -> Void)?
-    var onTapSpokenParagraph: (() -> Void)?
-    var onTapCaptionStatus: (() -> Void)?
-    private var isListening = false
-    private var isSpeaking = false
+    var onTapActiveParagraph: (() -> Void)?
+    private var isListeningOrSpeaking = false
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -55,10 +53,8 @@ final class ReadingCell: UITableViewCell {
     }
 
     @objc private func tap(_ sender: UITapGestureRecognizer) {
-        if (isListening || isSpeaking), noteLabel.bounds.contains(sender.location(in: noteLabel)) {
-            onTapCaptionStatus?()
-        } else if isSpeaking, paragraphLabel.bounds.contains(sender.location(in: paragraphLabel)) {
-            onTapSpokenParagraph?()
+        if isListeningOrSpeaking, paragraphLabel.bounds.contains(sender.location(in: paragraphLabel)) {
+            onTapActiveParagraph?()
         } else if !originalLabel.isHidden {
             onToggleOriginal?()
         }
@@ -75,8 +71,7 @@ final class ReadingCell: UITableViewCell {
         var notes: [String] = []
         var paragraph = phrase.sourceText
         var settled = false
-        isListening = phrase.sourceState == .provisional
-        self.isSpeaking = isSpeaking
+        isListeningOrSpeaking = phrase.sourceState == .provisional || isSpeaking
 
         switch (phrase.sourceState, phrase.translation) {
         case (.provisional, _):
