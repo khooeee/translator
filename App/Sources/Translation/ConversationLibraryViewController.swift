@@ -77,16 +77,11 @@ final class ConversationLibraryViewController: UITableViewController, UIDocument
 
     override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         let entry = entries[indexPath.row]
-        let share = UIContextualAction(style: .normal, title: String(localized: "Share")) { [weak self] _, _, done in
-            self?.share(entry, from: indexPath)
-            done(true)
-        }
-        share.backgroundColor = TranslationTheme.primary
         let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
             self?.delete(entry)
             done(true)
         }
-        let configuration = UISwipeActionsConfiguration(actions: [delete, share])
+        let configuration = UISwipeActionsConfiguration(actions: [delete])
         configuration.performsFirstActionWithFullSwipe = true
         return configuration
     }
@@ -143,15 +138,6 @@ final class ConversationLibraryViewController: UITableViewController, UIDocument
         } catch {
             showAlert(String(localized: "Couldn’t Delete"), message: String(localized: "The file is still in the library."))
         }
-    }
-
-    private func share(_ entry: ConversationLibrary.Entry, from indexPath: IndexPath) {
-        let activity = UIActivityViewController(activityItems: [entry.url], applicationActivities: nil)
-        if let popover = activity.popoverPresentationController {
-            popover.sourceView = tableView
-            popover.sourceRect = tableView.rectForRow(at: indexPath)
-        }
-        present(activity, animated: true)
     }
 
     private func showAlert(_ title: String, message: String) {
