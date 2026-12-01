@@ -75,6 +75,7 @@ extension TranslationViewController {
         })
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.preferredAction = save
+        alert.view.tintColor = TranslationTheme.primary
         present(alert, animated: true)
     }
 
