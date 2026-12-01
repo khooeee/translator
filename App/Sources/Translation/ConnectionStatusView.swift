@@ -5,7 +5,6 @@ import UIKit
 final class ConnectionStatusView: UIView {
     private let dot = UIView()
     private let label = UILabel()
-    var onTap: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -30,8 +29,6 @@ final class ConnectionStatusView: UIView {
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
 
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
-
         isAccessibilityElement = true
         accessibilityTraits = .updatesFrequently
         accessibilityLabel = String(localized: "Connection")
@@ -41,10 +38,6 @@ final class ConnectionStatusView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
-    }
-
-    @objc private func tap() {
-        onTap?()
     }
 
     func show(_ status: SessionStatus, speaking: Bool = false, compact: Bool = false) {
