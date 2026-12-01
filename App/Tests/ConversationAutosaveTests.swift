@@ -3,29 +3,16 @@ import Testing
 import TranslatorCore
 
 struct ConversationAutosaveTests {
-    @Test func restoresAForegroundDeathAtAnyAge() {
-        let now = Date(timeIntervalSince1970: 10_000_000)
-        #expect(ConversationAutosave.shouldRestore(leftAt: nil, now: now))
-    }
-
-    @Test func restoresWithinTenMinutesOfLeaving() {
-        let now = Date(timeIntervalSince1970: 1_000_000)
-        let left = now.addingTimeInterval(-ConversationAutosave.resumeWindow)
-        #expect(ConversationAutosave.shouldRestore(leftAt: left, now: now))
-        #expect(!ConversationAutosave.shouldRestore(leftAt: left.addingTimeInterval(-1), now: now))
-    }
-
-    @Test func roundTripsCaptionsModeAndLeaveTime() throws {
+    @Test func roundTripsAnUntitledDraftWithALegacyLeaveTime() throws {
         let scratch = try scratch()
         let store = scratch.store
-        let left = Date(timeIntervalSince1970: 1_800_000_000)
         let phrase = caption("Hola", translation: "Hello")
-        store.write(.init(phrases: [phrase], mode: .speech), leftAt: left)
+        store.write(.init(phrases: [phrase], mode: .speech))
+        try scratch.addLegacyLeaveTime()
 
-        let saved = try #require(store.load(now: left.addingTimeInterval(60)))
+        let saved = try #require(store.load())
         let restored = saved.archive.restoredPhrases()
         #expect(saved.mode == .speech)
-        #expect(saved.leftAt == left)
         #expect(saved.openFileURL == nil)
         #expect(saved.hasUnsavedChanges)
         #expect(restored.map(\.sourceText) == ["Hola"])
@@ -33,27 +20,28 @@ struct ConversationAutosaveTests {
         #expect(restored.map(\.timing.startedAt) == [phrase.timing.startedAt])
     }
 
-    @Test func dropsASnapshotLeftTooLongAgo() throws {
+    @Test func removesADiscardedDraft() throws {
         let scratch = try scratch()
         let store = scratch.store
-        let left = Date(timeIntervalSince1970: 1_800_000_000)
-        store.write(.init(phrases: [caption("Hola", translation: "Hello")], mode: .conversation), leftAt: left)
+        store.write(.init(phrases: [caption("Hola", translation: "Hello")], mode: .conversation))
+        try #require(store.fileExists)
 
-        #expect(store.load(now: left.addingTimeInterval(ConversationAutosave.resumeWindow + 1)) == nil)
+        store.remove()
+        #expect(store.load() == nil)
         #expect(!store.fileExists)
     }
 
     @Test func deletesTheSnapshotWhenNothingHasSettled() throws {
         let scratch = try scratch()
         let store = scratch.store
-        store.write(.init(phrases: [caption("Hola", translation: "Hello")], mode: .conversation), leftAt: nil)
+        store.write(.init(phrases: [caption("Hola", translation: "Hello")], mode: .conversation))
         let provisional = Phrase(
             id: PhraseID(2),
             sourceText: "still talking",
             sourceState: .provisional,
             timing: PhraseTiming(startedAt: Date(timeIntervalSince1970: 1_800_000_100))
         )
-        store.write(.init(phrases: [provisional], mode: .conversation), leftAt: nil)
+        store.write(.init(phrases: [provisional], mode: .conversation))
         #expect(!store.fileExists)
         #expect(store.load() == nil)
     }
@@ -62,7 +50,7 @@ struct ConversationAutosaveTests {
         let scratch = try scratch()
         let savedCaption = caption("Hola", translation: "Hello")
         let entry = try scratch.library.write(named: "A conversation", phrases: [savedCaption], mode: .speech)
-        scratch.store.write(.init(phrases: [savedCaption], mode: .speech, openFileURL: entry.url, hasUnsavedChanges: false), leftAt: nil)
+        scratch.store.write(.init(phrases: [savedCaption], mode: .speech, openFileURL: entry.url, hasUnsavedChanges: false))
 
         let updatedCaption = caption("Adiós", translation: "Goodbye")
         _ = try scratch.library.overwrite(entry.url, phrases: [updatedCaption], mode: .conversation)
@@ -73,32 +61,34 @@ struct ConversationAutosaveTests {
         #expect(restored.archive.restoredPhrases().map(\.sourceText) == ["Adiós"])
     }
 
-    @Test func keepsTheFileOpenAfterUnsavedCaptionsExpire() throws {
+    @Test func restoresAnOldDraftAndReopensItCleanAfterSaving() throws {
         let scratch = try scratch()
-        let left = Date(timeIntervalSince1970: 1_800_000_000)
         let entry = try scratch.library.write(named: "A conversation", phrases: [caption("Hola", translation: "Hello")], mode: .speech)
         let edited = caption("Adiós", translation: "Goodbye")
-        scratch.store.write(.init(phrases: [edited], mode: .conversation, openFileURL: entry.url), leftAt: left)
+        scratch.store.write(.init(phrases: [edited], mode: .conversation, openFileURL: entry.url))
+        try scratch.addLegacyLeaveTime()
 
-        let recent = try #require(scratch.store.load(now: left, library: scratch.library))
-        #expect(recent.openFileURL == entry.url)
-        #expect(recent.hasUnsavedChanges)
-        #expect(recent.mode == .conversation)
-        #expect(recent.archive.restoredPhrases().map(\.sourceText) == ["Adiós"])
+        let draft = try #require(scratch.store.load(library: scratch.library))
+        #expect(draft.openFileURL == entry.url)
+        #expect(draft.hasUnsavedChanges)
+        #expect(draft.mode == .conversation)
+        #expect(draft.archive.restoredPhrases().map(\.sourceText) == ["Adiós"])
+        let document = try ConversationDocument(data: Data(contentsOf: entry.url), maxPhrases: 2000)
+        #expect(document.archive.restoredPhrases().map(\.sourceText) == ["Hola"])
 
-        let later = left.addingTimeInterval(ConversationAutosave.resumeWindow + 1)
-        let restored = try #require(scratch.store.load(now: later, library: scratch.library))
+        _ = try scratch.library.overwrite(entry.url, phrases: [edited], mode: .conversation)
+        scratch.store.write(.init(phrases: [edited], mode: .conversation, openFileURL: entry.url, hasUnsavedChanges: false))
+        let restored = try #require(scratch.store.load(library: scratch.library))
         #expect(restored.openFileURL == entry.url)
         #expect(!restored.hasUnsavedChanges)
-        #expect(restored.mode == .speech)
-        #expect(restored.archive.restoredPhrases().map(\.sourceText) == ["Hola"])
+        #expect(restored.archive.restoredPhrases().map(\.sourceText) == ["Adiós"])
     }
 
     @Test func recoversCaptionsWithoutAnOpenFileIfItWasDeleted() throws {
         let scratch = try scratch()
         let phrase = caption("Hola", translation: "Hello")
         let entry = try scratch.library.write(named: "A conversation", phrases: [phrase], mode: .speech)
-        scratch.store.write(.init(phrases: [phrase], mode: .speech, openFileURL: entry.url, hasUnsavedChanges: false), leftAt: nil)
+        scratch.store.write(.init(phrases: [phrase], mode: .speech, openFileURL: entry.url, hasUnsavedChanges: false))
         try scratch.library.delete(entry.url)
 
         let restored = try #require(scratch.store.load(library: scratch.library))
@@ -123,6 +113,14 @@ struct ConversationAutosaveTests {
         init(directory: URL, store: ConversationAutosave) {
             self.directory = directory
             self.store = store
+        }
+
+        func addLegacyLeaveTime() throws {
+            let url = directory.appendingPathComponent("conversation.json")
+            let data = try Data(contentsOf: url)
+            var snapshot = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            snapshot["leftAt"] = "2020-01-01T00:00:00Z"
+            try JSONSerialization.data(withJSONObject: snapshot).write(to: url, options: .atomic)
         }
 
         deinit {

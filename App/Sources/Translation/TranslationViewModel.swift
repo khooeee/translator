@@ -182,14 +182,6 @@ final class TranslationViewModel {
         return true
     }
 
-    func autosaveWillResignActive() {
-        autosave.leave(autosaveSnapshot)
-    }
-
-    func autosaveDidBecomeActive() {
-        autosave.enter(autosaveSnapshot)
-    }
-
     func persistAutosave() {
         autosave.persist(autosaveSnapshot)
     }
