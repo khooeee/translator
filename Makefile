@@ -1,7 +1,10 @@
-.PHONY: xcodegen ipa
+.PHONY: xcodegen check ipa
 
 xcodegen:
 	xcodegen generate
+
+check:
+	scripts/check.sh
 
 METHOD ?= development
 ARCHIVE_PATH ?= build/Translator.xcarchive
