@@ -268,6 +268,13 @@ Off by default; the setting is remembered. When it is on:
 
 ## Simulator and CLI
 
+### Checks
+
+`make check` runs the checks for what your branch changed: TranslatorCore's
+tests, a Simulator build of the app and the macOS autosave tests.
+`scripts/shot-ios.sh` builds the app, launches it in the Simulator with any
+launch arguments you pass, and saves one screenshot once the screen settles.
+
 ### Mock server and samples
 
 ```sh
