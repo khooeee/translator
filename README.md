@@ -71,8 +71,16 @@ Steps:
    open Translator.xcodeproj
    ```
 
-   Run `make xcodegen` again after changes to `project.yml`. Xcode picks up
-   new, renamed, and deleted files in `App/Sources` automatically.
+   Xcode tracks `App/Sources` automatically. To refresh an existing project
+   when a checkout, merge, pull, or commit changes `project.yml` or adds,
+   removes, or renames test files, enable the Git hooks once per clone:
+
+   ```sh
+   git config --local core.hooksPath scripts/git-hooks
+   ```
+
+   This replaces the hooks directory for all worktrees in the clone. If you
+   use other hooks, keep them and run `make xcodegen` manually after those changes.
 
 3. Run the **Translator** scheme on your iPhone.
 

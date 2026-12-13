@@ -1,0 +1,3 @@
+#!/bin/sh
+# Compare against the previous tip even when amending a commit.
+exec scripts/regenerate-project.sh 'HEAD@{1}' HEAD

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ignore individual file checkouts.
+[ "$3" = 1 ] || exit 0
+exec scripts/regenerate-project.sh "$1" "$2"
