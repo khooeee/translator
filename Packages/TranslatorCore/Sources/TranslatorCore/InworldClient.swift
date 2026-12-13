@@ -9,6 +9,7 @@ import Foundation
 public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizing {
     public struct Configuration: Sendable, Equatable {
         public static let defaultTTSVoice = "Ashley"
+        public static let defaultTranslationModel = "google-ai-studio/gemini-3.5-flash-lite"
         public static let defaultSpeakingRate = 1.0
         /// The speeds the service accepts, from slowest to fastest.
         public static let speakingRateRange: ClosedRange<Double> = 0.5...1.5
@@ -27,7 +28,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         public init(
             baseURL: URL = URL(string: "https://api.inworld.ai")!,
             sttModel: String = "inworld/inworld-stt-1",
-            translationModel: String = "google-ai-studio/gemini-3.5-flash-lite",
+            translationModel: String = Self.defaultTranslationModel,
             translationFallbackModels: [String] = ["anthropic/claude-haiku-5-5"],
             translationReasoningEffort: String? = "none",
             ttsModel: String = "inworld-tts-2-flash",
@@ -82,6 +83,8 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
     let configuration: Configuration
     let selectedVoiceID: @Sendable () async -> String?
     let selectedSpeakingRate: @Sendable () async -> Double
+    /// Nil keeps `configuration.translationModel`.
+    let selectedTranslationModel: @Sendable () async -> String?
     let apiKey: @Sendable () async -> String?
     let session: URLSession
 
@@ -90,11 +93,13 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         session: URLSession? = nil,
         selectedVoiceID: @escaping @Sendable () async -> String? = { nil },
         selectedSpeakingRate: @escaping @Sendable () async -> Double = { InworldClient.Configuration.defaultSpeakingRate },
+        selectedTranslationModel: @escaping @Sendable () async -> String? = { nil },
         apiKey: @escaping @Sendable () async -> String?
     ) {
         self.configuration = configuration
         self.selectedVoiceID = selectedVoiceID
         self.selectedSpeakingRate = selectedSpeakingRate
+        self.selectedTranslationModel = selectedTranslationModel
         self.apiKey = apiKey
         if let session {
             self.session = session
@@ -136,8 +141,9 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         _ translation: TranslationRequest,
         yield: @Sendable (TranslationUpdate) -> Void
     ) async throws {
+        let model = await selectedTranslationModel() ?? configuration.translationModel
         let body = ChatRequest(
-            model: configuration.translationModel,
+            model: model,
             models: configuration.translationFallbackModels.isEmpty ? nil : configuration.translationFallbackModels,
             messages: TranslationPrompt.messages(for: translation),
             stream: true,

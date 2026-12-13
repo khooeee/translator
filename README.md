@@ -103,8 +103,9 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
                                   TranslationPipeline (actor)
                                             │  streaming chat completions
                                             ▼
-                                  Inworld LLM  gemini-3.5-flash-lite
-                                  (fallback claude-haiku-5-5)
+                                  Inworld LLM  chat model picked in the
+                                  app's menu (default gemini-3.5-flash-lite,
+                                  fallback claude-haiku-5-5)
                                             │  "<source language>\n<translation>"
                                             ▼
                            @MainActor TranslationViewModel ─▶ UITableView
@@ -172,9 +173,12 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   translation starts streaming without a reasoning pass. A model that
   can't turn thinking off, like Gemini 3.5 Flash-Lite, uses its lowest
   level, minimal.
-- **Fallback.** If Gemini fails before answering, Inworld retries the
-  phrase on Claude Haiku 5.5. The two models come from different
-  providers, so an outage at one doesn't stop translations.
+- **Model.** The menu's **Model** picker lists the chat models Inworld
+  offers the API key. The choice applies to both listening modes and is
+  remembered; the default is Gemini 3.5 Flash-Lite.
+- **Fallback.** If the selected model fails before answering, Inworld
+  retries the phrase on Claude Haiku 5.5. The two models come from
+  different providers, so an outage at one doesn't stop translations.
 - **Concurrency limit.** At most 2 translations run at once. In
   **Converse**, up to 6 phrases wait; past that, the oldest waiting phrase
   is skipped and marked. **Speech** never skips a phrase.

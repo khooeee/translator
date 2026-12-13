@@ -1,0 +1,128 @@
+import TranslatorCore
+import UIKit
+
+/// The chat model translations are requested on, from Inworld's catalog.
+final class TranslationModelViewController: UITableViewController {
+    private typealias Model = InworldClient.Model
+
+    private enum CatalogState {
+        case loading
+        case loaded
+        case failed(ServiceError?)
+    }
+
+    private let client: InworldClient
+    private let preference: TranslationModelPreference
+    private var catalogState = CatalogState.loading
+    private var models: [Model] = []
+    private var visibleModels: [Model] = []
+
+    init(client: InworldClient, preference: TranslationModelPreference) {
+        self.client = client
+        self.preference = preference
+        super.init(style: .insetGrouped)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "Model")
+        navigationItem.largeTitleDisplayMode = .never
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Model")
+        loadModels()
+    }
+
+    private func loadModels() {
+        catalogState = .loading
+        renderCatalog()
+        Task { [weak self, client] in
+            do {
+                let models = try await client.listModels()
+                guard let self, !Task.isCancelled else { return }
+                self.models = models
+                self.catalogState = .loaded
+                self.renderCatalog()
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.catalogState = .failed(error as? ServiceError)
+                self.renderCatalog()
+            }
+        }
+    }
+
+    private var selectedID: String {
+        preference.id ?? InworldClient.Configuration.defaultTranslationModel
+    }
+
+    private func renderCatalog() {
+        let selectedID = self.selectedID
+        visibleModels = models.sorted {
+            let lhsSelected = $0.id == selectedID
+            let rhsSelected = $1.id == selectedID
+            if lhsSelected != rhsSelected { return lhsSelected }
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+        }
+        switch catalogState {
+        case .loading:
+            var configuration = UIContentUnavailableConfiguration.loading()
+            configuration.text = String(localized: "Loading models…")
+            contentUnavailableConfiguration = configuration
+        case .loaded where models.isEmpty:
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.text = String(localized: "No Models Available")
+            configuration.secondaryText = String(localized: "Inworld returned no chat models for this API key.")
+            contentUnavailableConfiguration = configuration
+        case .loaded:
+            contentUnavailableConfiguration = nil
+        case .failed(let error):
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.text = String(localized: "Couldn’t Load Models")
+            switch error {
+            case .some(.notConfigured):
+                configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.")
+            case .some(.unauthorized):
+                configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.")
+            default:
+                configuration.secondaryText = String(localized: "Check your connection and try again.")
+            }
+            configuration.button = .bordered()
+            configuration.button.title = String(localized: "Try Again")
+            configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadModels() }
+            contentUnavailableConfiguration = configuration
+        }
+        tableView.reloadData()
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard case .loaded = catalogState else { return nil }
+        return String(localized: "Applies to the next translation in both listening modes.")
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        visibleModels.count
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "Model", for: indexPath)
+        let model = visibleModels[indexPath.row]
+        var content = UIListContentConfiguration.subtitleCell()
+        content.text = model.name
+        content.secondaryText = model.provider
+        cell.contentConfiguration = content
+        cell.showsSelection(model.id == selectedID)
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let model = visibleModels[indexPath.row]
+        preference.select(model.id)
+        tableView.deselectRow(at: indexPath, animated: true)
+        renderCatalog()
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Model \(model.name)"))
+    }
+}

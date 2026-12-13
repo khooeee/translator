@@ -38,6 +38,7 @@ extension TranslationViewController {
         })
         let settings = UIMenu(options: .displayInline, children: [
             action(String(localized: "Inworld API Key"), icon: "key") { $0.openAPIKeySettings() },
+            action(String(localized: "Model"), icon: "cpu") { $0.openModelSettings() },
             action(String(localized: "Voice"), icon: "waveform") { $0.openVoiceSettings() },
             action(String(localized: "Speed"), icon: "speedometer") { $0.openSpeedSettings() },
         ])

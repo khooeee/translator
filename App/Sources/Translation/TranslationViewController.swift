@@ -12,6 +12,7 @@ final class TranslationViewController: UIViewController {
 
     let viewModel: TranslationViewModel
     let openAPIKeySettings: () -> Void
+    let openModelSettings: () -> Void
     let openVoiceSettings: () -> Void
     let openSpeedSettings: () -> Void
     let audioRouter: AudioRouter
@@ -49,12 +50,14 @@ final class TranslationViewController: UIViewController {
         viewModel: TranslationViewModel,
         audioRouter: AudioRouter,
         openAPIKeySettings: @escaping () -> Void,
+        openModelSettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
         openSpeedSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.audioRouter = audioRouter
         self.openAPIKeySettings = openAPIKeySettings
+        self.openModelSettings = openModelSettings
         self.openVoiceSettings = openVoiceSettings
         self.openSpeedSettings = openSpeedSettings
         super.init(nibName: nil, bundle: nil)

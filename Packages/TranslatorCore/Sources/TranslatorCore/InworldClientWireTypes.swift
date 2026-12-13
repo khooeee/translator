@@ -12,6 +12,21 @@ extension InworldClient {
         let audioContent: Data
     }
 
+    struct ModelPage: Decodable {
+        struct Entry: Decodable {
+            /// The value to send as `model` in a request.
+            let id: String
+            /// The model's name at its provider.
+            let model: String
+            let provider: String
+            /// Omitted when false.
+            let isSupported: Bool?
+            let endpoints: [String]?
+        }
+
+        let models: [Entry]
+    }
+
     struct ChatRequest: Encodable {
         let model: String
         let models: [String]?

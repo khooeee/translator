@@ -27,6 +27,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 environment.viewModel.apiKeyChanged()
             }
             navigation?.present(UINavigationController(rootViewController: keyScreen), animated: true)
+        } openModelSettings: { [weak navigation] in
+            let picker = TranslationModelViewController(client: environment.client, preference: environment.translationModel)
+            navigation?.pushViewController(picker, animated: true)
         } openVoiceSettings: { [weak navigation] in
             let picker = VoicePickerViewController(client: environment.client, preference: environment.speechVoice) {
                 environment.viewModel.status == .idle
