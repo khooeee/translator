@@ -20,6 +20,7 @@ struct AppEnvironment {
     let client: InworldClient
     let speechVoice: SpeechVoicePreference
     let speechSpeed: SpeechSpeedPreference
+    let translationModel: TranslationModelPreference
     let audioRouter: AudioRouter
     let viewModel: TranslationViewModel
     let autoStart: ListeningMode?
@@ -44,12 +45,15 @@ struct AppEnvironment {
 
         let speechVoice = SpeechVoicePreference(defaults: defaults)
         let speechSpeed = SpeechSpeedPreference(defaults: defaults)
+        let translationModel = TranslationModelPreference(defaults: defaults)
         self.speechVoice = speechVoice
         self.speechSpeed = speechSpeed
+        self.translationModel = translationModel
         client = InworldClient(
             configuration: .init(baseURL: baseURL),
             selectedVoiceID: { await speechVoice.id },
             selectedSpeakingRate: { await speechSpeed.rate },
+            selectedTranslationModel: { await translationModel.id },
             apiKey: apiKey
         )
         let audioRouter = AudioRouter(defaults: defaults)
@@ -96,6 +100,22 @@ struct SpeechVoicePreference {
     }
 
     func select(_ id: InworldClient.Voice.ID) {
+        defaults.set(id, forKey: Self.key)
+    }
+}
+
+/// The chat model translations are requested on. Nil keeps the client's
+/// default model.
+@MainActor
+struct TranslationModelPreference {
+    let defaults: UserDefaults
+    private static let key = "TranslationModelID"
+
+    var id: String? {
+        defaults.string(forKey: Self.key).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    func select(_ id: String) {
         defaults.set(id, forKey: Self.key)
     }
 }

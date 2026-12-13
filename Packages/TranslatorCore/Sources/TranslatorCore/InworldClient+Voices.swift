@@ -12,7 +12,7 @@ extension InworldClient {
             try Task.checkCancellation()
             var query = [URLQueryItem(name: "pageSize", value: "100")]
             if let nextPage { query.append(URLQueryItem(name: "pageToken", value: nextPage)) }
-            let data = try await voiceData(path: "/voices/v1/voices", query: query, authorization: authorization)
+            let data = try await getData(path: "/voices/v1/voices", query: query, authorization: authorization)
             let page = try JSONDecoder().decode(VoicePage.self, from: data)
             for voice in page.voices ?? [] { voices[voice.id] = voice }
             nextPage = page.nextPageToken.flatMap { $0.isEmpty ? nil : $0 }
@@ -26,7 +26,7 @@ extension InworldClient {
 
     public func voicePreview(id: Voice.ID) async throws -> Data {
         let authorization = try await authorization()
-        let data = try await voiceData(path: "/tts/v1/voice:preview", query: [
+        let data = try await getData(path: "/tts/v1/voice:preview", query: [
             URLQueryItem(name: "voice_id", value: id),
             URLQueryItem(name: "model_id", value: configuration.ttsModel),
         ], authorization: authorization)
@@ -35,7 +35,7 @@ extension InworldClient {
         return preview.audioContent
     }
 
-    func voiceData(path: String, query: [URLQueryItem], authorization: String) async throws -> Data {
+    func getData(path: String, query: [URLQueryItem], authorization: String) async throws -> Data {
         guard let url = configuration.url(path: path, query: query) else { throw ServiceError.invalidResponse }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue(authorization, forHTTPHeaderField: "Authorization")
