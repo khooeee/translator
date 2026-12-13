@@ -10,6 +10,8 @@ struct TranslationReplyParser {
     private var buffer = ""
     private var headerDone = false
     private var pendingWhitespace = ""
+    /// A trailing backslash held back until the next chunk shows what it escapes.
+    private var heldBackslash = false
 
     private static let maxLanguageLineLength = 16
 
@@ -30,13 +32,21 @@ struct TranslationReplyParser {
 
     /// Call once the stream ends, to flush a reply that never reached a newline.
     mutating func end() -> String {
-        guard !headerDone else { return "" }
-        if let code = Self.languageCode(in: buffer) {
-            headerDone = true
-            language = code
-            return ""
+        var out = ""
+        if !headerDone {
+            if let code = Self.languageCode(in: buffer) {
+                headerDone = true
+                language = code
+            } else {
+                out = finishHeader(firstLine: "", rest: buffer)
+            }
         }
-        return finishHeader(firstLine: "", rest: buffer)
+        if heldBackslash {
+            heldBackslash = false
+            translation += "\\"
+            out += "\\"
+        }
+        return out
     }
 
     private mutating func finishHeader(firstLine: String, rest: String) -> String {
@@ -51,18 +61,50 @@ struct TranslationReplyParser {
 
     /// Trims leading whitespace and holds back trailing whitespace until more
     /// text follows, so the emitted pieces concatenate to a trimmed translation.
+    /// Quotes the model escaped as \" or \' are emitted unescaped.
     private mutating func emit(_ text: String) -> String {
-        var out = pendingWhitespace + text
+        var out = (heldBackslash ? "\\" : "") + pendingWhitespace + text
+        heldBackslash = false
         pendingWhitespace = ""
         if translation.isEmpty {
             out = String(out.drop(while: \.isWhitespace))
         }
+        out = Self.unescapingQuotes(out)
         let trailing = out.reversed().prefix(while: \.isWhitespace).count
         if trailing > 0 {
             pendingWhitespace = String(out.suffix(trailing))
             out = String(out.dropLast(trailing))
         }
+        if out.last == "\\" {
+            heldBackslash = true
+            out.removeLast()
+        }
         translation += out
+        return out
+    }
+
+    /// Replaces \' and \" with the quote itself. A backslash before any other
+    /// character is kept, and one at the end is the caller's to hold back.
+    private static func unescapingQuotes(_ text: String) -> String {
+        guard text.contains("\\") else { return text }
+        var out = ""
+        out.reserveCapacity(text.count)
+        var index = text.startIndex
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            if text[index] == "\\", next < text.endIndex {
+                switch text[next] {
+                case "\"", "'":
+                    out.append(text[next])
+                    index = text.index(after: next)
+                    continue
+                default:
+                    break
+                }
+            }
+            out.append(text[index])
+            index = next
+        }
         return out
     }
 
