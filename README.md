@@ -45,7 +45,7 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
 Requirements:
 
 - Xcode 26 or later (developed with Xcode 27.2)
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.45 or later (`brew install xcodegen`)
 - An Inworld API key, from [Inworld Portal → API Keys](https://platform.inworld.ai/api-keys)
 
 To run the app or CLI with the local mock you also need:
@@ -70,6 +70,9 @@ Steps:
    xcodegen generate
    open Translator.xcodeproj
    ```
+
+   Run `make xcodegen` again after changes to `project.yml`. Xcode picks up
+   new, renamed, and deleted files in `App/Sources` automatically.
 
 3. Run the **Translator** scheme on your iPhone.
 
