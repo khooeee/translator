@@ -5,10 +5,12 @@ import UIKit
 /// list and checkmarks reflect the catalog and current filter as they are now.
 @MainActor
 enum VoiceFilterMenu {
+    typealias FilterUpdate = (inout VoiceFilter) -> Void
+
     static func make(
         filter: @escaping () -> VoiceFilter,
         voices: @escaping () -> [InworldClient.Voice],
-        onChange: @escaping (inout VoiceFilter) -> Void
+        onChange: @escaping (FilterUpdate) -> Void
     ) -> UIMenu {
         UIMenu(options: .displayInline, children: [
             UIDeferredMenuElement.uncached { completion in
@@ -20,7 +22,7 @@ enum VoiceFilterMenu {
     private static func elements(
         filter: VoiceFilter,
         voices: [InworldClient.Voice],
-        onChange: @escaping (inout VoiceFilter) -> Void
+        onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIMenuElement] {
         var children: [UIMenuElement] = [
             submenu(String(localized: "Language"), icon: "globe", options: languageOptions(filter: filter, voices: voices, onChange: onChange)),
@@ -61,7 +63,7 @@ enum VoiceFilterMenu {
     private static func languageOptions(
         filter: VoiceFilter,
         voices: [InworldClient.Voice],
-        onChange: @escaping (inout VoiceFilter) -> Void
+        onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIAction] {
         let codes = Set(voices.compactMap(\.languageCode))
         let languages = codes.sorted {
@@ -87,7 +89,7 @@ enum VoiceFilterMenu {
         filter: VoiceFilter,
         keyPath: WritableKeyPath<VoiceFilter, String?>,
         values: [(String, String)],
-        onChange: @escaping (inout VoiceFilter) -> Void
+        onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIAction] {
         var options = [option(String(localized: "All"), isOn: filter[keyPath: keyPath] == nil) {
             onChange { $0[keyPath: keyPath] = nil }
@@ -102,7 +104,7 @@ enum VoiceFilterMenu {
 
     private static func sourceOptions(
         filter: VoiceFilter,
-        onChange: @escaping (inout VoiceFilter) -> Void
+        onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIAction] {
         [
             option(String(localized: "All"), isOn: filter.source == nil) {
