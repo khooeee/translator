@@ -64,6 +64,13 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         private let voiceId: String
         private let displayName: String?
         public let languageCode: String?
+        public let gender: String?
+        public let ageGroup: String?
+        public let tags: [String]?
+        public let categories: [String]?
+        public let source: String?
+        public let description: String?
+        public let promptLanguages: [String]?
 
         public var id: String { voiceId }
         public var name: String { displayName.flatMap { $0.isEmpty ? nil : $0 } ?? voiceId }

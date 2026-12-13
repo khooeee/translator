@@ -19,6 +19,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     private var catalogState = CatalogState.loading
     private var voices: [Voice] = []
     private var visibleVoices: [Voice] = []
+    private var filter = VoiceFilter()
     private var catalogTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
     private var previewVoiceID: Voice.ID?
@@ -53,6 +54,18 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
         definesPresentationContext = true
         navigationItem.searchController = search
         navigationItem.hidesSearchBarWhenScrolling = false
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            image: UIImage(systemName: "line.3.horizontal.decrease.circle"),
+            menu: VoiceFilterMenu.make(
+                filter: { [weak self] in self?.filter ?? VoiceFilter() },
+                voices: { [weak self] in self?.voices ?? [] },
+                onChange: { [weak self] update in
+                    guard let self else { return }
+                    update(&self.filter)
+                    self.renderCatalog()
+                }
+            )
+        )
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Voice")
         loadVoices()
     }
@@ -89,9 +102,9 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
 
     private func renderCatalog() {
         let query = search.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        var filtered = query.isEmpty ? voices : voices.filter { voice in
+        var filtered = (query.isEmpty ? voices : voices.filter { voice in
             voice.name.localizedStandardContains(query) || Self.languageName(for: voice)?.localizedStandardContains(query) == true
-        }
+        }).filter(filter.matches)
         let selectedID = preference.id
         filtered.sort {
             let lhsSelected = $0.id == selectedID
