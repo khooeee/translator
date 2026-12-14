@@ -38,9 +38,14 @@ final class ConversationLibraryViewController: UITableViewController {
         super.viewDidLoad()
         title = String(localized: "Open")
         navigationItem.largeTitleDisplayMode = .never
+        // Deferred so the checkmarks reflect the current sort each time it opens.
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "arrow.up.arrow.down"),
-            menu: sortMenu()
+            menu: UIMenu(children: [
+                UIDeferredMenuElement.uncached { [weak self] completion in
+                    completion(self?.sortMenu().children ?? [])
+                },
+            ])
         )
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(ConversationLibraryCell.self, forCellReuseIdentifier: ConversationLibraryCell.reuseIdentifier)
