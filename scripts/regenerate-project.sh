@@ -2,9 +2,8 @@
 # Git runs these hooks at the worktree root. Leave fresh worktrees alone.
 [ -d Translator.xcodeproj ] && [ -f project.yml ] || exit 0
 
-# Xcode tracks App/Sources automatically. XcodeGen lists test files individually.
-if git diff --quiet "$1" "$2" -- project.yml &&
-   git diff --quiet --no-renames --diff-filter=AD "$1" "$2" -- App/Tests; then
+# Xcode tracks App/Sources automatically; only project.yml changes need a regen.
+if git diff --quiet "$1" "$2" -- project.yml; then
   exit 0
 fi
 

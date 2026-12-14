@@ -72,8 +72,8 @@ Steps:
    ```
 
    Xcode tracks `App/Sources` automatically. To refresh an existing project
-   when a checkout, merge, pull, or commit changes `project.yml` or adds,
-   removes, or renames test files, enable the Git hooks once per clone:
+   when a checkout, merge, pull, or commit changes `project.yml`, enable the
+   Git hooks once per clone:
 
    ```sh
    git config --local core.hooksPath scripts/git-hooks
