@@ -48,7 +48,13 @@ enum VoiceFilterMenu {
                 ],
                 onChange: onChange
             )),
-            submenu(String(localized: "Tags"), icon: "tag", options: tagOptions(filter: filter, voices: voices, onChange: onChange)),
+            submenu(
+                String(localized: "Tags"),
+                icon: "tag",
+                options: tagOptions(filter: filter, voices: voices, onChange: onChange),
+                multiSelect: true,
+                subtitle: tagSubtitle(filter.tags)
+            ),
         ]
         if filter.isActive {
             children.append(UIMenu(options: .displayInline, children: [
@@ -87,15 +93,23 @@ enum VoiceFilterMenu {
         onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIAction] {
         let tags = Set(voices.flatMap { $0.tags ?? [] }).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        var options = [option(String(localized: "All"), isOn: filter.tag == nil) {
-            onChange { $0.tag = nil }
+        var options = [option(String(localized: "All"), isOn: filter.tags.isEmpty) {
+            onChange { $0.tags = [] }
         }]
         options += tags.map { tag in
-            option(tag, isOn: filter.tag == tag) {
-                onChange { $0.tag = tag }
+            option(tag, isOn: filter.tags.contains(tag)) {
+                onChange { $0.tags.formSymmetricDifference([tag]) }
             }
         }
         return options
+    }
+
+    private static func tagSubtitle(_ tags: Set<String>) -> String? {
+        switch tags.count {
+        case 0: nil
+        case 1: tags.first
+        default: String(localized: "\(tags.count) tags")
+        }
     }
 
     private static func displayName(for languageCode: String) -> String {
@@ -119,9 +133,20 @@ enum VoiceFilterMenu {
         return options
     }
 
-    private static func submenu(_ title: String, icon: String, options: [UIAction]) -> UIMenu {
-        let menu = UIMenu(title: title, image: UIImage(systemName: icon), options: .singleSelection, children: options)
-        menu.subtitle = options.first { $0.state == .on }?.title
+    private static func submenu(
+        _ title: String,
+        icon: String,
+        options: [UIAction],
+        multiSelect: Bool = false,
+        subtitle: String? = nil
+    ) -> UIMenu {
+        let menu = UIMenu(
+            title: title,
+            image: UIImage(systemName: icon),
+            options: multiSelect ? [] : .singleSelection,
+            children: options
+        )
+        menu.subtitle = subtitle ?? (multiSelect ? nil : options.first { $0.state == .on }?.title)
         return menu
     }
 
