@@ -129,7 +129,9 @@ final class SummaryOptionsViewController: UITableViewController {
         cell.selectionStyle = .default
         switch sections[indexPath.section][indexPath.row] {
         case .output(let output):
+            content = .subtitleCell()
             content.text = output.title
+            content.secondaryText = output.subtitle
             cell.showsSelection(settings.options.output == output)
         case .language:
             content.text = String(localized: "Language")

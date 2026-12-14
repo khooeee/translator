@@ -54,4 +54,11 @@ extension TranscriptSummary.Output {
         case .detailed: String(localized: "Detailed Summary")
         }
     }
+
+    var subtitle: String {
+        switch self {
+        case .short: String(localized: "The main point and outcome in up to three sentences.")
+        case .detailed: String(localized: "Key details grouped by topic, plus any decisions and next steps.")
+        }
+    }
 }
