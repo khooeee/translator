@@ -93,11 +93,11 @@ enum VoiceFilterMenu {
         onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIAction] {
         let tags = Set(voices.flatMap { $0.tags ?? [] }).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        var options = [option(String(localized: "All"), isOn: filter.tags.isEmpty) {
+        var options = [option(String(localized: "All"), isOn: filter.tags.isEmpty, attributes: .keepsMenuPresented) {
             onChange { $0.tags = [] }
         }]
         options += tags.map { tag in
-            option(tag, isOn: filter.tags.contains(tag)) {
+            option(tag, isOn: filter.tags.contains(tag), attributes: .keepsMenuPresented) {
                 onChange { $0.tags.formSymmetricDifference([tag]) }
             }
         }
@@ -150,7 +150,12 @@ enum VoiceFilterMenu {
         return menu
     }
 
-    private static func option(_ title: String, isOn: Bool, select: @escaping () -> Void) -> UIAction {
-        UIAction(title: title, state: isOn ? .on : .off) { _ in select() }
+    private static func option(
+        _ title: String,
+        isOn: Bool,
+        attributes: UIMenuElement.Attributes = [],
+        select: @escaping () -> Void
+    ) -> UIAction {
+        UIAction(title: title, attributes: attributes, state: isOn ? .on : .off) { _ in select() }
     }
 }
