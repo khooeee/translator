@@ -32,8 +32,6 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   caption labels. It also gives Inworld speech recognition a language
   hint in **Speech**. **Auto Detect** follows language switches.
 - Speech already in the target language appears once.
-- After stopping or opening a saved file, choose **⋯ → Summarize** for a
-  short recap or detailed notes in the **To** language.
 - Recognition covers the same
   [30 languages of Inworld STT-1](https://docs.inworld.ai/stt/languages).
 - Optionally, the phone reads each translation aloud with Inworld
@@ -140,7 +138,6 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 | `Packages/TranslatorCore` | Session engine, Inworld clients, prompt, and models. Runs on iOS and macOS. |
 | `Packages/TranslatorCore/Sources/translator-cli` | Validation harness that runs the real pipeline on audio files. |
 | `App/Sources` | UIKit app: screen, cells, microphone capture, Keychain, key screen. |
-| `App/Sources/Summary` | Summary options, model and effort selection, and the summary sheet. |
 | `tools/mock-inworld` | Local stand-in for the Inworld endpoints, including TTS. |
 | `tools/samples` | Speech sample manifest (27 languages) and generator. |
 | `tools/icon` | Script that draws the app icon: `swift tools/icon/make_icon.swift`. |
@@ -205,28 +202,6 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   in **Speech**. Transient failures get one retry.
 - **Order.** Captions keep spoken order whatever order translations finish
   in. Listening never pauses for translation.
-
-### Summaries
-
-Choose **⋯ → Summarize** with listening stopped. **Short Summary** gives
-the main point and outcome in up to three sentences. **Detailed Summary**
-organizes notes by topic and includes decisions and next steps when stated.
-The language starts at **To**. Changing it here only affects the summary.
-
-The model picker has its own **Recommended** filter for Gemini 4 Neon
-(default), Claude Opus 5.5 and GPT-6.3 Astra. **Effort** shows the levels
-Inworld offers for the selected model, defaulting to **Extra High** when
-available. Higher effort can take longer and cost more. Tapping **Summarize**
-saves the model and effort separately from live translation.
-
-**Summarize** reuses the last summary when the options match. Otherwise,
-it sends all retained original captions in order to the chosen Inworld model.
-The sheet lets you copy or regenerate the result. Closing it cancels a
-pending request. When the current transcript has a summary, **⋯ → View Summary**
-appears below **Summarize** and opens it directly, even offline.
-The options screen also offers **View Last Summary** when the settings differ.
-**Save**, **Save As** and autosave keep the summary with the captions.
-New captions clear it.
 
 ### Spoken translations
 
@@ -311,8 +286,7 @@ Off by default; the setting is remembered. When it is on:
   overwrites the open file; with none open it asks for a name, like
   **⋯ → Save As…**, which offers to replace a file that already has it. **⋯ → Open…** reopens a saved file
   while the app is stopped and asks before replacing captions on screen.
-  In **Open**, a **Summary** label marks files with a saved summary.
-  Tap **More** to expand a title longer than three lines
+  In **Open**, tap **More** to expand a title longer than three lines
   and **Less** to collapse it. With a file open in portrait, tap its title
   to see **File Info**. It shows the full name, current mode, caption count,
   and last save time when available. It also flags unsaved changes.

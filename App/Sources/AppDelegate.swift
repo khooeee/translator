@@ -23,23 +23,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         environment.viewModel.restoreAutosavedConversation()
 
         let navigation = UINavigationController()
-        let translation = TranslationViewController(
-            viewModel: environment.viewModel,
-            audioRouter: environment.audioRouter,
-            client: environment.client
-        ) { [weak navigation] in
+        let translation = TranslationViewController(viewModel: environment.viewModel, audioRouter: environment.audioRouter) { [weak navigation] in
             let keyScreen = APIKeyViewController(store: environment.keyStore, baseURL: environment.baseURL) {
                 environment.viewModel.apiKeyChanged()
             }
             navigation?.present(UINavigationController(rootViewController: keyScreen), animated: true)
         } openModelSettings: { [weak navigation] in
-            let preference = environment.translationModel
-            let picker = ModelPickerViewController(
-                preference: preference,
-                selectedID: preference.id,
-                catalog: { try await environment.client.listModels() },
-                onSelect: { preference.select($0.id) }
-            )
+            let picker = TranslationModelViewController(client: environment.client, preference: environment.translationModel)
             navigation?.pushViewController(picker, animated: true)
         } openVoiceSettings: { [weak navigation] in
             let picker = VoicePickerViewController(client: environment.client, preference: environment.speechVoice) {
