@@ -18,8 +18,8 @@ extension TranslationViewModel {
 
         var icon: String {
             switch self {
-            case .original: "bubble.left"
-            case .translation: "bubble.right"
+            case .original: "quote.bubble"
+            case .translation: "translate"
             case .both: "bubble.left.and.bubble.right"
             }
         }
