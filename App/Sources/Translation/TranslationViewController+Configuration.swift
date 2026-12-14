@@ -71,8 +71,8 @@ extension TranslationViewController {
             return attributes
         }
         fileTitleButton.configuration = configuration
-        fileTitleButton.accessibilityHint = String(localized: "Shows the full file name.")
-        fileTitleButton.addAction(UIAction { [weak self] _ in self?.showFileTitle() }, for: .primaryActionTriggered)
+        fileTitleButton.accessibilityHint = String(localized: "Shows the full name and file details.")
+        fileTitleButton.addAction(UIAction { [weak self] _ in self?.showFileInfo() }, for: .primaryActionTriggered)
     }
 
     func configureHeader() {

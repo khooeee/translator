@@ -284,7 +284,8 @@ Off by default; the setting is remembered. When it is on:
   while the app is stopped and asks before replacing captions on screen.
   In **Open**, tap **More** to expand a title longer than three lines
   and **Less** to collapse it. With a file open in portrait, tap its title
-  to read the full name.
+  to see **File Info**. It shows the full name, current mode, caption count,
+  and last save time when available. It also flags unsaved changes.
   Older English files still open. New listening sessions use the picker
   selection and can add captions in a different language.
 
