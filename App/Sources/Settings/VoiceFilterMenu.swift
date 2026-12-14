@@ -48,6 +48,7 @@ enum VoiceFilterMenu {
                 ],
                 onChange: onChange
             )),
+            submenu(String(localized: "Tags"), icon: "tag", options: tagOptions(filter: filter, voices: voices, onChange: onChange)),
         ]
         if filter.isActive {
             children.append(UIMenu(options: .displayInline, children: [
@@ -75,6 +76,23 @@ enum VoiceFilterMenu {
         options += languages.map { code in
             option(displayName(for: code), isOn: filter.languageCode == code) {
                 onChange { $0.languageCode = code }
+            }
+        }
+        return options
+    }
+
+    private static func tagOptions(
+        filter: VoiceFilter,
+        voices: [InworldClient.Voice],
+        onChange: @escaping (FilterUpdate) -> Void
+    ) -> [UIAction] {
+        let tags = Set(voices.flatMap { $0.tags ?? [] }).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        var options = [option(String(localized: "All"), isOn: filter.tag == nil) {
+            onChange { $0.tag = nil }
+        }]
+        options += tags.map { tag in
+            option(tag, isOn: filter.tag == tag) {
+                onChange { $0.tag = tag }
             }
         }
         return options
