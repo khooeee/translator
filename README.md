@@ -269,8 +269,8 @@ Off by default; the setting is remembered. When it is on:
 - **Picture in Picture.** While either listening mode is active, recent
   originals and translations can open in a floating window when you go Home
   or switch apps and automatic Picture in Picture is enabled in iOS settings.
-  Use the Picture in Picture button next to **⋯** to open or close the window
-  manually. Closing the window leaves the listening session running.
+  Returning to Translator closes the floating window. Closing it leaves the
+  listening session running.
 - **Automatic stop.** Converse and Speech stop after five minutes without
   recognized speech or spoken translation playback.
 - **Stop.** Stop releases the microphone first. It then closes the stream so

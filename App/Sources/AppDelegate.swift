@@ -14,6 +14,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var environment: AppEnvironment?
+    private var translation: TranslationViewController?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
@@ -41,6 +42,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         navigation.viewControllers = [translation]
         navigation.navigationBar.prefersLargeTitles = false
+        self.translation = translation
 
         let window = UIWindow(windowScene: windowScene)
         window.tintColor = TranslationTheme.accent
@@ -51,6 +53,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let mode = environment.autoStart {
             environment.viewModel.start(mode)
         }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        // Coming back to the app brings the captions inline; close the floating window.
+        translation?.pictureInPicture?.stop()
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
