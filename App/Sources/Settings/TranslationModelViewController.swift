@@ -2,7 +2,7 @@ import TranslatorCore
 import UIKit
 
 /// The chat model translations are requested on, from Inworld's catalog.
-final class TranslationModelViewController: UITableViewController {
+final class TranslationModelViewController: UITableViewController, UISearchResultsUpdating {
     private typealias Model = InworldClient.Model
 
     private enum CatalogState {
@@ -13,6 +13,7 @@ final class TranslationModelViewController: UITableViewController {
 
     private let client: InworldClient
     private let preference: TranslationModelPreference
+    private let search = UISearchController(searchResultsController: nil)
     private var catalogState = CatalogState.loading
     private var models: [Model] = []
     private var visibleModels: [Model] = []
@@ -32,6 +33,13 @@ final class TranslationModelViewController: UITableViewController {
         super.viewDidLoad()
         title = String(localized: "Model")
         navigationItem.largeTitleDisplayMode = .never
+        search.searchBar.placeholder = String(localized: "Search models")
+        search.searchResultsUpdater = self
+        search.obscuresBackgroundDuringPresentation = false
+        search.hidesNavigationBarDuringPresentation = false
+        definesPresentationContext = true
+        navigationItem.searchController = search
+        navigationItem.hidesSearchBarWhenScrolling = false
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Model")
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Recommended")
         loadModels()
@@ -59,9 +67,20 @@ final class TranslationModelViewController: UITableViewController {
         preference.id ?? InworldClient.Configuration.defaultTranslationModel
     }
 
+    func updateSearchResults(for searchController: UISearchController) {
+        renderCatalog()
+    }
+
     private func renderCatalog() {
         let selectedID = self.selectedID
-        let pool = preference.recommendedOnly ? models.filter(\.isRecommended) : models
+        let query = search.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let pool = (preference.recommendedOnly ? models.filter(\.isRecommended) : models)
+            .filter { model in
+                query.isEmpty
+                    || model.name.localizedStandardContains(query)
+                    || model.provider.localizedStandardContains(query)
+                    || model.id.localizedStandardContains(query)
+            }
         visibleModels = pool.sorted {
             let lhsSelected = $0.id == selectedID
             let rhsSelected = $1.id == selectedID
@@ -79,6 +98,8 @@ final class TranslationModelViewController: UITableViewController {
             configuration.text = String(localized: "No Models Available")
             configuration.secondaryText = String(localized: "Inworld returned no chat models for this API key.")
             contentUnavailableConfiguration = configuration
+        case .loaded where visibleModels.isEmpty && !query.isEmpty:
+            contentUnavailableConfiguration = UIContentUnavailableConfiguration.search()
         case .loaded where visibleModels.isEmpty:
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.text = String(localized: "No Recommended Models")
