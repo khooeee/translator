@@ -7,6 +7,7 @@ extension TranslationViewController {
         guard hasCaptionsToSave() else { return }
         let prompt = SavePromptViewController(.fileName(
             title: title,
+            actionTitle: String(localized: "Save"),
             suggestion: suggestedSaveName(),
             save: { [weak self] name in self?.save(named: name, then: done) }
         ))

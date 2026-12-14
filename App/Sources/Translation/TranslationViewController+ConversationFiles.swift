@@ -71,6 +71,8 @@ extension TranslationViewController {
     private func showLibrary() {
         let library = ConversationLibraryViewController(library: .live()) { [weak self] entry in
             self?.open(entry)
+        } onRename: { [weak self] from, to in
+            self?.viewModel.noteLibraryRenamed(from: from, to: to)
         } onDelete: { [weak self] url in
             self?.viewModel.noteLibraryDeleted(url)
         }

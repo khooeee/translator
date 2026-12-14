@@ -28,6 +28,13 @@ extension TranslationViewModel {
         persistAutosave()
     }
 
+    /// Points the open file at its renamed library file. Content is unchanged.
+    func noteLibraryRenamed(from url: URL, to newURL: URL) {
+        guard openFileURL?.standardizedFileURL == url.standardizedFileURL else { return }
+        openFileURL = newURL
+        persistAutosave()
+    }
+
     func noteLibraryDeleted(_ url: URL) {
         guard openFileURL?.standardizedFileURL == url.standardizedFileURL else { return }
         openFileURL = nil

@@ -4,14 +4,21 @@ import UIKit
 final class ConversationLibraryViewController: UITableViewController {
     private let library: ConversationLibrary
     private let onOpen: (ConversationLibrary.Entry) -> Void
+    private let onRename: (URL, URL) -> Void
     private let onDelete: (URL) -> Void
     private var entries: [ConversationLibrary.Entry] = []
     private let emptyLabel = UILabel()
     private var emptyState: UIView?
 
-    init(library: ConversationLibrary, onOpen: @escaping (ConversationLibrary.Entry) -> Void, onDelete: @escaping (URL) -> Void) {
+    init(
+        library: ConversationLibrary,
+        onOpen: @escaping (ConversationLibrary.Entry) -> Void,
+        onRename: @escaping (URL, URL) -> Void,
+        onDelete: @escaping (URL) -> Void
+    ) {
         self.library = library
         self.onOpen = onOpen
+        self.onRename = onRename
         self.onDelete = onDelete
         super.init(style: .insetGrouped)
     }
@@ -72,11 +79,16 @@ final class ConversationLibraryViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         let entry = entries[indexPath.row]
+        let rename = UIContextualAction(style: .normal, title: String(localized: "Rename")) { [weak self] _, _, done in
+            self?.rename(entry)
+            done(true)
+        }
+        rename.backgroundColor = TranslationTheme.accent
         let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
             self?.delete(entry)
             done(true)
         }
-        let configuration = UISwipeActionsConfiguration(actions: [delete])
+        let configuration = UISwipeActionsConfiguration(actions: [delete, rename])
         configuration.performsFirstActionWithFullSwipe = true
         return configuration
     }
@@ -104,6 +116,28 @@ final class ConversationLibraryViewController: UITableViewController {
         case .speech: String(localized: "Speech")
         }
         return "\(when) · \(name) · \(captions)"
+    }
+
+    private func rename(_ entry: ConversationLibrary.Entry) {
+        let prompt = SavePromptViewController(.fileName(
+            title: String(localized: "Rename"),
+            actionTitle: String(localized: "Rename"),
+            suggestion: entry.url.deletingPathExtension().lastPathComponent,
+            save: { [weak self] name in self?.applyRename(entry, to: name) }
+        ))
+        present(prompt, animated: true)
+    }
+
+    private func applyRename(_ entry: ConversationLibrary.Entry, to name: String) {
+        do {
+            let renamed = try library.rename(entry.url, to: name, maxPhrases: TranslationViewModel.maxPhrases)
+            onRename(entry.url, renamed.url)
+            reload()
+        } catch ConversationLibrary.WriteError.nameTaken {
+            showAlert(String(localized: "Name Already Taken"), message: String(localized: "Another file already uses that name."))
+        } catch {
+            showAlert(String(localized: "Couldn’t Rename"), message: String(localized: "The file is still in the library."))
+        }
     }
 
     private func delete(_ entry: ConversationLibrary.Entry) {
