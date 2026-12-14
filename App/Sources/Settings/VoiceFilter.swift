@@ -10,9 +10,11 @@ struct VoiceFilter {
     var languageCode: String?
     var gender: String?
     var ageGroup: String?
+    /// A voice may carry several tags; this matches voices that have it.
+    var tag: String?
 
     var isActive: Bool {
-        languageCode != nil || gender != nil || ageGroup != nil
+        languageCode != nil || gender != nil || ageGroup != nil || tag != nil
     }
 
     mutating func clear() {
@@ -23,6 +25,7 @@ struct VoiceFilter {
         if let languageCode, voice.languageCode != languageCode { return false }
         if let gender, Self.value(voice.gender) != gender { return false }
         if let ageGroup, Self.value(voice.ageGroup) != ageGroup { return false }
+        if let tag, !(voice.tags ?? []).contains(tag) { return false }
         return true
     }
 
