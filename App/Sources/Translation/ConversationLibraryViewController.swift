@@ -115,11 +115,7 @@ final class ConversationLibraryViewController: UITableViewController {
             ? String(localized: "1 caption")
             : String(localized: "\(entry.captionCount) captions")
         guard let mode = entry.mode else { return "\(when) · \(captions)" }
-        let name = switch mode {
-        case .conversation: String(localized: "Conversation")
-        case .speech: String(localized: "Speech")
-        }
-        return "\(when) · \(name) · \(captions)"
+        return "\(when) · \(mode.displayName) · \(captions)"
     }
 
     private func rename(_ entry: ConversationLibrary.Entry) {

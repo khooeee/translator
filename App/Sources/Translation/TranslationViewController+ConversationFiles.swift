@@ -1,10 +1,23 @@
 import UIKit
 
 extension TranslationViewController {
-    func showFileTitle() {
-        guard let title = viewModel.openFileTitle else { return }
+    func showFileInfo() {
+        guard let url = viewModel.openFileURL, let name = viewModel.openFileTitle else { return }
+        var fields = [
+            String(localized: "Name: \(name)"),
+            String(localized: "Mode: \(viewModel.mode.displayName)"),
+            String(localized: "Captions: \(viewModel.archive.captionCount.formatted())"),
+        ]
+        if viewModel.hasUnsavedChanges {
+            fields.append(String(localized: "Status: Unsaved changes"))
+        }
+        // The document keeps its original save date even when overwritten.
+        if let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
+            fields.append(String(localized: "Last saved: \(modified.formatted(date: .abbreviated, time: .shortened))"))
+        }
+
         let text = UITextView()
-        text.text = title
+        text.text = fields.joined(separator: "\n\n")
         text.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .body))
         text.adjustsFontForContentSizeCategory = true
         text.isEditable = false
@@ -12,14 +25,14 @@ extension TranslationViewController {
         text.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
 
         let details = UIViewController()
-        details.title = String(localized: "File Name")
+        details.title = String(localized: "File Info")
         details.view = text
         details.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak details] _ in
             details?.dismiss(animated: true)
         })
         let sheet = UINavigationController(rootViewController: details)
         sheet.modalPresentationStyle = .pageSheet
-        sheet.sheetPresentationController?.detents = [.custom { min(220, $0.maximumDetentValue) }, .large()]
+        sheet.sheetPresentationController?.detents = [.custom { min(300, $0.maximumDetentValue) }, .large()]
         sheet.sheetPresentationController?.prefersGrabberVisible = true
         present(sheet, animated: true)
     }
