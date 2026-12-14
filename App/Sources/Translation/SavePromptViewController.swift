@@ -3,7 +3,7 @@ import UIKit
 /// The file prompts with a primary Save button. Presented over the editor.
 final class SavePromptViewController: UIViewController {
     enum Prompt {
-        case fileName(title: String, suggestion: String, save: (String) -> Void)
+        case fileName(title: String, actionTitle: String, suggestion: String, save: (String) -> Void)
         case unsavedChanges(fileName: String, save: () -> Void, discard: () -> Void)
     }
 
@@ -47,8 +47,9 @@ final class SavePromptViewController: UIViewController {
         content.axis = .vertical
         content.spacing = 12
         switch prompt {
-        case .fileName(let title, let suggestion, _):
+        case .fileName(let title, let actionTitle, let suggestion, _):
             heading.text = title
+            saveButton.configuration?.title = actionTitle
             let message = UILabel()
             message.text = String(localized: "Enter a name for this file.")
             message.textColor = .secondaryLabel
@@ -194,7 +195,7 @@ final class SavePromptViewController: UIViewController {
 
     @objc private func savePressed() {
         switch prompt {
-        case .fileName(_, _, let save):
+        case .fileName(_, _, _, let save):
             guard let name = ConversationFileName.clean(nameField?.text ?? "") else { return }
             finish { save(name) }
         case .unsavedChanges(_, let save, _):

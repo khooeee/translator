@@ -17,6 +17,7 @@ struct ConversationLibrary: Sendable {
     enum WriteError: Error {
         case empty
         case missingFile
+        case nameTaken
     }
 
     let directory: URL
@@ -104,6 +105,19 @@ struct ConversationLibrary: Sendable {
     func delete(_ url: URL) throws {
         guard url.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL else { return }
         try FileManager.default.removeItem(at: url)
+    }
+
+    /// Moves a file to a new chosen name and returns its updated row.
+    func rename(_ url: URL, to name: String, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
+        guard url.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL else { throw WriteError.missingFile }
+        guard FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
+        let destination = self.url(named: name)
+        if destination.standardizedFileURL != url.standardizedFileURL {
+            guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError.nameTaken }
+            try FileManager.default.moveItem(at: url, to: destination)
+        }
+        guard let entry = readEntry(at: destination, maxPhrases: maxPhrases) else { throw CocoaError(.fileReadUnknown) }
+        return entry
     }
 
     /// Writes a document that has captions and returns its row.
