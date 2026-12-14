@@ -28,7 +28,6 @@ final class TranslationViewModel {
     var onFileChanged: (() -> Void)?
 
     private(set) var phrases: [Phrase] = []
-    private(set) var summary: TranscriptSummary?
     private(set) var status: SessionStatus = .idle
     private(set) var notice: Notice?
     /// The phrase whose translation is being spoken aloud.
@@ -47,7 +46,7 @@ final class TranslationViewModel {
     var openFileURL: URL? {
         didSet { if openFileURL != oldValue { onFileChanged?() } }
     }
-    /// True after captions, summary or mode change since the last Open, Save, or Save As.
+    /// True after captions or mode change since the last Open, Save, or Save As.
     var hasUnsavedChanges = false {
         didSet { if hasUnsavedChanges != oldValue { onFileChanged?() } }
     }
@@ -59,7 +58,7 @@ final class TranslationViewModel {
     private var events: Task<Void, Never>?
     private let autosave = ConversationAutosaveCoordinator()
     private var autosaveSnapshot: ConversationAutosave.Snapshot {
-        .init(phrases: phrases, summary: summary, mode: mode, openFileURL: openFileURL, hasUnsavedChanges: hasUnsavedChanges)
+        .init(phrases: phrases, mode: mode, openFileURL: openFileURL, hasUnsavedChanges: hasUnsavedChanges)
     }
 
     init(session: any TranslationSessionControlling, defaults: UserDefaults = .standard, hasAPIKey: @escaping @MainActor () -> Bool) {
@@ -144,7 +143,6 @@ final class TranslationViewModel {
     }
 
     func clear() {
-        summary = nil
         openFileURL = nil
         hasUnsavedChanges = false
         autosave.discard()
@@ -177,12 +175,6 @@ final class TranslationViewModel {
         autosave.persist(autosaveSnapshot)
     }
 
-    func storeSummary(_ result: TranscriptSummary) {
-        summary = result
-        hasUnsavedChanges = true
-        persistAutosave()
-    }
-
     /// Returns whether the mode changed.
     @discardableResult
     private func setMode(_ newMode: ListeningMode) -> Bool {
@@ -196,7 +188,6 @@ final class TranslationViewModel {
         let previous = phrases.map(\.id)
         let previousIDs = Set(previous)
         phrases = archive.restoredPhrases()
-        summary = archive.summary
         reindex()
         let current = phrases.map(\.id)
         onPhrasesChanged?(PhraseChanges(
@@ -223,7 +214,6 @@ final class TranslationViewModel {
         case .removed(let id):
             guard let index = positions[id] else { return }
             phrases.remove(at: index)
-            summary = nil
             reindex()
             hasUnsavedChanges = true
             onPhrasesChanged?(PhraseChanges(removed: [id]))
@@ -251,7 +241,6 @@ final class TranslationViewModel {
     }
 
     private func upsert(_ phrase: Phrase) {
-        summary = nil
         hasUnsavedChanges = true
         defer { autosave.schedule(autosaveSnapshot) }
         if let index = positions[phrase.id] {

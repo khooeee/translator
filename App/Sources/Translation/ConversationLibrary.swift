@@ -10,7 +10,6 @@ struct ConversationLibrary: Sendable {
         var savedAt: Date
         var mode: ListeningMode?
         var captionCount: Int
-        var hasSummary: Bool
 
         var id: URL { url }
     }
@@ -85,22 +84,22 @@ struct ConversationLibrary: Sendable {
     /// Saves under a chosen name, replacing any file already there.
     func write(
         named name: String,
-        archive: ConversationArchive,
+        phrases: [Phrase],
         mode: ListeningMode,
         at date: Date = .now,
         maxPhrases: Int = ConversationArchive.maxCaptions
     ) throws -> Entry {
-        let document = ConversationDocument(archive: archive, mode: mode, savedAt: date)
+        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
         return try save(document, to: url(named: name), maxPhrases: maxPhrases)
     }
 
     /// Replaces the captions in place. The file name and original save time stay.
-    func overwrite(_ url: URL, archive: ConversationArchive, mode: ListeningMode, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
+    func overwrite(_ url: URL, phrases: [Phrase], mode: ListeningMode, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
         guard FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
         let existing = try Data(contentsOf: url)
         let previous = try ConversationDocument(data: existing, maxPhrases: maxPhrases)
         let savedAt = previous.savedAt ?? modificationDate(of: url) ?? .now
-        let document = ConversationDocument(archive: archive, mode: mode, savedAt: savedAt)
+        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: savedAt)
         return try save(document, to: url, maxPhrases: maxPhrases)
     }
 
@@ -136,7 +135,7 @@ struct ConversationLibrary: Sendable {
         let modified = modificationDate(of: url) ?? .now
         let name = url.deletingPathExtension().lastPathComponent
         guard let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else {
-            return Entry(url: url, title: name, savedAt: modified, mode: nil, captionCount: 0, hasSummary: false)
+            return Entry(url: url, title: name, savedAt: modified, mode: nil, captionCount: 0)
         }
         let savedAt = document.savedAt ?? modified
         let title = Self.title(forFileNamed: name, archive: document.archive, fallback: Self.stamp(for: savedAt))
@@ -145,8 +144,7 @@ struct ConversationLibrary: Sendable {
             title: title,
             savedAt: savedAt,
             mode: document.mode,
-            captionCount: document.archive.captionCount,
-            hasSummary: document.archive.summary != nil
+            captionCount: document.archive.captionCount
         )
     }
 

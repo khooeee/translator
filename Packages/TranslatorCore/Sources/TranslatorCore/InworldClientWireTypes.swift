@@ -23,21 +23,6 @@ extension InworldClient {
             let isSupported: Bool?
             let endpoints: [String]?
             let pricing: Pricing?
-            let spec: Spec?
-        }
-
-        struct Spec: Decodable {
-            struct Capabilities: Decodable {
-                struct Reasoning: Decodable {
-                    let supported: Bool?
-                    let supportedLevels: [String]?
-                }
-
-                let reasoning: Bool?
-                let reasoningCapability: Reasoning?
-            }
-
-            let capabilities: Capabilities?
         }
 
         /// USD per token, as listed by Inworld.
@@ -54,8 +39,8 @@ extension InworldClient {
         let models: [String]?
         let messages: [TranslationPrompt.Message]
         let stream: Bool
-        let temperature: Double?
-        let maxTokens: Int?
+        let temperature: Double
+        let maxTokens: Int
         let reasoningEffort: String?
 
         enum CodingKeys: String, CodingKey {
