@@ -17,6 +17,9 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
     private var catalogState = CatalogState.loading
     private var models: [Model] = []
     private var visibleModels: [Model] = []
+    /// The model pinned above the list. It is captured on entry so choosing a
+    /// new model leaves the rows where they are instead of jumping to the top.
+    private var pinnedModelID: String?
 
     init(client: InworldClient, preference: TranslationModelPreference) {
         self.client = client
@@ -53,6 +56,7 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
                 let models = try await client.listModels()
                 guard let self, !Task.isCancelled else { return }
                 self.models = models
+                self.pinnedModelID = self.pinnedModelID ?? self.selectedID
                 self.catalogState = .loaded
                 self.renderCatalog()
             } catch {
@@ -81,10 +85,11 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
                     || model.provider.localizedStandardContains(query)
                     || model.id.localizedStandardContains(query)
             }
+        let pinnedID = pinnedModelID ?? selectedID
         visibleModels = pool.sorted {
-            let lhsSelected = $0.id == selectedID
-            let rhsSelected = $1.id == selectedID
-            if lhsSelected != rhsSelected { return lhsSelected }
+            let lhsPinned = $0.id == pinnedID
+            let rhsPinned = $1.id == pinnedID
+            if lhsPinned != rhsPinned { return lhsPinned }
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
