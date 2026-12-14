@@ -241,7 +241,7 @@ Off by default; the setting is remembered. When it is on:
   streams from `/tts/v1/voice:stream` as raw 24 kHz PCM and starts playing
   with the first chunk.
 - **Speed.** **⋯ → Settings → Speed** sets how fast translations are spoken, from 0.5×
-  to 1.5×. The default is 1× and the choice is remembered. A change applies
+  to 1.5×. The default is 1.25× and the choice is remembered. A change applies
   to the next phrase spoken.
 - **Voice and cost.** **⋯ → Settings → Voice** opens the Inworld voice catalog. The app
   remembers your selection and defaults to Ashley. You can preview voices
