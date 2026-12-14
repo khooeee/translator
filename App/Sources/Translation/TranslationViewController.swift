@@ -21,6 +21,7 @@ final class TranslationViewController: UIViewController {
     let levelMeter = LevelMeterView()
     let sourceButton = UIButton(configuration: .tinted())
     let targetButton = UIButton(configuration: .tinted())
+    let fileTitleButton = UIButton(configuration: .plain())
     let compactLanguageButton = UIButton(configuration: .plain())
     let tableView = UITableView(frame: .zero, style: .plain)
     let emptyView = TranslationEmptyView()

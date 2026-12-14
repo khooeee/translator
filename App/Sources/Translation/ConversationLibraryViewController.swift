@@ -7,6 +7,7 @@ final class ConversationLibraryViewController: UITableViewController {
     private let onRename: (URL, URL) -> Void
     private let onDelete: (URL) -> Void
     private var entries: [ConversationLibrary.Entry] = []
+    private var expandedTitles = Set<URL>()
     private let emptyLabel = UILabel()
     private var emptyState: UIView?
 
@@ -33,7 +34,7 @@ final class ConversationLibraryViewController: UITableViewController {
         title = String(localized: "Open")
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "File")
+        tableView.register(ConversationLibraryCell.self, forCellReuseIdentifier: ConversationLibraryCell.reuseIdentifier)
         emptyLabel.text = String(localized: "Saved conversations and speeches will show up here.")
         emptyLabel.textColor = TranslationTheme.secondaryText
         emptyLabel.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .body))
@@ -56,20 +57,22 @@ final class ConversationLibraryViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "File", for: indexPath)
+        let cell = tableView.dequeueReusableCell(
+            withIdentifier: ConversationLibraryCell.reuseIdentifier, for: indexPath
+        ) as! ConversationLibraryCell
         let entry = entries[indexPath.row]
-        var content = UIListContentConfiguration.subtitleCell()
-        content.text = entry.title
-        content.secondaryText = subtitle(for: entry)
-        content.textProperties.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .body))
-        content.textProperties.numberOfLines = 1
-        content.textProperties.lineBreakMode = .byTruncatingTail
-        content.secondaryTextProperties.color = TranslationTheme.secondaryText
-        content.secondaryTextProperties.font = .preferredFont(forTextStyle: .footnote)
-        content.secondaryTextProperties.numberOfLines = 1
-        cell.contentConfiguration = content
-        cell.accessibilityLabel = "\(entry.title), \(content.secondaryText ?? "")"
+        cell.configure(
+            title: entry.title, subtitle: subtitle(for: entry), expanded: expandedTitles.contains(entry.url)
+        ) { [weak self] in
+            self?.toggleTitle(for: entry.url)
+        }
         return cell
+    }
+
+    private func toggleTitle(for url: URL) {
+        guard let row = entries.firstIndex(where: { $0.url == url }) else { return }
+        expandedTitles.formSymmetricDifference([url])
+        tableView.reconfigureRows(at: [IndexPath(row: row, section: 0)])
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -95,6 +98,7 @@ final class ConversationLibraryViewController: UITableViewController {
 
     private func reload() {
         entries = library.entries(maxPhrases: TranslationViewModel.maxPhrases)
+        expandedTitles.formIntersection(entries.map(\.url))
         if entries.isEmpty {
             tableView.backgroundView = emptyState
             tableView.separatorStyle = .none
