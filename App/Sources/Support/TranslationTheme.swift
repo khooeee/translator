@@ -1,43 +1,54 @@
 import UIKit
 
 enum TranslationTheme {
-    static let accent = adaptive(light: 0xA51C56, dark: 0xFFA9C7)
-    static let primary = color(0xB8236E)
+    static let accent = adaptive { $0.accent }
+    static let canvas = adaptive { $0.canvas }
+    static let original = adaptive { $0.original }
+    static let translated = adaptive { $0.translated }
+    static let outline = adaptive { $0.outline }
+    static let secondaryText = adaptive { $0.secondaryText }
+    static let primary = UIColor { color($0[ThemePreset.self].palette.primary) }
     static let stop = color(0xB82C29)
-    static let coral = color(0xFF8A5B)
-    static let pink = color(0xF0457A)
-    static let canvas = adaptive(light: 0xFFF6F5, dark: 0x20151E)
-    static let original = adaptive(light: 0xFFE3EB, dark: 0x482539)
-    static let translated = adaptive(light: 0xFFFFFF, dark: 0x30222C)
-    static let outline = adaptive(light: 0xEFD3DC, dark: 0x664354)
-    static let secondaryText = adaptive(light: 0x75515F, dark: 0xDBB8C8)
 
-    private static let primaryButtonBackground: UIImage = {
+    @MainActor private static var buttonBackgrounds: [ThemePreset: UIImage] = [:]
+
+    @MainActor
+    private static func buttonBackground(for preset: ThemePreset) -> UIImage {
+        if let image = buttonBackgrounds[preset] { return image }
+        let palette = preset.palette
         let size = CGSize(width: 256, height: 48)
-        let colors = [color(0xB5433D).cgColor, color(0xBB285D).cgColor, primary.cgColor] as CFArray
-        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors, locations: nil)
-        return UIGraphicsImageRenderer(size: size).image { context in
+        let colors = [palette.button.start, palette.button.middle, palette.primary].map { color($0).cgColor }
+        let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: nil)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
             guard let gradient else { return }
             context.cgContext.drawLinearGradient(
                 gradient, start: CGPoint(x: 0, y: size.height), end: CGPoint(x: size.width, y: 0), options: []
             )
         }
-    }()
+        buttonBackgrounds[preset] = image
+        return image
+    }
 
-    static func primaryButtonConfiguration() -> UIButton.Configuration {
+    @MainActor
+    static func configurePrimaryButton(_ button: UIButton, customize: (inout UIButton.Configuration) -> Void) {
         var configuration = UIButton.Configuration.filled()
         configuration.cornerStyle = .capsule
         configuration.buttonSize = .large
         configuration.baseBackgroundColor = primary
         configuration.baseForegroundColor = .white
-        return configuration
+        customize(&configuration)
+        button.configuration = configuration
+        button.configurationUpdateHandler = updatePrimaryButtonBackground
+        button.registerForTraitChanges([ThemePreset.self]) { (button: UIButton, _) in
+            button.setNeedsUpdateConfiguration()
+        }
     }
 
     @MainActor
-    static func updatePrimaryButtonBackground(_ button: UIButton) {
+    private static func updatePrimaryButtonBackground(_ button: UIButton) {
         guard var configuration = button.configuration else { return }
         let showsGradient = configuration.baseBackgroundColor == primary && button.isEnabled && !button.isHighlighted
-        let image = showsGradient ? primaryButtonBackground : nil
+        let image = showsGradient ? buttonBackground(for: button.traitCollection[ThemePreset.self]) : nil
         guard configuration.background.image != image else { return }
         configuration.background.image = image
         button.configuration = configuration
@@ -71,13 +82,14 @@ enum TranslationTheme {
         return UIFontMetrics(forTextStyle: style).scaledFont(for: weight == .semibold ? rounded(font) : font)
     }
 
-    private static func adaptive(light: UInt32, dark: UInt32) -> UIColor {
-        let lightColor = color(light)
-        let darkColor = color(dark)
-        return UIColor { $0.userInterfaceStyle == .dark ? darkColor : lightColor }
+    private static func adaptive(_ pair: @escaping @Sendable (ThemePreset.Palette) -> ThemePreset.Palette.Pair) -> UIColor {
+        UIColor { traits in
+            let colors = pair(traits[ThemePreset.self].palette)
+            return color(traits.userInterfaceStyle == .dark ? colors.dark : colors.light)
+        }
     }
 
-    private static func color(_ hex: UInt32) -> UIColor {
+    static func color(_ hex: UInt32) -> UIColor {
         UIColor(
             red: CGFloat((hex >> 16) & 255) / 255,
             green: CGFloat((hex >> 8) & 255) / 255,

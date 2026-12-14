@@ -58,6 +58,7 @@ final class LanguagePickerViewController: UITableViewController {
         super.viewDidLoad()
         title = mode.title
         navigationItem.largeTitleDisplayMode = .never
+        tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Language")
     }
 

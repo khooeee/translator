@@ -47,6 +47,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
         super.viewDidLoad()
         title = String(localized: "Voice")
         navigationItem.largeTitleDisplayMode = .never
+        tableView.backgroundColor = TranslationTheme.canvas
         search.searchBar.placeholder = String(localized: "Search voices")
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false

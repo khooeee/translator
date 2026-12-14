@@ -24,21 +24,25 @@ final class StatusPill: UIView {
         alpha = 0
         isUserInteractionEnabled = false
         isAccessibilityElement = false
-        layer.borderColor = TranslationTheme.outline.cgColor
+        updateBorderColor()
         layer.borderWidth = 1
         layer.cornerCurve = .continuous
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.12
         layer.shadowRadius = 8
         layer.shadowOffset = CGSize(width: 0, height: 3)
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: StatusPill, _) in
-            view.layer.borderColor = TranslationTheme.outline.cgColor
+        registerForTraitChanges([ThemePreset.self, UITraitUserInterfaceStyle.self]) { (view: StatusPill, _) in
+            view.updateBorderColor()
         }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    private func updateBorderColor() {
+        layer.borderColor = TranslationTheme.outline.resolvedColor(with: traitCollection).cgColor
     }
 
     override func layoutSubviews() {

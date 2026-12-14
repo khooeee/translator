@@ -9,6 +9,10 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   is **Ready**, choose from any of the 30 languages. The defaults are
   **Auto Detect** for the source and **English** for the target. The app
   remembers both choices for the next listening session.
+- **⋯ → Settings → Theme** previews a caption in Rose (the original colors),
+  Ocean, Forest, Iris, Amber, or Slate. Tap a theme to apply it immediately.
+  Translator remembers the choice and follows your device’s light or dark
+  appearance. Picture in Picture always uses the theme’s dark colors.
 - The bottom row holds the speaker button, **Converse**, and
   **Speech**. The button that started listening becomes **Stop**.
   The microphone meter sits beside the connection status below them.

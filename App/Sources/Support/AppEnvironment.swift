@@ -18,6 +18,7 @@ struct AppEnvironment {
     let keyStore = APIKeyStore()
     let baseURL: URL
     let client: InworldClient
+    let theme: ThemePreference
     let speechVoice: SpeechVoicePreference
     let speechSpeed: SpeechSpeedPreference
     let translationModel: TranslationModelPreference
@@ -43,6 +44,7 @@ struct AppEnvironment {
         let keyOverride = overrides.string(forKey: "InworldAPIKey")
         let apiKey: @Sendable () async -> String? = { keyOverride ?? keyStore.load() }
 
+        theme = ThemePreference(defaults: defaults)
         let speechVoice = SpeechVoicePreference(defaults: defaults)
         let speechSpeed = SpeechSpeedPreference(defaults: defaults)
         let translationModel = TranslationModelPreference(defaults: defaults)
@@ -147,5 +149,19 @@ struct SpeechSpeedPreference {
     func select(_ rate: Double) {
         guard rate.isFinite else { return }
         defaults.set(min(max(rate, Self.range.lowerBound), Self.range.upperBound), forKey: Self.key)
+    }
+}
+
+@MainActor
+struct ThemePreference {
+    let defaults: UserDefaults
+    private static let key = "TranslationTheme"
+
+    var selected: ThemePreset {
+        defaults.string(forKey: Self.key).flatMap(ThemePreset.init(rawValue:)) ?? .defaultValue
+    }
+
+    func select(_ preset: ThemePreset) {
+        defaults.set(preset.rawValue, forKey: Self.key)
     }
 }

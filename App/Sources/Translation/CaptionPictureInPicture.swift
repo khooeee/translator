@@ -53,6 +53,10 @@ final class CaptionPictureInPicture: NSObject {
         sourceView.clipsToBounds = true
         sourceView.layer.cornerRadius = 12
         sourceView.videoLayer.videoGravity = .resizeAspect
+        sourceView.registerForTraitChanges([ThemePreset.self]) { [weak self] (_: SourceView, _) in
+            guard let self, !paused.withLock({ $0 }) else { return }
+            frame = nil
+        }
     }
 
     func update(phrases: [Phrase], speaking: PhraseID?, spokenWord: NSRange?, emptyText: String) {
@@ -146,7 +150,11 @@ final class CaptionPictureInPicture: NSObject {
         let renderer = sourceView.videoLayer.sampleBufferRenderer
         if renderer.requiresFlushToResumeDecoding { renderer.flush() }
         guard renderer.isReadyForMoreMediaData else { return }
-        if frame == nil { frame = CaptionFrame(content: content) }
+        if frame == nil {
+            // Floating captions always use the dark palette, even in light appearance.
+            let traits = sourceView.traitCollection.modifyingTraits { $0.userInterfaceStyle = .dark }
+            traits.performAsCurrent { frame = CaptionFrame(content: content) }
+        }
         if let buffer = frame?.makeSampleBuffer() { renderer.enqueue(buffer) }
     }
 }
