@@ -182,11 +182,12 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   can't turn thinking off, like Gemini 3.5 Flash-Lite, uses its lowest
   level, minimal.
 - **Model.** The menu's **Model** picker lists the chat models Inworld
-  offers the API key. The choice applies to both listening modes and is
-  remembered; the default is Gemini 3.5 Flash-Lite. A **Recommended**
-  switch narrows the list to the models the app recommends for live
-  translation: Gemini 3.5 Flash-Lite, Claude Haiku 5.5, and Gemini 3.8
-  Flash.
+  offers the API key, with input and output prices per million tokens
+  when the catalog lists them. The choice applies to both listening modes
+  and is remembered; the default is Gemini 3.5 Flash-Lite. A
+  **Recommended** switch narrows the list to the models the app recommends
+  for live translation: Gemini 3.5 Flash-Lite, Claude Haiku 5.5, and
+  Gemini 3.8 Flash.
 - **Fallback.** If the selected model fails before answering, Inworld
   retries the phrase on Claude Haiku 5.5. The two models come from
   different providers, so an outage at one doesn't stop translations.

@@ -11,6 +11,10 @@ extension InworldClient {
         /// The model's name at its provider.
         public let name: String
         public let provider: String
+        /// USD per million input tokens, when the catalog lists a price.
+        public let inputPricePerMillion: Double?
+        /// USD per million output tokens, when the catalog lists a price.
+        public let outputPricePerMillion: Double?
 
         /// Whether the model is one the app recommends for live translation.
         /// Matches the catalog id, or the bare model name under any provider.
@@ -32,7 +36,13 @@ extension InworldClient {
             guard entry.isSupported != false,
                   entry.endpoints?.contains("/v1/chat/completions") ?? true
             else { return nil }
-            return Model(id: entry.id, name: entry.model, provider: entry.provider)
+            return Model(
+                id: entry.id,
+                name: entry.model,
+                provider: entry.provider,
+                inputPricePerMillion: entry.pricing?.promptToken.map { $0 * 1_000_000 },
+                outputPricePerMillion: entry.pricing?.completionToken.map { $0 * 1_000_000 }
+            )
         }
     }
 }
