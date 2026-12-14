@@ -131,11 +131,6 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         tableView.reloadData()
     }
 
-    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        guard section == Self.modelsSection, case .loaded = catalogState else { return nil }
-        return String(localized: "Applies to the next translation in both listening modes.")
-    }
-
     override func numberOfSections(in tableView: UITableView) -> Int {
         2
     }
