@@ -7,7 +7,7 @@ import UIKit
 @MainActor
 final class CaptionPictureInPicture: NSObject {
     private enum Phase {
-        case idle, preparing, starting, active, stopping
+        case idle, starting, active, stopping
     }
 
     final class SourceView: UIView {
@@ -18,11 +18,10 @@ final class CaptionPictureInPicture: NSObject {
 
     let sourceView = SourceView()
     var onStateChanged: (() -> Void)?
-    var onStartFailed: (() -> Void)?
 
     var isEngaged: Bool { phase != .idle }
     var needsCaptionUpdates: Bool { automaticStartEnabled || isEngaged }
-    var showsPreview: Bool { phase == .preparing || phase == .starting }
+    var showsPreview: Bool { phase == .starting }
 
     private lazy var controller: AVPictureInPictureController = {
         let source = AVPictureInPictureController.ContentSource(
@@ -38,7 +37,6 @@ final class CaptionPictureInPicture: NSObject {
         didSet { onStateChanged?() }
     }
     private var automaticStartEnabled = false
-    private var manualStartDeadline: ContinuousClock.Instant?
     private let paused = Mutex(false)
     private var feed: Task<Void, Never>?
     private var content = CaptionFrame.Content(rows: [], emptyText: "")
@@ -73,14 +71,6 @@ final class CaptionPictureInPicture: NSObject {
         }
     }
 
-    func toggle() {
-        if isEngaged {
-            stop()
-        } else {
-            start()
-        }
-    }
-
     func setAutomaticStartEnabled(_ enabled: Bool) {
         guard automaticStartEnabled != enabled else { return }
         automaticStartEnabled = enabled
@@ -92,14 +82,6 @@ final class CaptionPictureInPicture: NSObject {
         } else {
             stopFeeding()
         }
-    }
-
-    private func start() {
-        guard sourceView.window != nil else { return }
-        manualStartDeadline = ContinuousClock.now + .seconds(3)
-        phase = .preparing
-        resetPlayback()
-        startFeeding()
     }
 
     private func startFeeding() {
@@ -116,8 +98,6 @@ final class CaptionPictureInPicture: NSObject {
 
     func stop() {
         switch phase {
-        case .preparing:
-            finish()
         case .starting:
             // AVKit can only stop after the start animation completes.
             phase = .stopping
@@ -130,7 +110,6 @@ final class CaptionPictureInPicture: NSObject {
     }
 
     private func finish() {
-        manualStartDeadline = nil
         phase = .idle
         if automaticStartEnabled {
             resetPlayback()
@@ -161,15 +140,6 @@ final class CaptionPictureInPicture: NSObject {
                   frame == nil || !layer.isReadyForDisplay || layer.sampleBufferRenderer.requiresFlushToResumeDecoding else { return }
         }
         enqueueFrame()
-        if phase == .preparing, let manualStartDeadline {
-            if layer.isReadyForDisplay, controller.isPictureInPicturePossible {
-                phase = .starting
-                controller.startPictureInPicture()
-            } else if ContinuousClock.now >= manualStartDeadline {
-                finish()
-                onStartFailed?()
-            }
-        }
     }
 
     private func enqueueFrame() {
@@ -184,16 +154,14 @@ final class CaptionPictureInPicture: NSObject {
 extension CaptionPictureInPicture: AVPictureInPictureControllerDelegate, AVPictureInPictureSampleBufferPlaybackDelegate {
     nonisolated func pictureInPictureControllerWillStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         Task { @MainActor in
-            // A system start can arrive while a manual start is waiting for a frame.
-            guard phase == .idle || phase == .preparing else { return }
-            manualStartDeadline = nil
+            // A system start can arrive while captions are still feeding.
+            guard phase == .idle else { return }
             phase = automaticStartEnabled ? .starting : .stopping
         }
     }
 
     nonisolated func pictureInPictureControllerDidStartPictureInPicture(_ pictureInPictureController: AVPictureInPictureController) {
         Task { @MainActor in
-            manualStartDeadline = nil
             if phase == .idle && !automaticStartEnabled { phase = .stopping }
             if phase == .stopping {
                 controller.stopPictureInPicture()
@@ -210,11 +178,7 @@ extension CaptionPictureInPicture: AVPictureInPictureControllerDelegate, AVPictu
     nonisolated func pictureInPictureController(
         _ pictureInPictureController: AVPictureInPictureController, failedToStartPictureInPictureWithError error: any Error
     ) {
-        Task { @MainActor in
-            let showFailure = manualStartDeadline != nil && phase != .stopping
-            finish()
-            if showFailure { onStartFailed?() }
-        }
+        Task { @MainActor in finish() }
     }
 
     nonisolated func pictureInPictureController(

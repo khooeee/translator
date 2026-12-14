@@ -32,7 +32,6 @@ final class TranslationViewController: UIViewController {
     lazy var equalListeningButtonWidths = speechButton.widthAnchor.constraint(equalTo: converseButton.widthAnchor)
     let pictureInPicture = CaptionPictureInPicture.makeIfSupported()
     let routePicker = SystemRoutePicker()
-    var pictureInPictureButton: UIBarButtonItem?
     private(set) var usesCompactLayout = false
     var applyCompactLayout: ((Bool) -> Void)?
 

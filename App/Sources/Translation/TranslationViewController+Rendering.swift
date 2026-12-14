@@ -1,4 +1,3 @@
-import AVKit
 import TranslatorCore
 import UIKit
 
@@ -16,7 +15,6 @@ extension TranslationViewController {
                 pictureInPicture.stop()
             }
         }
-        renderPictureInPictureButton()
         renderListeningButtons()
         if !status.isRunning {
             levelMeter.reset()
@@ -128,19 +126,9 @@ extension TranslationViewController {
                                 emptyText: ConnectionStatusView.describe(viewModel.status).0)
     }
 
-    func renderPictureInPictureButton() {
-        guard let pictureInPicture, let button = pictureInPictureButton else { return }
-        if pictureInPicture.isEngaged {
-            button.image = AVPictureInPictureController.pictureInPictureButtonStopImage
-            button.accessibilityLabel = String(localized: "Stop Picture in Picture")
-            button.isEnabled = true
-        } else {
-            button.image = AVPictureInPictureController.pictureInPictureButtonStartImage
-            button.accessibilityLabel = String(localized: "Start Picture in Picture")
-            let status = viewModel.status
-            button.isEnabled = status.isRunning && status != .starting && status != .interrupted
-        }
-        // Show the video inline during the system's transition to the floating window.
+    /// Show the video inline during the system's transition to the floating window.
+    func updatePictureInPictureSource() {
+        guard let pictureInPicture else { return }
         if pictureInPicture.showsPreview {
             view.insertSubview(pictureInPicture.sourceView, aboveSubview: tableView)
         } else {
