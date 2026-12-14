@@ -1,4 +1,3 @@
-import AVKit
 import TranslatorCore
 import UIKit
 
@@ -52,22 +51,8 @@ extension TranslationViewController {
         more.accessibilityLabel = String(localized: "More")
         navigationItem.rightBarButtonItem = more
 
-        guard let pictureInPicture else { return }
-        let pictureButton = UIBarButtonItem(image: AVPictureInPictureController.pictureInPictureButtonStartImage, primaryAction: UIAction { [weak self] _ in
-            guard let self, let pictureInPicture = self.pictureInPicture else { return }
-            self.updatePictureInPicture(pictureInPicture)
-            pictureInPicture.toggle()
-        })
-        pictureButton.accessibilityLabel = String(localized: "Start Picture in Picture")
-        pictureButton.isEnabled = false
-        pictureInPictureButton = pictureButton
-        navigationItem.rightBarButtonItems = [more, pictureButton]
-        pictureInPicture.onStateChanged = { [weak self] in self?.renderPictureInPictureButton() }
-        pictureInPicture.onStartFailed = { [weak self] in
-            guard let self, self.view.window?.windowScene?.activationState == .foregroundActive,
-                  self.presentedViewController == nil else { return }
-            self.showAlert(String(localized: "Picture in Picture Unavailable"), message: String(localized: "iOS couldn’t open the floating caption window."))
-        }
+        // Captions float in Picture in Picture automatically while a session runs.
+        pictureInPicture?.onStateChanged = { [weak self] in self?.updatePictureInPictureSource() }
     }
 
     func configureHeader() {
