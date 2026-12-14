@@ -222,7 +222,9 @@ saves the model and effort separately from live translation.
 **Summarize** reuses the last summary when the options match. Otherwise,
 it sends all retained original captions in order to the chosen Inworld model.
 The sheet lets you copy or regenerate the result. Closing it cancels a
-pending request. **View Last Summary** opens the last result even offline.
+pending request. When the current transcript has a summary, **⋯ → View Summary**
+appears below **Summarize** and opens it directly, even offline.
+The options screen also offers **View Last Summary** when the settings differ.
 **Save**, **Save As** and autosave keep the summary with the captions.
 New captions clear it.
 

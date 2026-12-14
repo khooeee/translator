@@ -168,7 +168,9 @@ final class SummaryOptionsViewController: UITableViewController {
         case .model: pickModel()
         case .effort: pickEffort(at: indexPath)
         case .previous:
-            if let summary = viewModel.summary { showResult(summary) }
+            if let summary = viewModel.summary {
+                SummaryViewController(summary: summary).presentSheet(from: self)
+            }
         }
     }
 
@@ -215,21 +217,12 @@ final class SummaryOptionsViewController: UITableViewController {
     private func start() {
         guard settings.model != nil else { return }
         settings.remember()
-        showResult(matchingSummary)
-    }
-
-    private func showResult(_ cached: TranscriptSummary?) {
-        let options = cached?.options ?? settings.options
         let result = SummaryViewController(
-            client: client, transcript: transcript, options: options,
-            cached: cached, canGenerate: settings.model != nil && options == settings.options
+            client: client, transcript: transcript, options: settings.options, cached: matchingSummary
         ) { [weak self] summary in
             self?.viewModel.storeSummary(summary)
             self?.refresh()
         }
-        let sheet = UINavigationController(rootViewController: result)
-        sheet.modalPresentationStyle = .pageSheet
-        sheet.sheetPresentationController?.prefersGrabberVisible = true
-        present(sheet, animated: true)
+        result.presentSheet(from: self)
     }
 }
