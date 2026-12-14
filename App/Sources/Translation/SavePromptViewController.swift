@@ -36,10 +36,9 @@ final class SavePromptViewController: UIViewController {
         heading.numberOfLines = 0
         heading.accessibilityTraits.insert(.header)
 
-        var save = TranslationTheme.primaryButtonConfiguration()
-        save.title = String(localized: "Save")
-        saveButton.configuration = save
-        saveButton.configurationUpdateHandler = TranslationTheme.updatePrimaryButtonBackground
+        TranslationTheme.configurePrimaryButton(saveButton) {
+            $0.title = String(localized: "Save")
+        }
         saveButton.addTarget(self, action: #selector(savePressed), for: .primaryActionTriggered)
 
         let cancel = makeButton(String(localized: "Cancel"), color: .label, action: #selector(cancelPressed))

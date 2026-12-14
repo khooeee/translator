@@ -30,7 +30,7 @@ final class APIKeyViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "Inworld API Key")
-        view.backgroundColor = .systemGroupedBackground
+        view.backgroundColor = TranslationTheme.canvas
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
         })
@@ -59,10 +59,9 @@ final class APIKeyViewController: UIViewController {
         statusLabel.adjustsFontForContentSizeCategory = true
         statusLabel.numberOfLines = 0
 
-        var save = TranslationTheme.primaryButtonConfiguration()
-        save.title = String(localized: "Check and Save")
-        saveButton.configuration = save
-        saveButton.configurationUpdateHandler = TranslationTheme.updatePrimaryButtonBackground
+        TranslationTheme.configurePrimaryButton(saveButton) {
+            $0.title = String(localized: "Check and Save")
+        }
         saveButton.addAction(UIAction { [weak self] _ in self?.save() }, for: .primaryActionTriggered)
 
         var remove = UIButton.Configuration.plain()

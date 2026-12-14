@@ -36,6 +36,7 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         super.viewDidLoad()
         title = String(localized: "Model")
         navigationItem.largeTitleDisplayMode = .never
+        tableView.backgroundColor = TranslationTheme.canvas
         search.searchBar.placeholder = String(localized: "Search models")
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false

@@ -15,6 +15,7 @@ final class TranslationViewController: UIViewController {
     let openModelSettings: () -> Void
     let openVoiceSettings: () -> Void
     let openSpeedSettings: () -> Void
+    let openThemeSettings: () -> Void
     let audioRouter: AudioRouter
 
     let statusView = ConnectionStatusView()
@@ -52,7 +53,8 @@ final class TranslationViewController: UIViewController {
         openAPIKeySettings: @escaping () -> Void,
         openModelSettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
-        openSpeedSettings: @escaping () -> Void
+        openSpeedSettings: @escaping () -> Void,
+        openThemeSettings: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.audioRouter = audioRouter
@@ -60,6 +62,7 @@ final class TranslationViewController: UIViewController {
         self.openModelSettings = openModelSettings
         self.openVoiceSettings = openVoiceSettings
         self.openSpeedSettings = openSpeedSettings
+        self.openThemeSettings = openThemeSettings
         super.init(nibName: nil, bundle: nil)
     }
 

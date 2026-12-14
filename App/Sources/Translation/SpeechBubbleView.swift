@@ -19,7 +19,7 @@ final class SpeechBubbleView: UIView {
         isOpaque = false
         backgroundColor = .clear
         contentMode = .redraw
-        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitLayoutDirection.self]) { (view: SpeechBubbleView, _) in
+        registerForTraitChanges([ThemePreset.self, UITraitUserInterfaceStyle.self, UITraitLayoutDirection.self]) { (view: SpeechBubbleView, _) in
             view.setNeedsDisplay()
         }
     }

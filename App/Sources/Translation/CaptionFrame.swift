@@ -99,7 +99,7 @@ struct CaptionFrame {
         UIGraphicsPushContext(context)
         defer { UIGraphicsPopContext() }
 
-        UIColor(white: 0.08, alpha: 1).setFill()
+        TranslationTheme.canvas.setFill()
         UIRectFill(CGRect(x: 0, y: 0, width: width, height: height))
         if content.rows.isEmpty {
             let text = Text(content.emptyText, size: 28, weight: .semibold, color: .white)
@@ -125,12 +125,12 @@ struct CaptionFrame {
         var y = padding
         for (index, layout) in visible.reversed().enumerated() {
             if index > 0 {
-                UIColor(white: 0.32, alpha: 1).setFill()
+                TranslationTheme.outline.setFill()
                 UIRectFill(CGRect(x: padding, y: y - rowGap / 2, width: textWidth, height: 1))
             }
             if layout.isSpeaking {
                 let highlight = CGRect(x: padding / 2, y: y - 4, width: textWidth + padding, height: layout.height + 8)
-                UIColor(red: 0.10, green: 0.25, blue: 0.44, alpha: 1).setFill()
+                TranslationTheme.original.setFill()
                 UIBezierPath(roundedRect: highlight, cornerRadius: 8).fill()
             }
             layout.original.draw(y: y, height: layout.originalHeight)
@@ -151,10 +151,10 @@ struct CaptionFrame {
         init(row: Row) {
             original = row.translation == nil
                 ? Text(row.original, size: 32, weight: .semibold, color: .white)
-                : Text(row.original, size: 24, weight: .regular, color: UIColor(white: 0.8, alpha: 1))
+                : Text(row.original, size: 24, weight: .regular, color: TranslationTheme.secondaryText)
             if let text = row.translation {
                 translation = row.isTranslating
-                    ? Text(text, size: 28, weight: .regular, color: UIColor(white: 0.8, alpha: 1))
+                    ? Text(text, size: 28, weight: .regular, color: TranslationTheme.secondaryText)
                     : Text(text, size: 32, weight: .semibold, color: .white, spokenWord: row.spokenWord)
             } else {
                 translation = nil
@@ -192,7 +192,7 @@ struct CaptionFrame {
                 .foregroundColor: color,
                 .paragraphStyle: paragraph,
             ])
-            SpokenWordHighlight.apply(spokenWord, to: caption, background: UIColor(red: 0.66, green: 0.18, blue: 0.39, alpha: 1))
+            SpokenWordHighlight.apply(spokenWord, to: caption, background: TranslationTheme.accent.withAlphaComponent(0.34))
             value = caption
             height = ceil(value.boundingRect(with: CGSize(width: CaptionFrame.textWidth, height: .greatestFiniteMagnitude),
                                              options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height)

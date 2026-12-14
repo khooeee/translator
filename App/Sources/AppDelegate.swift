@@ -39,12 +39,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         } openSpeedSettings: { [weak navigation] in
             let speed = SpeechSpeedViewController(preference: environment.speechSpeed)
             navigation?.pushViewController(speed, animated: true)
+        } openThemeSettings: { [weak navigation] in
+            let picker = ThemePickerViewController(preference: environment.theme)
+            navigation?.pushViewController(picker, animated: true)
         }
         navigation.viewControllers = [translation]
         navigation.navigationBar.prefersLargeTitles = false
         self.translation = translation
 
         let window = UIWindow(windowScene: windowScene)
+        window.traitOverrides[ThemePreset.self] = environment.theme.selected
         window.tintColor = TranslationTheme.accent
         window.rootViewController = navigation
         window.makeKeyAndVisible()

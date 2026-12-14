@@ -21,6 +21,7 @@ final class SpeechSpeedViewController: UITableViewController {
         super.viewDidLoad()
         title = String(localized: "Speed")
         navigationItem.largeTitleDisplayMode = .never
+        tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Speed")
     }
 
