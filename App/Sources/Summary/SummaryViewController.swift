@@ -3,31 +3,46 @@ import UIKit
 
 /// Shows a complete result. Closing the sheet cancels any pending request.
 final class SummaryViewController: UIViewController {
-    private let client: InworldClient
-    private let transcript: String
+    private struct Generation {
+        let client: InworldClient
+        let transcript: String
+        let onComplete: (TranscriptSummary) -> Void
+    }
+
     private let options: TranscriptSummary.Options
-    private let canGenerate: Bool
-    private let onComplete: (TranscriptSummary) -> Void
+    private let generation: Generation?
     private let textView = UITextView()
     private var result: TranscriptSummary?
     private var task: Task<Void, Never>?
 
+    /// Viewing an existing summary works offline and cannot trigger a new request.
+    init(summary: TranscriptSummary) {
+        options = summary.options
+        result = summary
+        generation = nil
+        super.init(nibName: nil, bundle: nil)
+    }
+
     init(
         client: InworldClient, transcript: String, options: TranscriptSummary.Options,
-        cached: TranscriptSummary?, canGenerate: Bool, onComplete: @escaping (TranscriptSummary) -> Void
+        cached: TranscriptSummary?, onComplete: @escaping (TranscriptSummary) -> Void
     ) {
-        self.client = client
-        self.transcript = transcript
         self.options = options
-        self.result = cached
-        self.canGenerate = canGenerate
-        self.onComplete = onComplete
+        result = cached
+        generation = Generation(client: client, transcript: transcript, onComplete: onComplete)
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    func presentSheet(from presenter: UIViewController) {
+        let sheet = UINavigationController(rootViewController: self)
+        sheet.modalPresentationStyle = .pageSheet
+        sheet.sheetPresentationController?.prefersGrabberVisible = true
+        presenter.present(sheet, animated: true)
     }
 
     override func loadView() {
@@ -69,7 +84,7 @@ final class SummaryViewController: UIViewController {
         })
         copy.accessibilityLabel = String(localized: "Copy Summary")
         var buttons = [copy]
-        if canGenerate {
+        if generation != nil {
             let regenerate = UIBarButtonItem(image: UIImage(systemName: "arrow.clockwise"), primaryAction: UIAction { [weak self] _ in
                 self?.generate()
             })
@@ -80,19 +95,19 @@ final class SummaryViewController: UIViewController {
     }
 
     private func generate() {
-        guard canGenerate, task == nil else { return }
+        guard let generation, task == nil else { return }
         navigationItem.rightBarButtonItems = nil
         textView.text = nil
         var loading = UIContentUnavailableConfiguration.loading()
         loading.text = String(localized: "Summarizing…")
         contentUnavailableConfiguration = loading
-        task = Task { [weak self, client, transcript, options] in
+        task = Task { [weak self, options] in
             do {
-                let summary = try await client.summarize(transcript, options: options)
+                let summary = try await generation.client.summarize(generation.transcript, options: options)
                 guard let self, !Task.isCancelled else { return }
                 task = nil
                 result = summary
-                onComplete(summary)
+                generation.onComplete(summary)
                 display(summary)
                 UIAccessibility.post(notification: .screenChanged, argument: textView)
             } catch {
