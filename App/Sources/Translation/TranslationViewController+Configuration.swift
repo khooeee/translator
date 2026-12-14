@@ -39,7 +39,7 @@ extension TranslationViewController {
             self?.routePicker.present()
         }
         routePicker.onDismiss = { [audioRouter] in audioRouter.outputPicked() }
-        let settings = UIMenu(title: String(localized: "Settings"), children: [
+        let settings = UIMenu(title: String(localized: "Settings"), image: UIImage(systemName: "gearshape"), children: [
             action(String(localized: "Inworld API Key"), icon: "key") { $0.openAPIKeySettings() },
             action(String(localized: "Model"), icon: "cpu") { $0.openModelSettings() },
             action(String(localized: "Voice"), icon: "waveform") { $0.openVoiceSettings() },
