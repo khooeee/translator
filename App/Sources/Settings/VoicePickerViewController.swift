@@ -55,17 +55,14 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
         definesPresentationContext = true
         navigationItem.searchController = search
         navigationItem.hidesSearchBarWhenScrolling = false
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            image: UIImage(systemName: "line.3.horizontal.decrease.circle"),
-            menu: VoiceFilterMenu.make(
-                filter: { [weak self] in self?.filter ?? VoiceFilter() },
-                voices: { [weak self] in self?.voices ?? [] },
-                onChange: { [weak self] update in
-                    guard let self else { return }
-                    update(&self.filter)
-                    self.renderCatalog()
-                }
-            )
+        navigationItem.rightBarButtonItem = VoiceFilterMenu.makeButton(
+            filter: { [weak self] in self?.filter ?? VoiceFilter() },
+            voices: { [weak self] in self?.voices ?? [] },
+            onChange: { [weak self] update in
+                guard let self else { return }
+                update(&self.filter)
+                self.renderCatalog()
+            }
         )
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Voice")
         loadVoices()

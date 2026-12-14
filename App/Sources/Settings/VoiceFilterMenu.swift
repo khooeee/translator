@@ -1,30 +1,75 @@
 import TranslatorCore
 import UIKit
 
-/// The voice picker's filter menu. Rebuilt each time it opens, so the language
-/// list and checkmarks reflect the catalog and current filter as they are now.
+/// Builds the voice filters on opening and keeps the Tags submenu in sync while open.
 @MainActor
 enum VoiceFilterMenu {
     typealias FilterUpdate = (inout VoiceFilter) -> Void
+    private static let tagsID = UIMenu.Identifier("voiceFilter.tags")
+    private static let allTagsID = UIAction.Identifier("voiceFilter.allTags")
+    private static let clearID = UIAction.Identifier("voiceFilter.clear")
 
-    static func make(
+    static func makeButton(
         filter: @escaping () -> VoiceFilter,
         voices: @escaping () -> [InworldClient.Voice],
         onChange: @escaping (FilterUpdate) -> Void
-    ) -> UIMenu {
-        UIMenu(options: .displayInline, children: [
+    ) -> UIBarButtonItem {
+        let button = UIButton(configuration: .plain())
+        button.configuration?.image = UIImage(systemName: "line.3.horizontal.decrease.circle")
+        button.accessibilityLabel = String(localized: "Filter Voices")
+        button.showsMenuAsPrimaryAction = true
+        let onTagChange: (FilterUpdate) -> Void = { [weak button] update in
+            onChange(update)
+            let current = filter()
+            // UIKit supplies a mutable copy for each visible level, including the parent.
+            button?.contextMenuInteraction?.updateVisibleMenu { menu in
+                refreshTagSelection(in: menu, filter: current)
+                return menu
+            }
+        }
+        button.menu = UIMenu(children: [
             UIDeferredMenuElement.uncached { completion in
-                completion(elements(filter: filter(), voices: voices(), onChange: onChange))
+                completion(elements(filter: filter(), voices: voices(), onChange: onChange, onTagChange: onTagChange))
             },
         ])
+        return UIBarButtonItem(customView: button)
+    }
+
+    private static func tagID(_ tag: String) -> UIAction.Identifier {
+        UIAction.Identifier("voiceFilter.tag.\(tag)")
+    }
+
+    private static func refreshTagSelection(in menu: UIMenu, filter: VoiceFilter) {
+        if menu.identifier == tagsID {
+            menu.subtitle = tagSubtitle(filter.tags)
+            let selected = filter.tags.isEmpty ? [allTagsID] : Set(filter.tags.map(tagID))
+            for case let action as UIAction in menu.children {
+                action.state = selected.contains(action.identifier) ? .on : .off
+            }
+            return
+        }
+        for child in menu.children {
+            if let submenu = child as? UIMenu {
+                refreshTagSelection(in: submenu, filter: filter)
+            } else if let action = child as? UIAction, action.identifier == clearID {
+                action.attributes = filter.isActive ? [] : .hidden
+            }
+        }
     }
 
     private static func elements(
         filter: VoiceFilter,
         voices: [InworldClient.Voice],
-        onChange: @escaping (FilterUpdate) -> Void
+        onChange: @escaping (FilterUpdate) -> Void,
+        onTagChange: @escaping (FilterUpdate) -> Void
     ) -> [UIMenuElement] {
-        var children: [UIMenuElement] = [
+        let clear = UIAction(
+            title: String(localized: "Clear Filters"),
+            image: UIImage(systemName: "xmark.circle"),
+            identifier: clearID,
+            attributes: filter.isActive ? [] : .hidden
+        ) { _ in onChange { $0.clear() } }
+        return [
             submenu(String(localized: "Language"), icon: "globe", options: languageOptions(filter: filter, voices: voices, onChange: onChange)),
             submenu(String(localized: "Gender"), icon: "person", options: valueOptions(
                 filter: filter,
@@ -48,22 +93,9 @@ enum VoiceFilterMenu {
                 ],
                 onChange: onChange
             )),
-            submenu(
-                String(localized: "Tags"),
-                icon: "tag",
-                options: tagOptions(filter: filter, voices: voices, onChange: onChange),
-                multiSelect: true,
-                subtitle: tagSubtitle(filter.tags)
-            ),
+            tagMenu(filter: filter, voices: voices, onChange: onTagChange),
+            UIMenu(options: .displayInline, children: [clear]),
         ]
-        if filter.isActive {
-            children.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: String(localized: "Clear Filters"), image: UIImage(systemName: "xmark.circle")) { _ in
-                    onChange { $0.clear() }
-                },
-            ]))
-        }
-        return children
     }
 
     private static func languageOptions(
@@ -87,21 +119,28 @@ enum VoiceFilterMenu {
         return options
     }
 
-    private static func tagOptions(
+    private static func tagMenu(
         filter: VoiceFilter,
         voices: [InworldClient.Voice],
         onChange: @escaping (FilterUpdate) -> Void
-    ) -> [UIAction] {
+    ) -> UIMenu {
         let tags = Set(voices.flatMap { $0.tags ?? [] }).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        var options = [option(String(localized: "All"), isOn: filter.tags.isEmpty, attributes: .keepsMenuPresented) {
+        let all = UIAction(title: String(localized: "All"), identifier: allTagsID, attributes: .keepsMenuPresented) { _ in
             onChange { $0.tags = [] }
-        }]
-        options += tags.map { tag in
-            option(tag, isOn: filter.tags.contains(tag), attributes: .keepsMenuPresented) {
+        }
+        let options = tags.map { tag in
+            UIAction(title: tag, identifier: tagID(tag), attributes: .keepsMenuPresented) { _ in
                 onChange { $0.tags.formSymmetricDifference([tag]) }
             }
         }
-        return options
+        let menu = UIMenu(
+            title: String(localized: "Tags"),
+            image: UIImage(systemName: "tag"),
+            identifier: tagsID,
+            children: [all] + options
+        )
+        refreshTagSelection(in: menu, filter: filter)
+        return menu
     }
 
     private static func tagSubtitle(_ tags: Set<String>) -> String? {
@@ -133,29 +172,13 @@ enum VoiceFilterMenu {
         return options
     }
 
-    private static func submenu(
-        _ title: String,
-        icon: String,
-        options: [UIAction],
-        multiSelect: Bool = false,
-        subtitle: String? = nil
-    ) -> UIMenu {
-        let menu = UIMenu(
-            title: title,
-            image: UIImage(systemName: icon),
-            options: multiSelect ? [] : .singleSelection,
-            children: options
-        )
-        menu.subtitle = subtitle ?? (multiSelect ? nil : options.first { $0.state == .on }?.title)
+    private static func submenu(_ title: String, icon: String, options: [UIAction]) -> UIMenu {
+        let menu = UIMenu(title: title, image: UIImage(systemName: icon), options: .singleSelection, children: options)
+        menu.subtitle = options.first { $0.state == .on }?.title
         return menu
     }
 
-    private static func option(
-        _ title: String,
-        isOn: Bool,
-        attributes: UIMenuElement.Attributes = [],
-        select: @escaping () -> Void
-    ) -> UIAction {
-        UIAction(title: title, attributes: attributes, state: isOn ? .on : .off) { _ in select() }
+    private static func option(_ title: String, isOn: Bool, select: @escaping () -> Void) -> UIAction {
+        UIAction(title: title, state: isOn ? .on : .off) { _ in select() }
     }
 }
