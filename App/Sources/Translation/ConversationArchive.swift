@@ -10,6 +10,12 @@ struct ConversationArchive: Sendable {
     private struct FileContents: Codable {
         let version: Int
         let captions: [Caption]
+        let summary: TranscriptSummary?
+    }
+
+    // A future summary format should never make the captions unreadable.
+    private struct CaptionsOnly: Decodable {
+        let captions: [Caption]
     }
 
     private struct FileVersion: Decodable {
@@ -100,6 +106,7 @@ struct ConversationArchive: Sendable {
 
     private static let version = 2
     private let captions: [Caption]
+    let summary: TranscriptSummary?
 
     var isEmpty: Bool { captions.isEmpty }
     var captionCount: Int { captions.count }
@@ -110,8 +117,9 @@ struct ConversationArchive: Sendable {
         return text.isEmpty ? fallback : text
     }
 
-    init(phrases: [Phrase]) {
+    init(phrases: [Phrase], summary: TranscriptSummary?) {
         captions = phrases.compactMap(Caption.archive)
+        self.summary = summary
     }
 
     init(data: Data, maxPhrases: Int) throws {
@@ -121,8 +129,15 @@ struct ConversationArchive: Sendable {
         switch version {
         case 1:
             loaded = try decoder.decode(LegacyFileContents.self, from: data).captions.map(\.upgraded)
+            summary = nil
         case Self.version:
-            loaded = try decoder.decode(FileContents.self, from: data).captions
+            if let file = try? decoder.decode(FileContents.self, from: data) {
+                loaded = file.captions
+                summary = file.summary
+            } else {
+                loaded = try decoder.decode(CaptionsOnly.self, from: data).captions
+                summary = nil
+            }
         default:
             throw FileError.unsupportedVersion
         }
@@ -133,7 +148,7 @@ struct ConversationArchive: Sendable {
     func encoded() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(FileContents(version: Self.version, captions: captions))
+        return try encoder.encode(FileContents(version: Self.version, captions: captions, summary: summary))
     }
 
     /// The file's JSON with `fields` added beside the captions.

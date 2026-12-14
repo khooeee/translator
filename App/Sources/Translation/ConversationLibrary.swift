@@ -83,22 +83,22 @@ struct ConversationLibrary: Sendable {
     /// Saves under a chosen name, replacing any file already there.
     func write(
         named name: String,
-        phrases: [Phrase],
+        archive: ConversationArchive,
         mode: ListeningMode,
         at date: Date = .now,
         maxPhrases: Int = ConversationArchive.maxCaptions
     ) throws -> Entry {
-        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
+        let document = ConversationDocument(archive: archive, mode: mode, savedAt: date)
         return try save(document, to: url(named: name), maxPhrases: maxPhrases)
     }
 
     /// Replaces the captions in place. The file name and original save time stay.
-    func overwrite(_ url: URL, phrases: [Phrase], mode: ListeningMode, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
+    func overwrite(_ url: URL, archive: ConversationArchive, mode: ListeningMode, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
         guard FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
         let existing = try Data(contentsOf: url)
         let previous = try ConversationDocument(data: existing, maxPhrases: maxPhrases)
         let savedAt = previous.savedAt ?? modificationDate(of: url) ?? .now
-        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: savedAt)
+        let document = ConversationDocument(archive: archive, mode: mode, savedAt: savedAt)
         return try save(document, to: url, maxPhrases: maxPhrases)
     }
 

@@ -15,6 +15,7 @@ extension InworldClient {
         public let inputPricePerMillion: Double?
         /// USD per million output tokens, when the catalog lists a price.
         public let outputPricePerMillion: Double?
+        public let reasoningEfforts: [ReasoningEffort]
 
         /// Whether the model is one the app recommends for live translation.
         /// Matches the catalog id, or the bare model name under any provider.
@@ -41,8 +42,19 @@ extension InworldClient {
                 name: entry.model,
                 provider: entry.provider,
                 inputPricePerMillion: entry.pricing?.promptToken.map { $0 * 1_000_000 },
-                outputPricePerMillion: entry.pricing?.completionToken.map { $0 * 1_000_000 }
+                outputPricePerMillion: entry.pricing?.completionToken.map { $0 * 1_000_000 },
+                reasoningEfforts: entry.spec?.capabilities?.efforts ?? []
             )
         }
+    }
+}
+
+private extension InworldClient.ModelPage.Spec.Capabilities {
+    var efforts: [ReasoningEffort] {
+        guard reasoning != false, let capability = reasoningCapability, capability.supported != false,
+              let levels = capability.supportedLevels else { return [] }
+        // List models uses EFFORT_XHIGH, while completions accept xhigh.
+        let supported = Set(levels.map { String($0.lowercased().trimmingPrefix("effort_")) })
+        return ReasoningEffort.allCases.filter { supported.contains($0.rawValue) }
     }
 }

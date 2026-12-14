@@ -11,6 +11,7 @@ final class TranslationViewController: UIViewController {
     }
 
     let viewModel: TranslationViewModel
+    let client: InworldClient
     let openAPIKeySettings: () -> Void
     let openModelSettings: () -> Void
     let openVoiceSettings: () -> Void
@@ -50,6 +51,7 @@ final class TranslationViewController: UIViewController {
     init(
         viewModel: TranslationViewModel,
         audioRouter: AudioRouter,
+        client: InworldClient,
         openAPIKeySettings: @escaping () -> Void,
         openModelSettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
@@ -58,6 +60,7 @@ final class TranslationViewController: UIViewController {
     ) {
         self.viewModel = viewModel
         self.audioRouter = audioRouter
+        self.client = client
         self.openAPIKeySettings = openAPIKeySettings
         self.openModelSettings = openModelSettings
         self.openVoiceSettings = openVoiceSettings

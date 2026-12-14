@@ -6,16 +6,21 @@ extension InworldClient {
     /// Sends `body` as a JSON POST and returns the streamed reply once the
     /// status says the request was accepted.
     func post(_ body: some Encodable, to url: URL, accept: String? = nil) async throws -> URLSession.AsyncBytes {
+        let request = try await postRequest(body, to: url, accept: accept)
+        let (bytes, response) = try await session.bytes(for: request)
+        // Failures before the first chunk arrive as a normal HTTP error.
+        try Self.requireOK(response)
+        return bytes
+    }
+
+    func postRequest(_ body: some Encodable, to url: URL, accept: String?) async throws -> URLRequest {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = "POST"
         request.setValue(try await authorization(), forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let accept { request.setValue(accept, forHTTPHeaderField: "Accept") }
         request.httpBody = try JSONEncoder().encode(body)
-        let (bytes, response) = try await session.bytes(for: request)
-        // Failures before the first chunk arrive as a normal HTTP error.
-        try Self.requireOK(response)
-        return bytes
+        return request
     }
 
     /// Throws the matching service error for anything but HTTP 200.

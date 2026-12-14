@@ -5,6 +5,7 @@ import TranslatorCore
 struct ConversationAutosave: Sendable {
     struct Snapshot: Sendable {
         var phrases: [Phrase]
+        var summary: TranscriptSummary?
         var mode: ListeningMode
         var openFileURL: URL? = nil
         var hasUnsavedChanges = true
@@ -44,7 +45,7 @@ struct ConversationAutosave: Sendable {
 
     /// Writes settled captions and the identity of the file they belong to.
     func write(_ snapshot: Snapshot) {
-        let archive = ConversationArchive(phrases: snapshot.phrases)
+        let archive = ConversationArchive(phrases: snapshot.phrases, summary: snapshot.summary)
         guard !archive.isEmpty || snapshot.openFileURL != nil else {
             remove()
             return

@@ -3,7 +3,7 @@ import Foundation
 extension TranslationViewModel {
     /// The settled captions on screen, as they would be saved.
     var archive: ConversationArchive {
-        ConversationArchive(phrases: phrases)
+        ConversationArchive(phrases: phrases, summary: summary)
     }
 
     var shouldConfirmDiscard: Bool {

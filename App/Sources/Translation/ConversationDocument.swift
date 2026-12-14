@@ -7,10 +7,6 @@ struct ConversationDocument: Sendable {
     var mode: ListeningMode?
     var savedAt: Date?
 
-    init(phrases: [Phrase], mode: ListeningMode, savedAt: Date) {
-        self.init(archive: ConversationArchive(phrases: phrases), mode: mode, savedAt: savedAt)
-    }
-
     init(archive: ConversationArchive, mode: ListeningMode?, savedAt: Date?) {
         self.archive = archive
         self.mode = mode
