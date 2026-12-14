@@ -311,7 +311,8 @@ Off by default; the setting is remembered. When it is on:
   overwrites the open file; with none open it asks for a name, like
   **⋯ → Save As…**, which offers to replace a file that already has it. **⋯ → Open…** reopens a saved file
   while the app is stopped and asks before replacing captions on screen.
-  In **Open**, tap **More** to expand a title longer than three lines
+  In **Open**, a **Summary** label marks files with a saved summary.
+  Tap **More** to expand a title longer than three lines
   and **Less** to collapse it. With a file open in portrait, tap its title
   to see **File Info**. It shows the full name, current mode, caption count,
   and last save time when available. It also flags unsaved changes.

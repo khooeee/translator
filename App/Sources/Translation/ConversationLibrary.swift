@@ -10,6 +10,7 @@ struct ConversationLibrary: Sendable {
         var savedAt: Date
         var mode: ListeningMode?
         var captionCount: Int
+        var hasSummary: Bool
 
         var id: URL { url }
     }
@@ -135,7 +136,7 @@ struct ConversationLibrary: Sendable {
         let modified = modificationDate(of: url) ?? .now
         let name = url.deletingPathExtension().lastPathComponent
         guard let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else {
-            return Entry(url: url, title: name, savedAt: modified, mode: nil, captionCount: 0)
+            return Entry(url: url, title: name, savedAt: modified, mode: nil, captionCount: 0, hasSummary: false)
         }
         let savedAt = document.savedAt ?? modified
         let title = Self.title(forFileNamed: name, archive: document.archive, fallback: Self.stamp(for: savedAt))
@@ -144,7 +145,8 @@ struct ConversationLibrary: Sendable {
             title: title,
             savedAt: savedAt,
             mode: document.mode,
-            captionCount: document.archive.captionCount
+            captionCount: document.archive.captionCount,
+            hasSummary: document.archive.summary != nil
         )
     }
 
