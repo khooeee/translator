@@ -17,7 +17,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
             "anthropic/claude-haiku-5-5",
             "google-ai-studio/gemini-3.8-flash",
         ]
-        public static let defaultSpeakingRate = 1.0
+        public static let defaultSpeakingRate = 1.25
         /// The speeds the service accepts, from slowest to fastest.
         public static let speakingRateRange: ClosedRange<Double> = 0.5...1.5
 
