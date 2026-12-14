@@ -18,9 +18,9 @@ extension TranslationViewModel {
 
         var icon: String {
             switch self {
-            case .original: "text.quote"
-            case .translation: "doc.on.doc"
-            case .both: "doc.on.clipboard"
+            case .original: "bubble.left"
+            case .translation: "bubble.right"
+            case .both: "bubble.left.and.bubble.right"
             }
         }
 
