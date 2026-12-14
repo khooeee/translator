@@ -18,9 +18,37 @@ extension InworldClient {
             nextPage = page.nextPageToken.flatMap { $0.isEmpty ? nil : $0 }
             if let nextPage, !seenPageTokens.insert(nextPage).inserted { throw ServiceError.invalidResponse }
         } while nextPage != nil
-        return voices.values.sorted {
+        let catalog = voices.values.sorted {
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+        }
+        return await mergingLegacyTags(catalog, authorization: authorization)
+    }
+
+    /// The Voice API leaves most system-voice tags empty, but the deprecated
+    /// TTS voice list still describes them (`energetic`, `warm`, …). Tags are
+    /// merged in by voice ID; if that endpoint fails the catalog still loads,
+    /// just with fewer tag filters.
+    private func mergingLegacyTags(_ voices: [Voice], authorization: String) async -> [Voice] {
+        struct LegacyPage: Decodable {
+            struct Entry: Decodable {
+                let voiceId: String
+                let tags: [String]?
+            }
+            let voices: [Entry]?
+        }
+        guard let data = try? await getData(path: "/tts/v1/voices", query: [], authorization: authorization),
+              let page = try? JSONDecoder().decode(LegacyPage.self, from: data) else { return voices }
+        var tagsByID: [String: [String]] = [:]
+        for entry in page.voices ?? [] {
+            if let tags = entry.tags, !tags.isEmpty { tagsByID[entry.voiceId] = tags }
+        }
+        guard !tagsByID.isEmpty else { return voices }
+        return voices.map { voice in
+            guard let extra = tagsByID[voice.id] else { return voice }
+            var merged = voice
+            merged.tags = Array(Set((voice.tags ?? []) + extra)).sorted()
+            return merged
         }
     }
 

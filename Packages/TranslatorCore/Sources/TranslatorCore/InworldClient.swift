@@ -74,7 +74,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
         public let languageCode: String?
         public let gender: String?
         public let ageGroup: String?
-        public let tags: [String]?
+        public internal(set) var tags: [String]?
         public let categories: [String]?
         public let source: String?
         public let description: String?
