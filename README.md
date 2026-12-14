@@ -84,7 +84,7 @@ Steps:
 
 3. Run the **Translator** scheme on your iPhone.
 
-4. In the app, open **⋯ → Inworld API Key** and paste the Base64 key from the Portal.
+4. In the app, open **⋯ → Settings → Inworld API Key** and paste the Base64 key from the Portal.
    Then tap **Check and Save**.
    - The app checks the key with Inworld before saving it.
    - A rejected key is not saved.
@@ -181,7 +181,7 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   translation starts streaming without a reasoning pass. A model that
   can't turn thinking off, like Gemini 3.5 Flash-Lite, uses its lowest
   level, minimal.
-- **Model.** The menu's **Model** picker lists the chat models Inworld
+- **Model.** **⋯ → Settings → Model** lists the chat models Inworld
   offers the API key, with input and output prices per million tokens
   when the catalog lists them. The choice applies to both listening modes
   and is remembered; the default is Gemini 3.5 Flash-Lite. A
@@ -240,10 +240,10 @@ Off by default; the setting is remembered. When it is on:
   output port, and the app reapplies it after route changes. Audio
   streams from `/tts/v1/voice:stream` as raw 24 kHz PCM and starts playing
   with the first chunk.
-- **Speed.** **⋯ → Speed** sets how fast translations are spoken, from 0.5×
+- **Speed.** **⋯ → Settings → Speed** sets how fast translations are spoken, from 0.5×
   to 1.5×. The default is 1× and the choice is remembered. A change applies
   to the next phrase spoken.
-- **Voice and cost.** **⋯ → Voice** opens the Inworld voice catalog. The app
+- **Voice and cost.** **⋯ → Settings → Voice** opens the Inworld voice catalog. The app
   remembers your selection and defaults to Ashley. You can preview voices
   while listening is stopped. Synthesis uses `inworld-tts-2-flash` with the
   target language sent explicitly. Billed at about $15 per million characters.
