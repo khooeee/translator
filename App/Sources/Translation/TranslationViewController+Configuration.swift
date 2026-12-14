@@ -35,17 +35,17 @@ extension TranslationViewController {
         let copy = UIMenu(options: .displayInline, children: TranslationViewModel.TranscriptContent.allCases.map { content in
             action(content.copyTitle, icon: content.icon) { $0.copy($0.viewModel.transcript(content)) }
         })
-        let settings = UIMenu(options: .displayInline, children: [
+        let audio = AudioRouteMenu.make(router: audioRouter) { [weak self] in
+            self?.routePicker.present()
+        }
+        routePicker.onDismiss = { [audioRouter] in audioRouter.outputPicked() }
+        let settings = UIMenu(title: String(localized: "Settings"), children: [
             action(String(localized: "Inworld API Key"), icon: "key") { $0.openAPIKeySettings() },
             action(String(localized: "Model"), icon: "cpu") { $0.openModelSettings() },
             action(String(localized: "Voice"), icon: "waveform") { $0.openVoiceSettings() },
             action(String(localized: "Speed"), icon: "speedometer") { $0.openSpeedSettings() },
         ])
-        let audio = AudioRouteMenu.make(router: audioRouter) { [weak self] in
-            self?.routePicker.present()
-        }
-        routePicker.onDismiss = { [audioRouter] in audioRouter.outputPicked() }
-        let menu = UIMenu(children: [conversation, copy, settings, audio])
+        let menu = UIMenu(children: [conversation, copy, audio, settings])
         let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.preferredMenuElementOrder = .fixed
         more.accessibilityLabel = String(localized: "More")
