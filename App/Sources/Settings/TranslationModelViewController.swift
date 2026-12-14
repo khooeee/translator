@@ -126,10 +126,33 @@ final class TranslationModelViewController: UITableViewController {
         let model = visibleModels[indexPath.row]
         var content = UIListContentConfiguration.subtitleCell()
         content.text = model.name
-        content.secondaryText = model.provider
+        content.secondaryText = secondaryText(for: model)
+        content.secondaryTextProperties.numberOfLines = 0
         cell.contentConfiguration = content
         cell.showsSelection(model.id == selectedID)
         return cell
+    }
+
+    private func secondaryText(for model: Model) -> String {
+        guard let prices = priceSummary(for: model) else { return model.provider }
+        return "\(model.provider)\n\(prices)"
+    }
+
+    /// "$0.30 input · $2.50 output per 1M tokens", omitting an unpriced side.
+    private func priceSummary(for model: Model) -> String? {
+        var parts: [String] = []
+        if let input = model.inputPricePerMillion {
+            parts.append(String(localized: "\(formatPrice(input)) input"))
+        }
+        if let output = model.outputPricePerMillion {
+            parts.append(String(localized: "\(formatPrice(output)) output"))
+        }
+        guard !parts.isEmpty else { return nil }
+        return String(localized: "\(parts.joined(separator: " · ")) per 1M tokens")
+    }
+
+    private func formatPrice(_ usd: Double) -> String {
+        usd.formatted(.currency(code: "USD").precision(.fractionLength(2...4)))
     }
 
     /// The "Recommended only" switch above the model list.

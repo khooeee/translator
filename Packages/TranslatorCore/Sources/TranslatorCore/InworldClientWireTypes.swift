@@ -22,6 +22,13 @@ extension InworldClient {
             /// Omitted when false.
             let isSupported: Bool?
             let endpoints: [String]?
+            let pricing: Pricing?
+        }
+
+        /// USD per token, as listed by Inworld.
+        struct Pricing: Decodable {
+            let promptToken: Double?
+            let completionToken: Double?
         }
 
         let models: [Entry]
