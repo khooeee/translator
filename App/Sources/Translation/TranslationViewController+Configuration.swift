@@ -32,7 +32,7 @@ extension TranslationViewController {
             action(String(localized: "Save"), icon: "square.and.arrow.down") { $0.saveCurrentFile() },
             action(String(localized: "Save As…"), icon: "square.and.arrow.down.on.square") { $0.saveAsNewFile() },
         ])
-        let copy = UIMenu(options: .displayInline, children: TranslationViewModel.TranscriptContent.allCases.map { content in
+        let copy = UIMenu(title: String(localized: "Copy"), children: TranslationViewModel.TranscriptContent.allCases.map { content in
             action(content.copyTitle, icon: content.icon) { $0.copy($0.viewModel.transcript(content)) }
         })
         let audio = AudioRouteMenu.make(router: audioRouter) { [weak self] in
