@@ -11,6 +11,14 @@ extension InworldClient {
         /// The model's name at its provider.
         public let name: String
         public let provider: String
+
+        /// Whether the model is one the app recommends for live translation.
+        /// Matches the catalog id, or the bare model name under any provider.
+        public var isRecommended: Bool {
+            InworldClient.Configuration.recommendedTranslationModels.contains {
+                $0 == id || $0.hasSuffix("/\(name)")
+            }
+        }
     }
 
     /// The chat models Inworld lists for this account's key, in catalog order.
