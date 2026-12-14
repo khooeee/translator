@@ -1,7 +1,7 @@
 import Foundation
 import TranslatorCore
 
-/// The choices on the Summarize screen. Only Go commits a model and effort.
+/// The model and effort are saved when the user taps Summarize.
 @MainActor
 struct SummarySettings {
     let preference: ModelPreference
