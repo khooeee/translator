@@ -1,6 +1,29 @@
 import UIKit
 
 extension TranslationViewController {
+    func showFileTitle() {
+        guard let title = viewModel.openFileTitle else { return }
+        let text = UITextView()
+        text.text = title
+        text.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .body))
+        text.adjustsFontForContentSizeCategory = true
+        text.isEditable = false
+        text.backgroundColor = TranslationTheme.canvas
+        text.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+
+        let details = UIViewController()
+        details.title = String(localized: "File Name")
+        details.view = text
+        details.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak details] _ in
+            details?.dismiss(animated: true)
+        })
+        let sheet = UINavigationController(rootViewController: details)
+        sheet.modalPresentationStyle = .pageSheet
+        sheet.sheetPresentationController?.detents = [.custom { min(220, $0.maximumDetentValue) }, .large()]
+        sheet.sheetPresentationController?.prefersGrabberVisible = true
+        present(sheet, animated: true)
+    }
+
     func startNewFile() {
         replaceScreen { $0.viewModel.clear() }
     }

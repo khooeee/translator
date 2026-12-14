@@ -3,18 +3,14 @@ import UIKit
 
 extension TranslationViewController {
     func configureNavigationItems() {
+        let titleFont = TranslationTheme.rounded(.systemFont(ofSize: 19, weight: .bold))
         let appearance = UINavigationBarAppearance()
         appearance.configureWithTransparentBackground()
         appearance.titleTextAttributes = [
-            .font: TranslationTheme.rounded(.systemFont(ofSize: 19, weight: .bold)),
+            .font: titleFont,
             .foregroundColor: TranslationTheme.accent,
         ]
-        if #available(iOS 26, *) {
-            appearance.subtitleTextAttributes = [
-                .font: TranslationTheme.rounded(.systemFont(ofSize: 13, weight: .medium)),
-                .foregroundColor: TranslationTheme.secondaryText,
-            ]
-        }
+        configureFileTitle(font: titleFont)
         navigationItem.standardAppearance = appearance
         navigationItem.scrollEdgeAppearance = appearance
         // The title shows the open file's name; screens pushed from here go back to the app.
@@ -54,6 +50,29 @@ extension TranslationViewController {
 
         // Captions float in Picture in Picture automatically while a session runs.
         pictureInPicture?.onStateChanged = { [weak self] in self?.updatePictureInPictureSource() }
+    }
+
+    private func configureFileTitle(font: UIFont) {
+        var configuration = UIButton.Configuration.plain()
+        Self.addChevron(to: &configuration)
+        configuration.contentInsets = .zero
+        configuration.baseForegroundColor = TranslationTheme.accent
+        configuration.titleAlignment = .center
+        configuration.titleLineBreakMode = .byTruncatingTail
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = font
+            return attributes
+        }
+        configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = TranslationTheme.rounded(.systemFont(ofSize: 13, weight: .medium))
+            attributes.foregroundColor = TranslationTheme.secondaryText
+            return attributes
+        }
+        fileTitleButton.configuration = configuration
+        fileTitleButton.accessibilityHint = String(localized: "Shows the full file name.")
+        fileTitleButton.addAction(UIAction { [weak self] _ in self?.showFileTitle() }, for: .primaryActionTriggered)
     }
 
     func configureHeader() {
@@ -118,7 +137,7 @@ extension TranslationViewController {
         button.addAction(UIAction { [weak self] _ in self?.openLanguagePicker(mode) }, for: .primaryActionTriggered)
     }
 
-    /// A trailing chevron, for buttons that open a list of languages.
+    /// A trailing chevron for titles that reveal more information.
     private static func addChevron(to configuration: inout UIButton.Configuration) {
         configuration.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
         configuration.imagePlacement = .trailing

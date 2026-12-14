@@ -63,15 +63,21 @@ extension TranslationViewController {
     /// The open file's name, or the app's, with “Edited” beneath while the file
     /// has unsaved changes. In iPhone landscape the languages take its place.
     func renderTitle() {
-        let name = viewModel.openFileTitle ?? String(localized: "Translator")
-        let edited = viewModel.openFileURL != nil && viewModel.hasUnsavedChanges
+        let fileTitle = viewModel.openFileTitle
+        let name = fileTitle ?? String(localized: "Translator")
         guard usesCompactLayout else {
-            navigationItem.titleView = nil
             navigationItem.title = name
-            setTitleSubtitle(edited ? String(localized: "Edited") : nil)
+            guard let fileTitle else {
+                navigationItem.titleView = nil
+                return
+            }
+            fileTitleButton.configuration?.title = fileTitle
+            if #available(iOS 26, *) {
+                fileTitleButton.configuration?.subtitle = viewModel.hasUnsavedChanges ? String(localized: "Edited") : nil
+            }
+            navigationItem.titleView = fileTitleButton
             return
         }
-        setTitleSubtitle(nil)
         if viewModel.canChangeLanguages {
             navigationItem.title = name
             navigationItem.titleView = compactLanguageButton
@@ -87,11 +93,6 @@ extension TranslationViewController {
 
     private var sourceLanguageName: String {
         viewModel.sourceLanguage?.name() ?? LanguagePickerViewController.autoDetectTitle
-    }
-
-    private func setTitleSubtitle(_ subtitle: String?) {
-        guard #available(iOS 26, *) else { return }
-        navigationItem.subtitle = subtitle
     }
 
     /// Switches between speech bubbles and the reading view.
