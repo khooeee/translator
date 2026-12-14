@@ -216,15 +216,15 @@ The language starts at **To**. Changing it here only affects the summary.
 The model picker has its own **Recommended** filter for Gemini 4 Neon
 (default), Claude Opus 5.5 and GPT-6.3 Astra. **Effort** shows the levels
 Inworld offers for the selected model, defaulting to **Extra High** when
-available. Higher effort can take longer and cost more. **Go** remembers
-the summary model and its effort separately from live translation.
+available. Higher effort can take longer and cost more. Tapping **Summarize**
+saves the model and effort separately from live translation.
 
-**Go** sends all retained original captions in order to the chosen Inworld
-model. The sheet lets you copy or regenerate the result. Closing it cancels
-a pending request. **View Last Summary** opens the last result even offline.
-**Go** also reuses it when the options match. **Save** and **Save As**
-include that result with the captions. It also survives autosave. New
-captions clear it.
+**Summarize** reuses the last summary when the options match. Otherwise,
+it sends all retained original captions in order to the chosen Inworld model.
+The sheet lets you copy or regenerate the result. Closing it cancels a
+pending request. **View Last Summary** opens the last result even offline.
+**Save**, **Save As** and autosave keep the summary with the captions.
+New captions clear it.
 
 ### Spoken translations
 

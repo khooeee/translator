@@ -21,9 +21,9 @@ final class SummaryOptionsViewController: UITableViewController {
     private var models: [InworldClient.Model] = []
     private var loadError: String?
     private var loadTask: Task<Void, Never>?
-    private let go = UIButton(configuration: .filled())
+    private let summarizeButton = UIButton(configuration: .filled())
 
-    /// When Go already opens this summary, a separate link would be redundant.
+    /// When Summarize already opens this summary, a separate link would be redundant.
     private var matchingSummary: TranscriptSummary? {
         guard settings.model != nil, let summary = viewModel.summary, summary.options == settings.options else { return nil }
         return summary
@@ -49,12 +49,12 @@ final class SummaryOptionsViewController: UITableViewController {
         title = String(localized: "Summarize")
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Option")
-        TranslationTheme.configurePrimaryButton(go) {
-            $0.title = String(localized: "Go")
+        TranslationTheme.configurePrimaryButton(summarizeButton) {
+            $0.title = String(localized: "Summarize")
         }
-        go.addAction(UIAction { [weak self] _ in self?.start() }, for: .primaryActionTriggered)
+        summarizeButton.addAction(UIAction { [weak self] _ in self?.start() }, for: .primaryActionTriggered)
         let footer = UIView()
-        footer.addSubview(go)
+        footer.addSubview(summarizeButton)
         tableView.tableFooterView = footer
         loadModels()
     }
@@ -63,8 +63,8 @@ final class SummaryOptionsViewController: UITableViewController {
         super.viewDidLayoutSubviews()
         guard let footer = tableView.tableFooterView else { return }
         let frame = tableView.readableContentGuide.layoutFrame
-        let height = max(52, go.intrinsicContentSize.height)
-        go.frame = CGRect(x: frame.minX, y: 0, width: frame.width, height: height)
+        let height = max(52, summarizeButton.intrinsicContentSize.height)
+        summarizeButton.frame = CGRect(x: frame.minX, y: 0, width: frame.width, height: height)
         if footer.frame.height != height + 20 {
             footer.frame.size.height = height + 20
             tableView.tableFooterView = footer
@@ -73,7 +73,7 @@ final class SummaryOptionsViewController: UITableViewController {
 
     private func loadModels() {
         loadError = nil
-        go.isEnabled = false
+        summarizeButton.isEnabled = false
         tableView.reloadData()
         loadTask = Task { [weak self, client] in
             do {
@@ -93,7 +93,7 @@ final class SummaryOptionsViewController: UITableViewController {
     }
 
     private func refresh() {
-        go.isEnabled = settings.model != nil
+        summarizeButton.isEnabled = settings.model != nil
         tableView.reloadData()
     }
 
@@ -115,10 +115,7 @@ final class SummaryOptionsViewController: UITableViewController {
         if !models.isEmpty && settings.model == nil {
             return String(localized: "The previous model isn’t available. Choose a model to continue.")
         }
-        if matchingSummary != nil {
-            return String(localized: "Go opens your last summary. Tap the refresh button there to regenerate it.")
-        }
-        return String(localized: "Go sends the original captions to Inworld. Higher effort can take longer and cost more.")
+        return nil
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
