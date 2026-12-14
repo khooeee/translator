@@ -48,7 +48,6 @@ enum VoiceFilterMenu {
                 ],
                 onChange: onChange
             )),
-            submenu(String(localized: "Source"), icon: "sparkles", options: sourceOptions(filter: filter, onChange: onChange)),
         ]
         if filter.isActive {
             children.append(UIMenu(options: .displayInline, children: [
@@ -100,23 +99,6 @@ enum VoiceFilterMenu {
             }
         }
         return options
-    }
-
-    private static func sourceOptions(
-        filter: VoiceFilter,
-        onChange: @escaping (FilterUpdate) -> Void
-    ) -> [UIAction] {
-        [
-            option(String(localized: "All"), isOn: filter.source == nil) {
-                onChange { $0.source = nil }
-            },
-            option(String(localized: "System"), isOn: filter.source == .system) {
-                onChange { $0.source = .system }
-            },
-            option(String(localized: "Custom"), isOn: filter.source == .custom) {
-                onChange { $0.source = .custom }
-            },
-        ]
     }
 
     private static func submenu(_ title: String, icon: String, options: [UIAction]) -> UIMenu {
