@@ -7,6 +7,7 @@ final class ConversationLibraryCell: UITableViewCell {
     private static let previewLines = 3
 
     private let nameLabel = UILabel()
+    private let summaryLabel = UILabel()
     private let detailLabel = UILabel()
     private let toggleButton = UIButton(type: .system)
     private lazy var buttonSpacing = detailLabel.trailingAnchor.constraint(
@@ -21,6 +22,18 @@ final class ConversationLibraryCell: UITableViewCell {
             for: TranslationTheme.rounded(.systemFont(ofSize: 17))
         )
         nameLabel.adjustsFontForContentSizeCategory = true
+        summaryLabel.text = String(localized: "Summary")
+        summaryLabel.font = TranslationTheme.captionFont(.caption1, weight: .semibold)
+        summaryLabel.adjustsFontForContentSizeCategory = true
+        summaryLabel.textColor = TranslationTheme.accent
+        summaryLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        summaryLabel.setContentCompressionResistancePriority(UILayoutPriority(999), for: .horizontal)
+        let titleRow = UIStackView(arrangedSubviews: [nameLabel, summaryLabel])
+        Self.layoutTitle(titleRow)
+        titleRow.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (row: UIStackView, _) in
+            Self.layoutTitle(row)
+        }
+
         detailLabel.font = .preferredFont(forTextStyle: .footnote)
         detailLabel.adjustsFontForContentSizeCategory = true
         detailLabel.textColor = TranslationTheme.secondaryText
@@ -31,16 +44,16 @@ final class ConversationLibraryCell: UITableViewCell {
         toggleButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         toggleButton.addAction(UIAction { [weak self] _ in self?.onToggle?() }, for: .primaryActionTriggered)
 
-        for view in [nameLabel, detailLabel, toggleButton] {
+        for view in [titleRow, detailLabel, toggleButton] {
             view.translatesAutoresizingMaskIntoConstraints = false
             contentView.addSubview(view)
         }
         let margins = contentView.layoutMarginsGuide
         NSLayoutConstraint.activate([
-            nameLabel.topAnchor.constraint(equalTo: margins.topAnchor),
-            nameLabel.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
-            nameLabel.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
-            detailLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 3),
+            titleRow.topAnchor.constraint(equalTo: margins.topAnchor),
+            titleRow.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+            titleRow.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+            detailLabel.topAnchor.constraint(equalTo: titleRow.bottomAnchor, constant: 3),
             detailLabel.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
             detailLabel.trailingAnchor.constraint(lessThanOrEqualTo: margins.trailingAnchor),
             detailLabel.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
@@ -56,21 +69,30 @@ final class ConversationLibraryCell: UITableViewCell {
         fatalError("init(coder:) is not supported")
     }
 
-    func configure(title: String, subtitle: String, expanded: Bool, onToggle: @escaping () -> Void) {
+    private static func layoutTitle(_ row: UIStackView) {
+        let stacked = row.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        row.axis = stacked ? .vertical : .horizontal
+        row.alignment = stacked ? .fill : .firstBaseline
+        row.spacing = stacked ? 3 : 8
+    }
+
+    func configure(title: String, subtitle: String, hasSummary: Bool, expanded: Bool, onToggle: @escaping () -> Void) {
         self.onToggle = onToggle
         nameLabel.text = title
+        summaryLabel.isHidden = !hasSummary
         nameLabel.numberOfLines = expanded ? 0 : Self.previewLines
         nameLabel.lineBreakMode = expanded ? .byWordWrapping : .byTruncatingTail
         detailLabel.text = subtitle
         toggleButton.setTitle(expanded ? String(localized: "Less") : String(localized: "More"), for: .normal)
         accessibilityLabel = "\(title), \(subtitle)"
+        accessibilityValue = hasSummary ? String(localized: "Has summary") : String(localized: "No summary")
         setNeedsLayout()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // Measure at the actual title width, which is independent of the button.
-        let width = contentView.bounds.inset(by: contentView.layoutMargins).width
+        // The summary label can reduce the width available for the title.
+        let width = nameLabel.bounds.width
         guard width > 0 else { return }
         let bounds = CGRect(x: 0, y: 0, width: width, height: .greatestFiniteMagnitude)
         let preview = nameLabel.textRect(forBounds: bounds, limitedToNumberOfLines: Self.previewLines)

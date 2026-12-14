@@ -76,7 +76,8 @@ final class ConversationLibraryViewController: UITableViewController {
         ) as! ConversationLibraryCell
         let entry = entries[indexPath.row]
         cell.configure(
-            title: entry.title, subtitle: subtitle(for: entry), expanded: expandedTitles.contains(entry.url)
+            title: entry.title, subtitle: subtitle(for: entry),
+            hasSummary: entry.hasSummary, expanded: expandedTitles.contains(entry.url)
         ) { [weak self] in
             self?.toggleTitle(for: entry.url)
         }
