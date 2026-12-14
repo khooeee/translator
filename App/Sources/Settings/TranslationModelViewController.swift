@@ -33,6 +33,7 @@ final class TranslationModelViewController: UITableViewController {
         title = String(localized: "Model")
         navigationItem.largeTitleDisplayMode = .never
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Model")
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Recommended")
         loadModels()
     }
 
@@ -60,7 +61,8 @@ final class TranslationModelViewController: UITableViewController {
 
     private func renderCatalog() {
         let selectedID = self.selectedID
-        visibleModels = models.sorted {
+        let pool = preference.recommendedOnly ? models.filter(\.isRecommended) : models
+        visibleModels = pool.sorted {
             let lhsSelected = $0.id == selectedID
             let rhsSelected = $1.id == selectedID
             if lhsSelected != rhsSelected { return lhsSelected }
@@ -76,6 +78,11 @@ final class TranslationModelViewController: UITableViewController {
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.text = String(localized: "No Models Available")
             configuration.secondaryText = String(localized: "Inworld returned no chat models for this API key.")
+            contentUnavailableConfiguration = configuration
+        case .loaded where visibleModels.isEmpty:
+            var configuration = UIContentUnavailableConfiguration.empty()
+            configuration.text = String(localized: "No Recommended Models")
+            configuration.secondaryText = String(localized: "None of the recommended models are offered for this API key.")
             contentUnavailableConfiguration = configuration
         case .loaded:
             contentUnavailableConfiguration = nil
@@ -99,15 +106,22 @@ final class TranslationModelViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        guard case .loaded = catalogState else { return nil }
+        guard section == Self.modelsSection, case .loaded = catalogState else { return nil }
         return String(localized: "Applies to the next translation in both listening modes.")
     }
 
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        2
+    }
+
+    private static let modelsSection = 1
+
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        visibleModels.count
+        section == Self.modelsSection ? visibleModels.count : 1
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        guard indexPath.section == Self.modelsSection else { return recommendedCell(tableView, at: indexPath) }
         let cell = tableView.dequeueReusableCell(withIdentifier: "Model", for: indexPath)
         let model = visibleModels[indexPath.row]
         var content = UIListContentConfiguration.subtitleCell()
@@ -118,7 +132,27 @@ final class TranslationModelViewController: UITableViewController {
         return cell
     }
 
+    /// The "Recommended only" switch above the model list.
+    private func recommendedCell(_ tableView: UITableView, at indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "Recommended", for: indexPath)
+        var content = UIListContentConfiguration.cell()
+        content.text = String(localized: "Recommended")
+        cell.contentConfiguration = content
+        let toggle = UISwitch()
+        toggle.isOn = preference.recommendedOnly
+        toggle.accessibilityLabel = String(localized: "Recommended models only")
+        toggle.addAction(UIAction { [weak self, weak toggle] _ in
+            guard let self, let toggle else { return }
+            self.preference.setRecommendedOnly(toggle.isOn)
+            self.renderCatalog()
+        }, for: .valueChanged)
+        cell.accessoryView = toggle
+        cell.selectionStyle = .none
+        return cell
+    }
+
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        guard indexPath.section == Self.modelsSection else { return }
         let model = visibleModels[indexPath.row]
         preference.select(model.id)
         tableView.deselectRow(at: indexPath, animated: true)

@@ -10,6 +10,13 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
     public struct Configuration: Sendable, Equatable {
         public static let defaultTTSVoice = "Ashley"
         public static let defaultTranslationModel = "google-ai-studio/gemini-3.5-flash-lite"
+        /// Chat models recommended for live translation, as `provider/model`
+        /// catalog ids: the default, its fallback, and a faster-quality option.
+        public static let recommendedTranslationModels = [
+            defaultTranslationModel,
+            "anthropic/claude-haiku-5-5",
+            "google-ai-studio/gemini-3.8-flash",
+        ]
         public static let defaultSpeakingRate = 1.0
         /// The speeds the service accepts, from slowest to fastest.
         public static let speakingRateRange: ClosedRange<Double> = 0.5...1.5
