@@ -127,6 +127,7 @@ final class SummaryOptionsViewController: UITableViewController {
         switch sections[indexPath.section][indexPath.row] {
         case .output(let output):
             content = .subtitleCell()
+            content.textToSecondaryTextVerticalPadding += 3
             content.text = output.title
             content.secondaryText = output.subtitle
             cell.showsSelection(settings.options.output == output)
