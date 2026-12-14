@@ -55,15 +55,16 @@ struct ConversationLibrary: Sendable {
         return formatter.string(from: date)
     }
 
-    func entries(maxPhrases: Int = ConversationArchive.maxCaptions) -> [Entry] {
+    func entries(maxPhrases: Int = ConversationArchive.maxCaptions, sort: ConversationSort = .newestFirst) -> [Entry] {
         let files = FileManager.default
         guard let urls = try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]) else {
             return []
         }
-        return urls.compactMap { url in
+        let entries = urls.compactMap { url -> Entry? in
             guard url.pathExtension.lowercased() == "json" else { return nil }
             return readEntry(at: url, maxPhrases: maxPhrases)
-        }.sorted { $0.savedAt > $1.savedAt }
+        }
+        return sort.ordered(entries)
     }
 
     /// The file for a name chosen in Save As: `Trip to Lisbon.json`.
