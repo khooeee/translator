@@ -43,7 +43,8 @@ extension TranslationViewController {
             action(String(localized: "Speed"), icon: "speedometer") { $0.openSpeedSettings() },
             action(String(localized: "Theme"), icon: "paintpalette") { $0.openThemeSettings() },
         ])
-        let menu = UIMenu(children: [conversation, copy, audio, settings])
+        let summarize = action(String(localized: "Summarize"), icon: "text.alignleft") { $0.openSummary() }
+        let menu = UIMenu(children: [conversation, copy, summarize, audio, settings])
         let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.preferredMenuElementOrder = .fixed
         more.accessibilityLabel = String(localized: "More")

@@ -1,9 +1,9 @@
 import TranslatorCore
 import UIKit
 
-/// The chat model translations are requested on, from Inworld's catalog.
-final class TranslationModelViewController: UITableViewController, UISearchResultsUpdating {
-    private typealias Model = InworldClient.Model
+/// Search Inworld's chat models for live translation or a summary.
+final class ModelPickerViewController: UITableViewController, UISearchResultsUpdating {
+    typealias Model = InworldClient.Model
 
     private enum CatalogState {
         case loading
@@ -11,19 +11,29 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         case failed(ServiceError?)
     }
 
-    private let client: InworldClient
-    private let preference: TranslationModelPreference
+    private let catalog: () async throws -> [Model]
+    private let preference: ModelPreference
+    private let onSelect: (Model) -> Void
+    private var selectedID: String
     private let search = UISearchController(searchResultsController: nil)
     private var catalogState = CatalogState.loading
     private var models: [Model] = []
     private var visibleModels: [Model] = []
     /// The model pinned above the list. It is captured on entry so choosing a
     /// new model leaves the rows where they are instead of jumping to the top.
-    private var pinnedModelID: String?
+    private let pinnedModelID: String
 
-    init(client: InworldClient, preference: TranslationModelPreference) {
-        self.client = client
+    init(
+        preference: ModelPreference,
+        selectedID: String,
+        catalog: @escaping () async throws -> [Model],
+        onSelect: @escaping (Model) -> Void
+    ) {
         self.preference = preference
+        self.selectedID = selectedID
+        pinnedModelID = selectedID
+        self.catalog = catalog
+        self.onSelect = onSelect
         super.init(style: .insetGrouped)
     }
 
@@ -52,12 +62,11 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
     private func loadModels() {
         catalogState = .loading
         renderCatalog()
-        Task { [weak self, client] in
+        Task { [weak self, catalog] in
             do {
-                let models = try await client.listModels()
+                let models = try await catalog()
                 guard let self, !Task.isCancelled else { return }
                 self.models = models
-                self.pinnedModelID = self.pinnedModelID ?? self.selectedID
                 self.catalogState = .loaded
                 self.renderCatalog()
             } catch {
@@ -68,28 +77,23 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         }
     }
 
-    private var selectedID: String {
-        preference.id ?? InworldClient.Configuration.defaultTranslationModel
-    }
-
     func updateSearchResults(for searchController: UISearchController) {
         renderCatalog()
     }
 
     private func renderCatalog() {
-        let selectedID = self.selectedID
         let query = search.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let pool = (preference.recommendedOnly ? models.filter(\.isRecommended) : models)
+        let pool = (preference.recommendedOnly ? models.filter { preference.isRecommended($0) } : models)
             .filter { model in
                 query.isEmpty
                     || model.name.localizedStandardContains(query)
+                    || preference.name(for: model).localizedStandardContains(query)
                     || model.provider.localizedStandardContains(query)
                     || model.id.localizedStandardContains(query)
             }
-        let pinnedID = pinnedModelID ?? selectedID
         visibleModels = pool.sorted {
-            let lhsPinned = $0.id == pinnedID
-            let rhsPinned = $1.id == pinnedID
+            let lhsPinned = $0.id == pinnedModelID
+            let rhsPinned = $1.id == pinnedModelID
             if lhsPinned != rhsPinned { return lhsPinned }
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
@@ -110,6 +114,12 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
             var configuration = UIContentUnavailableConfiguration.empty()
             configuration.text = String(localized: "No Recommended Models")
             configuration.secondaryText = String(localized: "None of the recommended models are offered for this API key.")
+            configuration.button = .bordered()
+            configuration.button.title = String(localized: "Show All Models")
+            configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in
+                self?.preference.setRecommendedOnly(false)
+                self?.renderCatalog()
+            }
             contentUnavailableConfiguration = configuration
         case .loaded:
             contentUnavailableConfiguration = nil
@@ -147,7 +157,7 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         let cell = tableView.dequeueReusableCell(withIdentifier: "Model", for: indexPath)
         let model = visibleModels[indexPath.row]
         var content = UIListContentConfiguration.subtitleCell()
-        content.text = model.name
+        content.text = preference.name(for: model)
         content.secondaryText = secondaryText(for: model)
         content.secondaryTextProperties.numberOfLines = 0
         cell.contentConfiguration = content
@@ -199,9 +209,10 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         guard indexPath.section == Self.modelsSection else { return }
         let model = visibleModels[indexPath.row]
-        preference.select(model.id)
+        selectedID = model.id
+        onSelect(model)
         tableView.deselectRow(at: indexPath, animated: true)
         renderCatalog()
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Model \(model.name)"))
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Model \(preference.name(for: model))"))
     }
 }

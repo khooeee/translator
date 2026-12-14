@@ -2,7 +2,7 @@
 // its tests can run without an API key:
 //
 //   WS   /stt/v1/transcribe:streamBidirectional       streaming STT
-//   POST /v1/chat/completions                         chat completions (SSE)
+//   POST /v1/chat/completions                         chat completions (SSE or JSON)
 //   GET  /llm/v1alpha/models                          the key check in Settings
 //   POST /tts/v1/voice:stream                         streaming TTS (NDJSON)
 //
@@ -32,6 +32,16 @@ export const DEFAULT_SCRIPT = [
 
 const STT_PATH = '/stt/v1/transcribe:streamBidirectional';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function summaryModel(provider, model, promptToken, completionToken, maxEffort = false) {
+  const supportedLevels = ['EFFORT_LOW', 'EFFORT_MEDIUM', 'EFFORT_HIGH', 'EFFORT_XHIGH'];
+  if (maxEffort) supportedLevels.push('EFFORT_MAX');
+  return {
+    id: provider + '/' + model, model, provider, isSupported: true,
+    endpoints: ['/v1/chat/completions'], pricing: { promptToken, completionToken },
+    spec: { capabilities: { reasoning: true, reasoningCapability: { supported: true, supportedLevels } } },
+  };
+}
 
 // Interims look like raw recognition: no punctuation or capitals. The final
 // then revises the whole phrase, as the real service does.
@@ -114,11 +124,13 @@ export async function startMockInworld({
 
     const last = body.messages?.at(-1)?.content ?? '';
     let phrase = last;
+    let transcript;
     let targetLanguage = 'en';
     let reverseLanguage;
     try {
       const request = JSON.parse(last);
       phrase = request.phrase ?? last;
+      transcript = request.transcript;
       if (typeof request.targetLanguage === 'string' && /^[a-z]{2,3}$/.test(request.targetLanguage)) {
         targetLanguage = request.targetLanguage;
       }
@@ -129,7 +141,9 @@ export async function startMockInworld({
     } catch {
       // Not the translator's JSON envelope; echo the raw message.
     }
-    const reply = mockTranslation(phrase, targetLanguage, reverseLanguage);
+    const reply = typeof transcript === 'string'
+      ? '[mock summary] ' + transcript.slice(0, 120)
+      : mockTranslation(phrase, targetLanguage, reverseLanguage);
     const usage = {
       prompt_tokens: Math.ceil(JSON.stringify(body.messages ?? []).length / 4),
       completion_tokens: Math.ceil(reply.length / 4),
@@ -233,6 +247,9 @@ export async function startMockInworld({
       if (req.method === 'GET' && pathname === '/llm/v1alpha/models') {
         if (!hasApiKey(req)) return json(res, 401, { error: { message: 'Unauthorized' } });
         return json(res, 200, { models: [
+          summaryModel('google-ai-studio', 'gemini-4-neon', 3e-6, 15e-6),
+          summaryModel('anthropic', 'claude-opus-5-5', 4e-6, 20e-6, true),
+          summaryModel('openai', 'gpt-6.3-astra', 8e-6, 40e-6, true),
           { id: 'google-ai-studio/gemini-3.5-flash-lite', model: 'gemini-3.5-flash-lite', provider: 'google-ai-studio', isSupported: true, endpoints: ['/v1/chat/completions'], pricing: { promptToken: 3e-7, completionToken: 2.5e-6 } },
           { id: 'anthropic/claude-haiku-5-5', model: 'claude-haiku-5-5', provider: 'anthropic', isSupported: true, endpoints: ['/v1/chat/completions'], pricing: { promptToken: 1e-6, completionToken: 5e-6 } },
           { id: 'google-ai-studio/gemini-3.8-flash', model: 'gemini-3.8-flash', provider: 'google-ai-studio', isSupported: true, endpoints: ['/v1/chat/completions'], pricing: { promptToken: 7.5e-7, completionToken: 3.75e-6 } },

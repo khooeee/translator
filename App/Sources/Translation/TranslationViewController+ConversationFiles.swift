@@ -45,6 +45,17 @@ extension TranslationViewController {
         replaceScreen { $0.showLibrary() }
     }
 
+    func openSummary() {
+        guard viewModel.status == .idle else { return showStopFirst() }
+        let transcript = viewModel.transcript(.original)
+        guard !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            showAlert(String(localized: "Nothing to Summarize"), message: String(localized: "Listen or open a saved transcript first."))
+            return
+        }
+        let options = SummaryOptionsViewController(client: client, transcript: transcript, viewModel: viewModel)
+        navigationController?.pushViewController(options, animated: true)
+    }
+
     /// Runs an action that replaces the captions on screen, once listening
     /// has stopped and any unsaved changes are saved or discarded.
     private func replaceScreen(with action: @escaping (TranslationViewController) -> Void) {
@@ -66,7 +77,7 @@ extension TranslationViewController {
             return
         }
         let saved = commitSave { library in
-            try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+            try library.overwrite(url, archive: viewModel.archive, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
         }
         if saved { done() }
     }
