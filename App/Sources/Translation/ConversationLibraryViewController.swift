@@ -3,21 +3,26 @@ import UIKit
 /// The saved conversations and speeches in Documents/Translator.
 final class ConversationLibraryViewController: UITableViewController {
     private let library: ConversationLibrary
+    private let sortPreference: ConversationSortPreference
     private let onOpen: (ConversationLibrary.Entry) -> Void
     private let onRename: (URL, URL) -> Void
     private let onDelete: (URL) -> Void
     private var entries: [ConversationLibrary.Entry] = []
+    private var sort: ConversationSort
     private var expandedTitles = Set<URL>()
     private let emptyLabel = UILabel()
     private var emptyState: UIView?
 
     init(
         library: ConversationLibrary,
+        sortPreference: ConversationSortPreference = ConversationSortPreference(),
         onOpen: @escaping (ConversationLibrary.Entry) -> Void,
         onRename: @escaping (URL, URL) -> Void,
         onDelete: @escaping (URL) -> Void
     ) {
         self.library = library
+        self.sortPreference = sortPreference
+        self.sort = sortPreference.sort
         self.onOpen = onOpen
         self.onRename = onRename
         self.onDelete = onDelete
@@ -33,6 +38,10 @@ final class ConversationLibraryViewController: UITableViewController {
         super.viewDidLoad()
         title = String(localized: "Open")
         navigationItem.largeTitleDisplayMode = .never
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            image: UIImage(systemName: "arrow.up.arrow.down"),
+            menu: sortMenu()
+        )
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(ConversationLibraryCell.self, forCellReuseIdentifier: ConversationLibraryCell.reuseIdentifier)
         emptyLabel.text = String(localized: "Saved conversations and speeches will show up here.")
@@ -97,7 +106,7 @@ final class ConversationLibraryViewController: UITableViewController {
     }
 
     private func reload() {
-        entries = library.entries(maxPhrases: TranslationViewModel.maxPhrases)
+        entries = library.entries(maxPhrases: TranslationViewModel.maxPhrases, sort: sort)
         expandedTitles.formIntersection(entries.map(\.url))
         if entries.isEmpty {
             tableView.backgroundView = emptyState
@@ -107,6 +116,24 @@ final class ConversationLibraryViewController: UITableViewController {
             tableView.separatorStyle = .singleLine
         }
         tableView.reloadData()
+    }
+
+    private func sortMenu() -> UIMenu {
+        func action(for sort: ConversationSort) -> UIAction {
+            UIAction(title: sort.title, state: sort == self.sort ? .on : .off) { [weak self] _ in
+                self?.selectSort(sort)
+            }
+        }
+        let groups = ConversationSort.Group.allCases.map { group in
+            UIMenu(title: group.title, options: .displayInline, children: group.options.map(action(for:)))
+        }
+        return UIMenu(title: String(localized: "Sort"), children: groups)
+    }
+
+    private func selectSort(_ sort: ConversationSort) {
+        self.sort = sort
+        sortPreference.select(sort)
+        reload()
     }
 
     private func subtitle(for entry: ConversationLibrary.Entry) -> String {
