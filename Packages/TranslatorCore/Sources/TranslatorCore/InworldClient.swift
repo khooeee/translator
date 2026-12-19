@@ -88,7 +88,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
     static let maxSpeechLength = 4000
 
     let configuration: Configuration
-    let selectedVoiceID: @Sendable () async -> String?
+    let selectedVoiceID: @Sendable (TargetLanguage) async -> String?
     let selectedSpeakingRate: @Sendable () async -> Double
     /// Nil keeps `configuration.translationModel`.
     let selectedTranslationModel: @Sendable () async -> String?
@@ -98,7 +98,7 @@ public struct InworldClient: CredentialProviding, Translating, SpeechSynthesizin
     public init(
         configuration: Configuration = Configuration(),
         session: URLSession? = nil,
-        selectedVoiceID: @escaping @Sendable () async -> String? = { nil },
+        selectedVoiceID: @escaping @Sendable (TargetLanguage) async -> String? = { _ in nil },
         selectedSpeakingRate: @escaping @Sendable () async -> Double = { InworldClient.Configuration.defaultSpeakingRate },
         selectedTranslationModel: @escaping @Sendable () async -> String? = { nil },
         apiKey: @escaping @Sendable () async -> String?

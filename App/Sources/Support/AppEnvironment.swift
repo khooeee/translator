@@ -53,7 +53,7 @@ struct AppEnvironment {
         self.translationModel = translationModel
         client = InworldClient(
             configuration: .init(baseURL: baseURL),
-            selectedVoiceID: { await speechVoice.id },
+            selectedVoiceID: { await speechVoice.id(for: $0) },
             selectedSpeakingRate: { await speechSpeed.rate },
             selectedTranslationModel: { await translationModel.id },
             apiKey: apiKey
@@ -89,20 +89,6 @@ struct AppEnvironment {
         #else
         return nil
         #endif
-    }
-}
-
-@MainActor
-struct SpeechVoicePreference {
-    let defaults: UserDefaults
-    private static let key = "SpokenTranslationVoiceID"
-
-    var id: InworldClient.Voice.ID {
-        defaults.string(forKey: Self.key) ?? InworldClient.Configuration.defaultTTSVoice
-    }
-
-    func select(_ id: InworldClient.Voice.ID) {
-        defaults.set(id, forKey: Self.key)
     }
 }
 
