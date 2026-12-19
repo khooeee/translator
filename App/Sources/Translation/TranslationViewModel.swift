@@ -24,10 +24,15 @@ final class TranslationViewModel {
     var onSpeechQueueChanged: (() -> Void)?
     var onLanguagesChanged: (() -> Void)?
     var onModeChanged: ((ListeningMode) -> Void)?
+    /// The conversation gained its first caption or lost its last, so
+    /// `lockedMode` changed.
+    var onModeLockChanged: (() -> Void)?
     /// The open file, or whether it has unsaved changes, changed.
     var onFileChanged: (() -> Void)?
 
-    private(set) var phrases: [Phrase] = []
+    private(set) var phrases: [Phrase] = [] {
+        didSet { if phrases.isEmpty != oldValue.isEmpty { onModeLockChanged?() } }
+    }
     private(set) var summary: TranscriptSummary?
     private(set) var status: SessionStatus = .idle
     private(set) var notice: Notice?
@@ -112,6 +117,7 @@ final class TranslationViewModel {
             show(Self.notice(for: .notConfigured))
             return
         }
+        guard lockedMode == nil || lockedMode == mode else { return }
         guard mode != .conversation || canConverse else {
             show(Notice(message: String(localized: "To converse, set From and To to two different languages."), action: .chooseSourceLanguage))
             return

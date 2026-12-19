@@ -2,7 +2,8 @@ import TranslatorCore
 import UIKit
 
 /// The bottom row: the speech toggle, then Converse and Speech. The
-/// button that started listening becomes Stop.
+/// button that started listening becomes Stop. Once the file has captions,
+/// only its mode's button shows.
 extension TranslationViewController {
     func configureButtons() {
         configureListeningButton(converseButton, mode: .conversation)
@@ -50,7 +51,7 @@ extension TranslationViewController {
 
     func renderListeningButtons() {
         let status = viewModel.status
-        let showsBothModes = !usesCompactLayout || !status.isRunning
+        let showsBothModes = viewModel.lockedMode == nil && (!usesCompactLayout || !status.isRunning)
         if !showsBothModes { equalListeningButtonWidths.isActive = false }
         let buttons: [(UIButton, ListeningMode)] = [(converseButton, .conversation), (speechButton, .speech)]
         for (button, mode) in buttons {
@@ -78,7 +79,8 @@ extension TranslationViewController {
             }
             button.configuration = configuration
             button.isEnabled = !status.isRunning || active
-            button.isHidden = !showsBothModes && !active
+            // A single button is the running mode's, or the file's.
+            button.isHidden = !showsBothModes && mode != viewModel.mode
         }
         equalListeningButtonWidths.isActive = showsBothModes
     }
