@@ -37,12 +37,20 @@ final class LanguagePickerViewController: UITableViewController {
         self.current = current
         self.onSelect = onSelect
         let languages = TranslationLanguage.allCases
-            .map { language in
-                Option(
-                    language: language,
-                    name: language.displayName,
-                    nativeName: language.name(in: Locale(identifier: language.rawValue))
-                )
+            .map { language -> Option in
+                // App Language selects a writing system. From and To select spoken languages.
+                switch (mode, language) {
+                case (.app, .chinese):
+                    Option(language: language, name: String(localized: "Chinese (Simplified)", bundle: .appLanguage), nativeName: "简体中文")
+                case (.app, .cantonese):
+                    Option(language: language, name: String(localized: "Chinese (Traditional)", bundle: .appLanguage), nativeName: "繁體中文")
+                default:
+                    Option(
+                        language: language,
+                        name: language.displayName,
+                        nativeName: language.name(in: Locale(identifier: language.rawValue))
+                    )
+                }
             }
             .sorted { $0.name.compare($1.name, locale: AppLanguage.current.locale) == .orderedAscending }
         let automatic: String? = switch mode {
