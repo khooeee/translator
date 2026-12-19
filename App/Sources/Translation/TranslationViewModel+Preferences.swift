@@ -2,6 +2,12 @@ import Foundation
 import TranslatorCore
 
 extension TranslationViewModel {
+    /// A file keeps the mode its captions were made in. Until it has
+    /// captions, either mode can start; New frees the choice again.
+    var lockedMode: ListeningMode? {
+        phrases.isEmpty ? nil : mode
+    }
+
     func setSpeaksTranslations(_ enabled: Bool) {
         guard enabled != speaksTranslations else { return }
         speaksTranslations = enabled
