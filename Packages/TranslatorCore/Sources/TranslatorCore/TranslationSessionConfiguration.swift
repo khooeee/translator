@@ -2,7 +2,8 @@ import Foundation
 
 extension TranslationSession {
     public struct Configuration: Sendable {
-        /// Short turns and quick replies, with room for brief hesitations.
+        /// Back-and-forth replies. Each speaker's turn, however many
+        /// sentences, goes to translation once they pause.
         public var conversation = TurnTaking(
             // Let short hesitations pass before committing a turn for translation.
             stt: STTConfiguration(
@@ -10,8 +11,10 @@ extension TranslationSession {
                 minEndOfTurnSilenceMilliseconds: 384,
                 maxTurnSilenceMilliseconds: 1152
             ),
-            maxTurnDuration: .seconds(8),
-            sentences: SentenceGathering(maxPhraseDuration: .seconds(16), pause: .seconds(1))
+            maxTurnDuration: .seconds(15),
+            // Recognition ends a turn after 0.4–1.2 s of silence; 1.2 s more
+            // makes about 1.5 s of quiet before translating.
+            sentences: SentenceGathering(maxPhraseDuration: .seconds(30), pause: .milliseconds(1200), waitsForPause: true)
         )
         /// One speaker at length: longer pauses are part of the talk, and
         /// translation waits for whole sentences.
@@ -79,10 +82,15 @@ extension TranslationSession {
         public var maxPhraseDuration: Duration
         /// Silence after a held turn that sends it to translation anyway.
         public var pause: Duration
+        /// Hold complete sentences too, so everything said before the pause
+        /// goes to translation together. False sends each complete sentence
+        /// as soon as its turn ends.
+        public var waitsForPause: Bool
 
-        public init(maxPhraseDuration: Duration, pause: Duration) {
+        public init(maxPhraseDuration: Duration, pause: Duration, waitsForPause: Bool = false) {
             self.maxPhraseDuration = maxPhraseDuration
             self.pause = pause
+            self.waitsForPause = waitsForPause
         }
     }
 }

@@ -163,16 +163,21 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   turn after 384 ms of silence. It finalizes at a confidence of 0.7 or
   after 1,152 ms of silence. **Speech** waits longer: 800 ms, a
   confidence of 0.8, or 2,000 ms.
-- **Long stretches of speech.** When a turn stays open for 8 seconds in
+- **Long stretches of speech.** When a turn stays open for 15 seconds in
   **Converse**, or 20 seconds in **Speech**, the app asks Inworld to
-  finalize it so translation can start while the speaker continues.
-- **Whole sentences.** Both modes send text through the last complete
-  sentence for translation and keep any unfinished text for the next caption.
-  After a turn ends, an unfinished sentence can wait for another 1 s of
-  quiet in **Converse** or 3 s in **Speech**. A caption still waiting at the
-  end of a turn after 16 s in **Converse** or 30 s in **Speech** is sent as it
-  stands. **Converse** also splits when it detects a switch between the
-  two selected languages.
+  finalize it so its text is settled while the speaker continues.
+- **Whole turns in Converse.** A speaker can pause for breath between
+  sentences without being cut off. Everything they say goes to translation
+  together after 1.2 s of quiet following the end of Inworld's last turn,
+  about 1.5 s after they stop talking. A reply detected in the other
+  selected language sends the waiting words at once and starts its own
+  caption, even before the reply is finished. A caption still open at the
+  end of a turn after 30 s is sent through its last complete sentence.
+- **Whole sentences in Speech.** Text through the last complete sentence
+  goes to translation at the end of each turn, and any unfinished text
+  carries into the next caption. An unfinished sentence waits for another
+  3 s of quiet, and one still waiting at the end of a turn after 30 s is
+  sent as it stands.
 - **Context.** **Converse** uses up to three preceding original phrases from
   the current listening session, in either language. It determines the
   translation direction from the current phrase alone.

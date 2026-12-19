@@ -12,6 +12,7 @@ extension TranslationSession {
             guard !text.isEmpty else { return }
             lastActivity = now()
             heldAt = nil
+            await commitHeldTextIfLanguageSwitched(to: text, languages: languages, runID: runID)
             show(SentenceText.join(heldText, text), languages: languages)
             if turnStartedAt == nil {
                 resetTurnTimer(startingAt: now())
@@ -35,25 +36,33 @@ extension TranslationSession {
             await commit(text: text, as: .final, languages: languages, runID: runID)
             return
         }
-        if languages.bidirectional, let first = languages.source, !heldText.isEmpty,
-           let previous = TranscriptLanguage.source(in: heldText, between: first, and: languages.target),
-           let incoming = TranscriptLanguage.source(in: text, between: first, and: languages.target),
-           previous != incoming {
-            await commit(text: heldText, as: .final, languages: languages, runID: runID)
-        }
+        await commitHeldTextIfLanguageSwitched(to: text, languages: languages, runID: runID)
 
         let combined = SentenceText.join(heldText, text)
         let (complete, remainder) = SentenceText.splitAtLastSentence(combined)
         let startedAt = current?.timing.startedAt ?? now()
-        if Self.containsSpeech(complete) {
+        let canWait = Self.containsSpeech(combined)
+            && now().timeIntervalSince(startedAt) < gathering.maxPhraseDuration.timeInterval
+        if gathering.waitsForPause, canWait {
+            hold(combined, languages: languages)
+        } else if Self.containsSpeech(complete) {
             await commit(text: complete, as: .final, languages: languages, runID: runID,
                          keeping: Self.containsSpeech(remainder) ? remainder : "")
-        } else if Self.containsSpeech(combined),
-                  now().timeIntervalSince(startedAt) < gathering.maxPhraseDuration.timeInterval {
+        } else if canWait {
             hold(combined, languages: languages)
         } else {
             await commit(text: combined, as: .final, languages: languages, runID: runID)
         }
+    }
+
+    /// In Converse, a reply in the other language sends the held words
+    /// to translation at once and starts its own caption.
+    private func commitHeldTextIfLanguageSwitched(to text: String, languages: Languages, runID: Int) async {
+        guard languages.bidirectional, let first = languages.source, !heldText.isEmpty,
+              let previous = TranscriptLanguage.source(in: heldText, between: first, and: languages.target),
+              let incoming = TranscriptLanguage.source(in: text, between: first, and: languages.target),
+              previous != incoming else { return }
+        await commit(text: heldText, as: .final, languages: languages, runID: runID)
     }
 
     /// Shows the open phrase's text so far, starting a phrase if none is open.
