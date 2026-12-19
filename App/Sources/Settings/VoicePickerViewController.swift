@@ -5,10 +5,10 @@ import UIKit
 final class VoicePickerViewController: UITableViewController, UISearchResultsUpdating {
     private typealias Voice = InworldClient.Voice
 
-    private enum CatalogState {
-        case loading
-        case loaded
-        case failed(ServiceError?)
+    private struct Section {
+        let title: String?
+        /// A nil row means Use Default.
+        let rows: [Voice?]
     }
 
     private let client: InworldClient
@@ -16,19 +16,29 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     private let canPreview: () -> Bool
     private let search = UISearchController(searchResultsController: nil)
     private let previewCache = NSCache<NSString, NSData>()
-    private var catalogState = CatalogState.loading
-    private var voices: [Voice] = []
-    private var visibleVoices: [Voice] = []
+    private let language: TranslationLanguage?
+    private let voices: [Voice]
+    private var sections: [Section] = []
     private var filter = VoiceFilter()
-    private var catalogTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
     private var previewVoiceID: Voice.ID?
     private var player: AVAudioPlayer?
 
-    init(client: InworldClient, preference: SpeechVoicePreference, canPreview: @escaping () -> Bool) {
+    init(
+        client: InworldClient,
+        preference: SpeechVoicePreference,
+        language: TranslationLanguage?,
+        voices: [InworldClient.Voice],
+        canPreview: @escaping () -> Bool
+    ) {
         self.client = client
         self.preference = preference
+        self.language = language
         self.canPreview = canPreview
+        // Pin the current choice within its group. Keep the catalog's alphabetical
+        // order stable while the user tries different voices.
+        let selectedID = preference.selection(for: language)
+        self.voices = voices.sorted { $0.id == selectedID && $1.id != selectedID }
         super.init(style: .insetGrouped)
         previewCache.totalCostLimit = 8 * 1024 * 1024
     }
@@ -39,13 +49,12 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     }
 
     deinit {
-        catalogTask?.cancel()
         previewTask?.cancel()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Voice")
+        title = language?.name() ?? String(localized: "Default Voice")
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
         search.searchBar.placeholder = String(localized: "Search voices")
@@ -65,33 +74,13 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
             }
         )
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Voice")
-        loadVoices()
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Default")
+        renderCatalog()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         stopPreview()
-    }
-
-    private func loadVoices() {
-        guard catalogTask == nil else { return }
-        catalogState = .loading
-        renderCatalog()
-        catalogTask = Task { [weak self, client] in
-            do {
-                let voices = try await client.listVoices()
-                guard let self, !Task.isCancelled else { return }
-                self.voices = voices
-                self.catalogState = .loaded
-                self.catalogTask = nil
-                self.renderCatalog()
-            } catch {
-                guard let self, !Task.isCancelled else { return }
-                self.catalogState = .failed(error as? ServiceError)
-                self.catalogTask = nil
-                self.renderCatalog()
-            }
-        }
     }
 
     func updateSearchResults(for searchController: UISearchController) {
@@ -100,46 +89,29 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
 
     private func renderCatalog() {
         let query = search.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        var filtered = (query.isEmpty ? voices : voices.filter { voice in
-            voice.name.localizedStandardContains(query) || Self.languageName(for: voice)?.localizedStandardContains(query) == true
-        }).filter(filter.matches)
-        let selectedID = preference.id
-        filtered.sort {
-            let lhsSelected = $0.id == selectedID
-            let rhsSelected = $1.id == selectedID
-            if lhsSelected != rhsSelected { return lhsSelected }
-            let order = $0.name.localizedStandardCompare($1.name)
-            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+        let filtered = voices.filter { voice in
+            filter.matches(voice) && (query.isEmpty || voice.name.localizedStandardContains(query)
+                || Self.languageName(for: voice)?.localizedStandardContains(query) == true)
         }
-        visibleVoices = filtered
-        switch catalogState {
-        case .loading:
-            var configuration = UIContentUnavailableConfiguration.loading()
-            configuration.text = String(localized: "Loading voices…")
-            contentUnavailableConfiguration = configuration
-        case .loaded where voices.isEmpty:
-            var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.text = String(localized: "No Voices Available")
-            configuration.secondaryText = String(localized: "Inworld returned no voices for this API key.")
-            contentUnavailableConfiguration = configuration
-        case .loaded:
-            contentUnavailableConfiguration = visibleVoices.isEmpty ? UIContentUnavailableConfiguration.search() : nil
-        case .failed(let error):
-            var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.text = String(localized: "Couldn’t Load Voices")
-            switch error {
-            case .some(.notConfigured):
-                configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.")
-            case .some(.unauthorized):
-                configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.")
-            default:
-                configuration.secondaryText = String(localized: "Check your connection and try again.")
+
+        sections = []
+        if let language {
+            if query.isEmpty && !filter.isActive {
+                sections.append(Section(title: nil, rows: [nil]))
             }
-            configuration.button = .bordered()
-            configuration.button.title = String(localized: "Try Again")
-            configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadVoices() }
-            contentUnavailableConfiguration = configuration
+            let matching = filtered.filter { language.matches($0.languageCode) }
+            let others = filtered.filter { !language.matches($0.languageCode) }
+            if !matching.isEmpty {
+                sections.append(Section(title: language.name(), rows: matching))
+            }
+            if !others.isEmpty {
+                let title = matching.isEmpty ? nil : String(localized: "Other Voices")
+                sections.append(Section(title: title, rows: others))
+            }
+        } else {
+            sections.append(Section(title: nil, rows: filtered))
         }
+        contentUnavailableConfiguration = filtered.isEmpty ? UIContentUnavailableConfiguration.search() : nil
         tableView.reloadData()
     }
 
@@ -147,14 +119,32 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
         voice.languageCode.flatMap { Locale.current.localizedString(forIdentifier: $0) }
     }
 
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        sections.count
+    }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        sections[section].title
+    }
+
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        visibleVoices.count
+        sections[section].rows.count
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let selection = preference.selection(for: language)
+        guard let voice = sections[indexPath.section].rows[indexPath.row] else {
+            let cell = tableView.dequeueReusableCell(withIdentifier: "Default", for: indexPath)
+            let defaultID = preference.defaultID
+            var content = UIListContentConfiguration.valueCell()
+            content.text = String(localized: "Use Default")
+            content.secondaryText = voices.first { $0.id == defaultID }?.name ?? defaultID
+            cell.contentConfiguration = content
+            cell.showsSelection(selection == nil)
+            return cell
+        }
         let cell = tableView.dequeueReusableCell(withIdentifier: "Voice", for: indexPath)
-        let voice = visibleVoices[indexPath.row]
-        let isSelected = voice.id == preference.id
+        let isSelected = voice.id == selection
         let isPreviewing = voice.id == previewVoiceID
 
         var content = UIListContentConfiguration.subtitleCell()
@@ -197,7 +187,8 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        preference.select(visibleVoices[indexPath.row].id)
+        let voice = sections[indexPath.section].rows[indexPath.row]
+        preference.select(voice?.id, for: language)
         tableView.deselectRow(at: indexPath, animated: true)
         tableView.reloadData()
     }

@@ -279,10 +279,16 @@ Off by default; the setting is remembered. When it is on:
 - **Speed.** **⋯ → Settings → Speed** sets how fast translations are spoken, from 0.5×
   to 1.5×. The default is 1.25× and the choice is remembered. A change applies
   to the next phrase spoken.
-- **Voice and cost.** **⋯ → Settings → Voice** opens the Inworld voice catalog. The app
-  remembers your selection and defaults to Ashley. You can preview voices
-  while listening is stopped. Synthesis uses `inworld-tts-2-flash` with the
-  target language sent explicitly. Billed at about $15 per million characters.
+- **Voice.** In **⋯ → Settings → Voice**, **Default Voice** keeps your existing
+  choice or starts with Ashley. Your **From** and **To** languages appear
+  first, followed by the other languages in alphabetical order. Tap a
+  language to choose any Inworld voice. Matching voices appear first.
+  You can preview voices while listening is stopped. Tap **Use Default**
+  to have that language follow the default again.
+  **Speech** uses the voice for **To**. **Converse** switches voices
+  with the language of each translation. The app remembers your choices.
+- **Cost.** Synthesis uses `inworld-tts-2-flash` with the target language
+  sent explicitly. Billed at about $15 per million characters.
 
 ### Session lifecycle
 

@@ -42,10 +42,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             )
             navigation?.pushViewController(picker, animated: true)
         } openVoiceSettings: { [weak navigation] in
-            let picker = VoicePickerViewController(client: environment.client, preference: environment.speechVoice) {
+            let settings = VoiceSettingsViewController(
+                client: environment.client,
+                preference: environment.speechVoice,
+                source: environment.viewModel.sourceLanguage,
+                target: environment.viewModel.targetLanguage
+            ) {
                 environment.viewModel.status == .idle
             }
-            navigation?.pushViewController(picker, animated: true)
+            navigation?.pushViewController(settings, animated: true)
         } openSpeedSettings: { [weak navigation] in
             let speed = SpeechSpeedViewController(preference: environment.speechSpeed)
             navigation?.pushViewController(speed, animated: true)
