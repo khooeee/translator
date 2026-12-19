@@ -36,7 +36,7 @@ struct CaptionFrame {
             } else {
                 switch phrase.translation {
                 case .pending:
-                    translation = String(localized: "Translating…")
+                    translation = String(localized: "Translating…", bundle: .appLanguage)
                     isTranslating = true
                 case .partial(let text):
                     translation = text

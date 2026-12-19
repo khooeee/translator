@@ -36,13 +36,13 @@ struct SummarySettings {
 extension ReasoningEffort {
     var title: String {
         switch self {
-        case .none: String(localized: "None")
-        case .minimal: String(localized: "Minimal")
-        case .low: String(localized: "Low")
-        case .medium: String(localized: "Medium")
-        case .high: String(localized: "High")
-        case .xhigh: String(localized: "Extra High")
-        case .max: String(localized: "Max")
+        case .none: String(localized: "None", bundle: .appLanguage)
+        case .minimal: String(localized: "Minimal", bundle: .appLanguage)
+        case .low: String(localized: "Low", bundle: .appLanguage)
+        case .medium: String(localized: "Medium", bundle: .appLanguage)
+        case .high: String(localized: "High", bundle: .appLanguage)
+        case .xhigh: String(localized: "Extra High", bundle: .appLanguage)
+        case .max: String(localized: "Max", bundle: .appLanguage)
         }
     }
 }
@@ -50,15 +50,15 @@ extension ReasoningEffort {
 extension TranscriptSummary.Output {
     var title: String {
         switch self {
-        case .short: String(localized: "Short Summary")
-        case .detailed: String(localized: "Detailed Summary")
+        case .short: String(localized: "Short Summary", bundle: .appLanguage)
+        case .detailed: String(localized: "Detailed Summary", bundle: .appLanguage)
         }
     }
 
     var subtitle: String {
         switch self {
-        case .short: String(localized: "The main point and outcome in up to three sentences.")
-        case .detailed: String(localized: "Key details grouped by topic, plus any decisions and next steps.")
+        case .short: String(localized: "The main point and outcome in up to three sentences.", bundle: .appLanguage)
+        case .detailed: String(localized: "Key details grouped by topic, plus any decisions and next steps.", bundle: .appLanguage)
         }
     }
 }

@@ -46,11 +46,11 @@ final class SummaryOptionsViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Summarize")
+        title = String(localized: "Summarize", bundle: .appLanguage)
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Option")
         TranslationTheme.configurePrimaryButton(summarizeButton) {
-            $0.title = String(localized: "Summarize")
+            $0.title = String(localized: "Summarize", bundle: .appLanguage)
         }
         summarizeButton.addAction(UIAction { [weak self] _ in self?.start() }, for: .primaryActionTriggered)
         let footer = UIView()
@@ -83,7 +83,7 @@ final class SummaryOptionsViewController: UITableViewController {
                 if let current = models.first(where: { $0.id == settings.options.modelID }) {
                     settings.select(current)
                 } else if models.isEmpty {
-                    loadError = String(localized: "No chat models are available for this API key.")
+                    loadError = String(localized: "No chat models are available for this API key.", bundle: .appLanguage)
                 }
             } catch {
                 self?.loadError = SummaryViewController.message(for: error)
@@ -106,14 +106,14 @@ final class SummaryOptionsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        section == 0 ? String(localized: "Output") : nil
+        section == 0 ? String(localized: "Output", bundle: .appLanguage) : nil
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         guard section == 1 else { return nil }
         if let loadError { return loadError }
         if !models.isEmpty && settings.model == nil {
-            return String(localized: "The previous model isn’t available. Choose a model to continue.")
+            return String(localized: "The previous model isn’t available. Choose a model to continue.", bundle: .appLanguage)
         }
         return nil
     }
@@ -132,27 +132,27 @@ final class SummaryOptionsViewController: UITableViewController {
             content.secondaryText = output.subtitle
             cell.showsSelection(settings.options.output == output)
         case .language:
-            content.text = String(localized: "Language")
-            content.secondaryText = settings.options.language.name()
+            content.text = String(localized: "Language", bundle: .appLanguage)
+            content.secondaryText = settings.options.language.displayName
         case .model:
-            content.text = String(localized: "Model")
+            content.text = String(localized: "Model", bundle: .appLanguage)
             if let model = settings.model {
                 content.secondaryText = settings.preference.name(for: model)
             } else if loadError != nil {
-                content.secondaryText = String(localized: "Try Again")
+                content.secondaryText = String(localized: "Try Again", bundle: .appLanguage)
             } else if models.isEmpty {
-                content.secondaryText = String(localized: "Loading…")
+                content.secondaryText = String(localized: "Loading…", bundle: .appLanguage)
                 cell.accessoryType = .none
                 cell.selectionStyle = .none
             } else {
-                content.secondaryText = String(localized: "Choose Model")
+                content.secondaryText = String(localized: "Choose Model", bundle: .appLanguage)
             }
         case .effort:
-            content.text = String(localized: "Effort")
+            content.text = String(localized: "Effort", bundle: .appLanguage)
             content.secondaryText = settings.options.effort?.title
         case .previous:
-            content.text = String(localized: "View Last Summary")
-            content.secondaryText = viewModel.summary?.options.language.name()
+            content.text = String(localized: "View Last Summary", bundle: .appLanguage)
+            content.secondaryText = viewModel.summary?.options.language.displayName
         }
         content.secondaryTextProperties.numberOfLines = 0
         cell.contentConfiguration = content
@@ -201,7 +201,7 @@ final class SummaryOptionsViewController: UITableViewController {
 
     private func pickEffort(at indexPath: IndexPath) {
         guard let model = settings.model else { return }
-        let sheet = UIAlertController(title: String(localized: "Effort"), message: nil, preferredStyle: .actionSheet)
+        let sheet = UIAlertController(title: String(localized: "Effort", bundle: .appLanguage), message: nil, preferredStyle: .actionSheet)
         for level in model.reasoningEfforts {
             let title = level == settings.options.effort ? "✓ \(level.title)" : level.title
             let action = UIAlertAction(title: title, style: .default) { [weak self] _ in
@@ -210,7 +210,7 @@ final class SummaryOptionsViewController: UITableViewController {
             }
             sheet.addAction(action)
         }
-        sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        sheet.addAction(UIAlertAction(title: String(localized: "Cancel", bundle: .appLanguage), style: .cancel))
         sheet.popoverPresentationController?.sourceView = tableView.cellForRow(at: indexPath)
         present(sheet, animated: true)
     }

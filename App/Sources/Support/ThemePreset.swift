@@ -9,12 +9,12 @@ enum ThemePreset: String, CaseIterable, UITraitDefinition, Sendable {
 
     var title: String {
         switch self {
-        case .rose: String(localized: "Rose")
-        case .ocean: String(localized: "Ocean")
-        case .forest: String(localized: "Forest")
-        case .iris: String(localized: "Iris")
-        case .amber: String(localized: "Amber")
-        case .slate: String(localized: "Slate")
+        case .rose: String(localized: "Rose", bundle: .appLanguage)
+        case .ocean: String(localized: "Ocean", bundle: .appLanguage)
+        case .forest: String(localized: "Forest", bundle: .appLanguage)
+        case .iris: String(localized: "Iris", bundle: .appLanguage)
+        case .amber: String(localized: "Amber", bundle: .appLanguage)
+        case .slate: String(localized: "Slate", bundle: .appLanguage)
         }
     }
 

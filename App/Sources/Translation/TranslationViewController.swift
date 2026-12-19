@@ -12,6 +12,7 @@ final class TranslationViewController: UIViewController {
 
     let viewModel: TranslationViewModel
     let client: InworldClient
+    let onAppLanguageChanged: () -> Void
     let openAPIKeySettings: () -> Void
     let openModelSettings: () -> Void
     let openVoiceSettings: () -> Void
@@ -39,6 +40,7 @@ final class TranslationViewController: UIViewController {
     var applyCompactLayout: ((Bool) -> Void)?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
+    var initialCaption: PhraseID?
     var captionScrollMode: CaptionScrollMode = .latest {
         didSet {
             if captionScrollMode != oldValue { followPill.setShown(captionScrollMode == .spoken) }
@@ -46,12 +48,13 @@ final class TranslationViewController: UIViewController {
     }
     /// Paragraphs of the reading view showing their original in full.
     var revealedOriginals = Set<PhraseID>()
-    let followPill = StatusPill(text: String(localized: "Following spoken caption"))
+    let followPill = StatusPill(text: String(localized: "Following spoken caption", bundle: .appLanguage))
 
     init(
         viewModel: TranslationViewModel,
         audioRouter: AudioRouter,
         client: InworldClient,
+        onAppLanguageChanged: @escaping () -> Void,
         openAPIKeySettings: @escaping () -> Void,
         openModelSettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
@@ -61,6 +64,7 @@ final class TranslationViewController: UIViewController {
         self.viewModel = viewModel
         self.audioRouter = audioRouter
         self.client = client
+        self.onAppLanguageChanged = onAppLanguageChanged
         self.openAPIKeySettings = openAPIKeySettings
         self.openModelSettings = openModelSettings
         self.openVoiceSettings = openVoiceSettings
@@ -78,7 +82,7 @@ final class TranslationViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Translator")
+        title = String(localized: "Translator", bundle: .appLanguage)
         view.backgroundColor = TranslationTheme.canvas
         configureNavigationItems()
         configureHeader()

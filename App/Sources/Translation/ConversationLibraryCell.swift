@@ -22,7 +22,7 @@ final class ConversationLibraryCell: UITableViewCell {
             for: TranslationTheme.rounded(.systemFont(ofSize: 17))
         )
         nameLabel.adjustsFontForContentSizeCategory = true
-        summaryLabel.text = String(localized: "Summary")
+        summaryLabel.text = String(localized: "Summary", bundle: .appLanguage)
         summaryLabel.font = TranslationTheme.captionFont(.caption1, weight: .semibold)
         summaryLabel.adjustsFontForContentSizeCategory = true
         summaryLabel.textColor = TranslationTheme.accent
@@ -83,9 +83,9 @@ final class ConversationLibraryCell: UITableViewCell {
         nameLabel.numberOfLines = expanded ? 0 : Self.previewLines
         nameLabel.lineBreakMode = expanded ? .byWordWrapping : .byTruncatingTail
         detailLabel.text = subtitle
-        toggleButton.setTitle(expanded ? String(localized: "Less") : String(localized: "More"), for: .normal)
+        toggleButton.setTitle(expanded ? String(localized: "Less", bundle: .appLanguage) : String(localized: "More", bundle: .appLanguage), for: .normal)
         accessibilityLabel = "\(title), \(subtitle)"
-        accessibilityValue = hasSummary ? String(localized: "Has summary") : String(localized: "No summary")
+        accessibilityValue = hasSummary ? String(localized: "Has summary", bundle: .appLanguage) : String(localized: "No summary", bundle: .appLanguage)
         setNeedsLayout()
     }
 

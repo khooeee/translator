@@ -9,6 +9,13 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   is **Ready**, choose from any of the 30 languages. The defaults are
   **Auto Detect** for the source and **English** for the target. The app
   remembers both choices for the next listening session.
+- **⋯ → Settings → App Language** uses **System Default** until you
+  choose one of 30 built-in languages. Menus, notices, language names and
+  dates update immediately. Arabic and Persian use a right-to-left layout.
+  Translator remembers this choice separately from **From** and **To**.
+  Changing it leaves the conversation and translation settings intact.
+  System controls such as the microphone permission prompt and audio
+  output picker use the iOS language.
 - **⋯ → Settings → Theme** previews a caption in Rose (the original colors),
   Ocean, Forest, Iris, Amber, or Slate. Tap a theme to apply it immediately.
   Translator remembers the choice and follows your device’s light or dark
@@ -143,6 +150,7 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 | `Packages/TranslatorCore/Sources/translator-cli` | Validation harness that runs the real pipeline on audio files. |
 | `App/Sources` | UIKit app: screen, cells, microphone capture, Keychain, key screen. |
 | `App/Sources/Summary` | Summary options, model and effort selection, and the summary sheet. |
+| `App/Sources/Localizable.xcstrings` | Interface text in 30 languages for **Settings → App Language**. |
 | `tools/mock-inworld` | Local stand-in for the Inworld endpoints, including TTS. |
 | `tools/samples` | Speech sample manifest (27 languages) and generator. |
 | `tools/icon` | Script that draws the app icon: `swift tools/icon/make_icon.swift`. |
@@ -336,8 +344,10 @@ Off by default; the setting is remembered. When it is on:
 
 ### Checks
 
-`make check` runs the checks for what your branch changed: TranslatorCore's
-tests, a Simulator build of the app and the macOS autosave tests.
+`make check` builds the app for the Simulator and checks the interface
+text extracted by Xcode. Use `String(localized: …, bundle: .appLanguage)`
+for app text. Include `locale: AppLanguage.current.locale` for plurals.
+Add translations to `Localizable.xcstrings` for every supported language.
 `scripts/shot-ios.sh` builds the app, launches it in the Simulator with any
 launch arguments you pass, and saves one screenshot once the screen settles.
 

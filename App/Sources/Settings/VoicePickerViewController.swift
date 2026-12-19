@@ -54,10 +54,10 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = language?.name() ?? String(localized: "Default Voice")
+        title = language?.displayName ?? String(localized: "Default Voice", bundle: .appLanguage)
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
-        search.searchBar.placeholder = String(localized: "Search voices")
+        search.searchBar.placeholder = String(localized: "Search voices", bundle: .appLanguage)
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false
         search.hidesNavigationBarDuringPresentation = false
@@ -102,10 +102,10 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
             let matching = filtered.filter { language.matches($0.languageCode) }
             let others = filtered.filter { !language.matches($0.languageCode) }
             if !matching.isEmpty {
-                sections.append(Section(title: language.name(), rows: matching))
+                sections.append(Section(title: language.displayName, rows: matching))
             }
             if !others.isEmpty {
-                let title = matching.isEmpty ? nil : String(localized: "Other Voices")
+                let title = matching.isEmpty ? nil : String(localized: "Other Voices", bundle: .appLanguage)
                 sections.append(Section(title: title, rows: others))
             }
         } else {
@@ -116,7 +116,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     }
 
     private static func languageName(for voice: Voice) -> String? {
-        voice.languageCode.flatMap { Locale.current.localizedString(forIdentifier: $0) }
+        voice.languageCode.flatMap { AppLanguage.current.locale.localizedString(forIdentifier: $0) }
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int {
@@ -137,7 +137,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
             let cell = tableView.dequeueReusableCell(withIdentifier: "Default", for: indexPath)
             let defaultID = preference.defaultID
             var content = UIListContentConfiguration.valueCell()
-            content.text = String(localized: "Use Default")
+            content.text = String(localized: "Use Default", bundle: .appLanguage)
             content.secondaryText = voices.first { $0.id == defaultID }?.name ?? defaultID
             cell.contentConfiguration = content
             cell.showsSelection(selection == nil)
@@ -154,8 +154,8 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
         cell.accessoryView = makeAccessory(for: voice, isSelected: isSelected, isPreviewing: isPreviewing)
         cell.showsSelection(isSelected, checkmark: false)
         let actionName = isPreviewing
-            ? String(localized: "Stop preview for \(voice.name)")
-            : String(localized: "Preview \(voice.name)")
+            ? String(localized: "Stop preview for \(voice.name)", bundle: .appLanguage)
+            : String(localized: "Preview \(voice.name)", bundle: .appLanguage)
         cell.accessibilityCustomActions = [UIAccessibilityCustomAction(name: actionName) { [weak self] _ in
             self?.togglePreview(of: voice)
             return true
@@ -199,7 +199,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
             return
         }
         guard canPreview() else {
-            showPreviewAlert(String(localized: "Stop listening before playing a voice preview."))
+            showPreviewAlert(String(localized: "Stop listening before playing a voice preview.", bundle: .appLanguage))
             return
         }
         stopPreview()
@@ -225,7 +225,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
             } catch {
                 guard let self, !Task.isCancelled else { return }
                 self.stopPreview()
-                self.showPreviewAlert(String(localized: "Try this voice again or choose another voice."))
+                self.showPreviewAlert(String(localized: "Try this voice again or choose another voice.", bundle: .appLanguage))
             }
         }
     }
@@ -258,7 +258,7 @@ final class VoicePickerViewController: UITableViewController, UISearchResultsUpd
     private func showPreviewAlert(_ message: String) {
         let presenter: UIViewController = presentedViewController === search ? search : self
         guard presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else { return }
-        presenter.present(UIAlertController.notice(String(localized: "Voice Preview Unavailable"), message: message), animated: true)
+        presenter.present(UIAlertController.notice(String(localized: "Voice Preview Unavailable", bundle: .appLanguage), message: message), animated: true)
     }
 }
 
@@ -268,7 +268,7 @@ extension VoicePickerViewController: AVAudioPlayerDelegate {
         Task { @MainActor [weak self] in
             guard let self, let currentPlayer = self.player, ObjectIdentifier(currentPlayer) == finishedPlayerID else { return }
             self.stopPreview()
-            if !flag { self.showPreviewAlert(String(localized: "Try this voice again or choose another voice.")) }
+            if !flag { self.showPreviewAlert(String(localized: "Try this voice again or choose another voice.", bundle: .appLanguage)) }
         }
     }
 }

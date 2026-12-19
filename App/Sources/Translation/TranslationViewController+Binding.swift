@@ -2,7 +2,14 @@ import TranslatorCore
 import UIKit
 
 extension TranslationViewController {
-    // MARK: View model
+    /// Keep the reader on the same caption when switching interface languages.
+    func restoreReadingPosition(from previous: TranslationViewController) {
+        revealedOriginals = previous.revealedOriginals
+        captionScrollMode = previous.captionScrollMode
+        if captionScrollMode == .manual, let row = previous.tableView.indexPathsForVisibleRows?.first {
+            initialCaption = previous.dataSource.itemIdentifier(for: row)
+        }
+    }
 
     func bindViewModel() {
         viewModel.onPhrasesChanged = { [weak self] changes in self?.apply(changes) }
@@ -72,8 +79,13 @@ extension TranslationViewController {
         let animate = structureChanged && !UIAccessibility.isReduceMotionEnabled
         dataSource.apply(snapshot, animatingDifferences: animate) { [weak self] in
             guard let self else { return }
-            self.scrollToFollowedCaption(animateLatest: animate)
-            self.updateEmptyState()
+            if let initialCaption, let row = dataSource.indexPath(for: initialCaption) {
+                tableView.scrollToRow(at: row, at: .top, animated: false)
+            } else {
+                scrollToFollowedCaption(animateLatest: animate)
+            }
+            self.initialCaption = nil
+            updateEmptyState()
         }
     }
 }

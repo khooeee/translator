@@ -3,11 +3,11 @@ import UIKit
 extension TranslationViewController {
     /// Asks for a name, then saves the captions under it and switches to that file.
     /// `done` runs only after the file is written.
-    func saveAsNewFile(title: String = String(localized: "Save As"), then done: @escaping () -> Void = {}) {
+    func saveAsNewFile(title: String = String(localized: "Save As", bundle: .appLanguage), then done: @escaping () -> Void = {}) {
         guard hasCaptionsToSave() else { return }
         let prompt = SavePromptViewController(.fileName(
             title: title,
-            actionTitle: String(localized: "Save"),
+            actionTitle: String(localized: "Save", bundle: .appLanguage),
             suggestion: suggestedSaveName(),
             save: { [weak self] name in self?.save(named: name, then: done) }
         ))
@@ -29,12 +29,12 @@ extension TranslationViewController {
             return
         }
         let alert = UIAlertController(
-            title: String(localized: "“\(name)” already exists. Do you want to replace it?"),
-            message: String(localized: "Its captions will be replaced with the ones on screen."),
+            title: String(localized: "“\(name)” already exists. Do you want to replace it?", bundle: .appLanguage),
+            message: String(localized: "Its captions will be replaced with the ones on screen.", bundle: .appLanguage),
             preferredStyle: .alert
         )
-        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.addAction(UIAlertAction(title: String(localized: "Replace"), style: .destructive) { [weak self] _ in
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel", bundle: .appLanguage), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Replace", bundle: .appLanguage), style: .destructive) { [weak self] _ in
             self?.write(named: name, then: done)
         })
         present(alert, animated: true)

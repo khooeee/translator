@@ -79,7 +79,7 @@ final class PhraseCell: UITableViewCell {
     }
 
     func configure(with phrase: Phrase, isSpeaking: Bool, spokenWord: NSRange?) {
-        let targetName = phrase.targetLanguage.name()
+        let targetName = phrase.targetLanguage.displayName
         let outsideLanguagePair = phrase.translation == .unavailable(.outsideLanguagePair)
         let showsOnlySource = phrase.showsOnlySource
         let isListening = phrase.sourceState == .provisional
@@ -87,11 +87,11 @@ final class PhraseCell: UITableViewCell {
 
         var header: [String] = []
         if isListening {
-            header.append(String(localized: "Listening…"))
+            header.append(String(localized: "Listening…", bundle: .appLanguage))
         } else if let sourceName = phrase.languageName {
-            header.append(showsOnlySource ? sourceName : String(localized: "\(sourceName) → \(targetName)"))
+            header.append(showsOnlySource ? sourceName : String(localized: "\(sourceName) → \(targetName)", bundle: .appLanguage))
         } else if phrase.translation != .pending, !outsideLanguagePair {
-            header.append(String(localized: "To \(targetName)"))
+            header.append(String(localized: "To \(targetName)", bundle: .appLanguage))
         }
         CaptionNote.show(header, for: phrase, isSpeaking: isSpeaking, on: headerLabel)
         translationBubble.strokeColor = isSpeaking ? TranslationTheme.accent : TranslationTheme.outline
@@ -114,7 +114,7 @@ final class PhraseCell: UITableViewCell {
         case .none:
             translationRow.isHidden = true
         case .pending:
-            translationLabel.text = String(localized: "Translating…")
+            translationLabel.text = String(localized: "Translating…", bundle: .appLanguage)
             translationLabel.font = TranslationTheme.captionFont(.body, italic: true)
             translationLabel.textColor = TranslationTheme.secondaryText
         case .partial(let text):
@@ -156,7 +156,7 @@ final class PhraseCell: UITableViewCell {
         if !translationRow.isHidden, let translation = translationLabel.text {
             switch phrase.translation {
             case .partial, .completed:
-                append(phrase.targetLanguage.name())
+                append(phrase.targetLanguage.displayName)
                 append(translation, language: phrase.targetLanguage.rawValue)
             default:
                 append(translation)
@@ -165,10 +165,10 @@ final class PhraseCell: UITableViewCell {
         accessibilityAttributedLabel = label
 
         switch (phrase.sourceState, phrase.translation) {
-        case _ where isSpeaking: accessibilityValue = String(localized: "Speaking")
-        case (.provisional, _): accessibilityValue = String(localized: "Still listening")
+        case _ where isSpeaking: accessibilityValue = String(localized: "Speaking", bundle: .appLanguage)
+        case (.provisional, _): accessibilityValue = String(localized: "Still listening", bundle: .appLanguage)
         case (_, .pending), (_, .partial):
-            accessibilityValue = phrase.isSpokenInTargetLanguage ? nil : String(localized: "Translating")
+            accessibilityValue = phrase.isSpokenInTargetLanguage ? nil : String(localized: "Translating", bundle: .appLanguage)
         default: accessibilityValue = nil
         }
 

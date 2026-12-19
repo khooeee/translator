@@ -17,7 +17,7 @@ enum VoiceFilterMenu {
             },
         ])
         let button = UIBarButtonItem(image: UIImage(systemName: "line.3.horizontal.decrease.circle"), menu: menu)
-        button.accessibilityLabel = String(localized: "Filter Voices")
+        button.accessibilityLabel = String(localized: "Filter Voices", bundle: .appLanguage)
         return button
     }
 
@@ -27,33 +27,33 @@ enum VoiceFilterMenu {
         onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIMenuElement] {
         var children: [UIMenuElement] = [
-            submenu(String(localized: "Language"), icon: "globe", options: languageOptions(filter: filter, voices: voices, onChange: onChange)),
-            submenu(String(localized: "Gender"), icon: "person", options: valueOptions(
+            submenu(String(localized: "Language", bundle: .appLanguage), icon: "globe", options: languageOptions(filter: filter, voices: voices, onChange: onChange)),
+            submenu(String(localized: "Gender", bundle: .appLanguage), icon: "person", options: valueOptions(
                 filter: filter,
                 keyPath: \.gender,
                 values: [
-                    ("male", String(localized: "Male")),
-                    ("female", String(localized: "Female")),
-                    ("neutral", String(localized: "Neutral")),
-                    (VoiceFilter.unspecified, String(localized: "Unspecified")),
+                    ("male", String(localized: "Male", bundle: .appLanguage)),
+                    ("female", String(localized: "Female", bundle: .appLanguage)),
+                    ("neutral", String(localized: "Neutral", bundle: .appLanguage)),
+                    (VoiceFilter.unspecified, String(localized: "Unspecified", bundle: .appLanguage)),
                 ],
                 onChange: onChange
             )),
-            submenu(String(localized: "Age"), icon: "person.2", options: valueOptions(
+            submenu(String(localized: "Age", bundle: .appLanguage), icon: "person.2", options: valueOptions(
                 filter: filter,
                 keyPath: \.ageGroup,
                 values: [
-                    ("young", String(localized: "Young")),
-                    ("middle_aged", String(localized: "Middle-Aged")),
-                    ("elderly", String(localized: "Elderly")),
-                    (VoiceFilter.unspecified, String(localized: "Unspecified")),
+                    ("young", String(localized: "Young", bundle: .appLanguage)),
+                    ("middle_aged", String(localized: "Middle-Aged", bundle: .appLanguage)),
+                    ("elderly", String(localized: "Elderly", bundle: .appLanguage)),
+                    (VoiceFilter.unspecified, String(localized: "Unspecified", bundle: .appLanguage)),
                 ],
                 onChange: onChange
             )),
         ]
         if filter.isActive {
             children.append(UIMenu(options: .displayInline, children: [
-                UIAction(title: String(localized: "Clear Filters"), image: UIImage(systemName: "xmark.circle")) { _ in
+                UIAction(title: String(localized: "Clear Filters", bundle: .appLanguage), image: UIImage(systemName: "xmark.circle")) { _ in
                     onChange { $0.clear() }
                 },
             ]))
@@ -68,10 +68,10 @@ enum VoiceFilterMenu {
     ) -> [UIAction] {
         let codes = Set(voices.compactMap(\.languageCode))
         let languages = codes.sorted {
-            let order = displayName(for: $0).localizedStandardCompare(displayName(for: $1))
+            let order = displayName(for: $0).compare(displayName(for: $1), locale: AppLanguage.current.locale)
             return order == .orderedSame ? $0 < $1 : order == .orderedAscending
         }
-        var options = [option(String(localized: "All Languages"), isOn: filter.languageCode == nil) {
+        var options = [option(String(localized: "All Languages", bundle: .appLanguage), isOn: filter.languageCode == nil) {
             onChange { $0.languageCode = nil }
         }]
         options += languages.map { code in
@@ -83,7 +83,7 @@ enum VoiceFilterMenu {
     }
 
     private static func displayName(for languageCode: String) -> String {
-        Locale.current.localizedString(forIdentifier: languageCode) ?? languageCode
+        AppLanguage.current.locale.localizedString(forIdentifier: languageCode) ?? languageCode
     }
 
     private static func valueOptions(
@@ -92,7 +92,7 @@ enum VoiceFilterMenu {
         values: [(String, String)],
         onChange: @escaping (FilterUpdate) -> Void
     ) -> [UIAction] {
-        var options = [option(String(localized: "All"), isOn: filter[keyPath: keyPath] == nil) {
+        var options = [option(String(localized: "All", bundle: .appLanguage), isOn: filter[keyPath: keyPath] == nil) {
             onChange { $0[keyPath: keyPath] = nil }
         }]
         options += values.map { value, title in

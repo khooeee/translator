@@ -10,9 +10,9 @@ extension TranslationViewModel {
 
         var copyTitle: String {
             switch self {
-            case .original: String(localized: "Original")
-            case .translation: String(localized: "Translation")
-            case .both: String(localized: "Both")
+            case .original: String(localized: "Original", bundle: .appLanguage)
+            case .translation: String(localized: "Translation", bundle: .appLanguage)
+            case .both: String(localized: "Both", bundle: .appLanguage)
             }
         }
 

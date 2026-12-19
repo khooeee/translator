@@ -37,11 +37,11 @@ final class SavePromptViewController: UIViewController {
         heading.accessibilityTraits.insert(.header)
 
         TranslationTheme.configurePrimaryButton(saveButton) {
-            $0.title = String(localized: "Save")
+            $0.title = String(localized: "Save", bundle: .appLanguage)
         }
         saveButton.addTarget(self, action: #selector(savePressed), for: .primaryActionTriggered)
 
-        let cancel = makeButton(String(localized: "Cancel"), color: .label, action: #selector(cancelPressed))
+        let cancel = makeButton(String(localized: "Cancel", bundle: .appLanguage), color: .label, action: #selector(cancelPressed))
         let content = UIStackView(arrangedSubviews: [heading])
         content.axis = .vertical
         content.spacing = 12
@@ -50,7 +50,7 @@ final class SavePromptViewController: UIViewController {
             heading.text = title
             saveButton.configuration?.title = actionTitle
             let message = UILabel()
-            message.text = String(localized: "Enter a name for this file.")
+            message.text = String(localized: "Enter a name for this file.", bundle: .appLanguage)
             message.textColor = .secondaryLabel
             message.font = .preferredFont(forTextStyle: .subheadline)
             message.adjustsFontForContentSizeCategory = true
@@ -63,8 +63,8 @@ final class SavePromptViewController: UIViewController {
             buttons.addArrangedSubview(cancel)
             buttons.addArrangedSubview(saveButton)
         case .unsavedChanges(let fileName, _, _):
-            heading.text = String(localized: "Do you want to save the changes made to “\(fileName)”?")
-            let discard = makeButton(String(localized: "Don’t Save"), color: .systemRed, action: #selector(discardPressed))
+            heading.text = String(localized: "Do you want to save the changes made to “\(fileName)”?", bundle: .appLanguage)
+            let discard = makeButton(String(localized: "Don’t Save", bundle: .appLanguage), color: .systemRed, action: #selector(discardPressed))
             buttons.addArrangedSubview(saveButton)
             buttons.addArrangedSubview(discard)
             buttons.addArrangedSubview(cancel)
@@ -110,7 +110,7 @@ final class SavePromptViewController: UIViewController {
     private func makeNameField(suggestion: String) -> UITextField {
         let field = UITextField()
         field.text = suggestion
-        field.placeholder = String(localized: "Name")
+        field.placeholder = String(localized: "Name", bundle: .appLanguage)
         field.accessibilityLabel = field.placeholder
         field.font = .preferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true

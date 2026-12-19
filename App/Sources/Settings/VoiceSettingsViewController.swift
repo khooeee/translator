@@ -25,7 +25,7 @@ final class VoiceSettingsViewController: UITableViewController {
         if let source, source != target { current.insert(source, at: 0) }
         let others = TranslationLanguage.allCases
             .filter { !current.contains($0) }
-            .sorted { $0.name().localizedStandardCompare($1.name()) == .orderedAscending }
+            .sorted { $0.displayName.compare($1.displayName, locale: AppLanguage.current.locale) == .orderedAscending }
         sections = [[nil], current, others]
         super.init(style: .insetGrouped)
     }
@@ -41,7 +41,7 @@ final class VoiceSettingsViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Voice")
+        title = String(localized: "Voice", bundle: .appLanguage)
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Language")
@@ -58,7 +58,7 @@ final class VoiceSettingsViewController: UITableViewController {
     private func loadVoices() {
         guard catalogTask == nil else { return }
         var loading = UIContentUnavailableConfiguration.loading()
-        loading.text = String(localized: "Loading voices…")
+        loading.text = String(localized: "Loading voices…", bundle: .appLanguage)
         contentUnavailableConfiguration = loading
         catalogTask = Task { [weak self, client] in
             defer { self?.catalogTask = nil }
@@ -67,8 +67,8 @@ final class VoiceSettingsViewController: UITableViewController {
                 guard let self, !Task.isCancelled else { return }
                 guard !voices.isEmpty else {
                     var empty = UIContentUnavailableConfiguration.empty()
-                    empty.text = String(localized: "No Voices Available")
-                    empty.secondaryText = String(localized: "Inworld returned no voices for this API key.")
+                    empty.text = String(localized: "No Voices Available", bundle: .appLanguage)
+                    empty.secondaryText = String(localized: "Inworld returned no voices for this API key.", bundle: .appLanguage)
                     self.contentUnavailableConfiguration = empty
                     return
                 }
@@ -84,17 +84,17 @@ final class VoiceSettingsViewController: UITableViewController {
 
     private func showLoadFailure(_ error: ServiceError?) {
         var configuration = UIContentUnavailableConfiguration.empty()
-        configuration.text = String(localized: "Couldn’t Load Voices")
+        configuration.text = String(localized: "Couldn’t Load Voices", bundle: .appLanguage)
         switch error {
         case .some(.notConfigured):
-            configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.")
+            configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.", bundle: .appLanguage)
         case .some(.unauthorized):
-            configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.")
+            configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.", bundle: .appLanguage)
         default:
-            configuration.secondaryText = String(localized: "Check your connection and try again.")
+            configuration.secondaryText = String(localized: "Check your connection and try again.", bundle: .appLanguage)
         }
         configuration.button = .bordered()
-        configuration.button.title = String(localized: "Try Again")
+        configuration.button.title = String(localized: "Try Again", bundle: .appLanguage)
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadVoices() }
         contentUnavailableConfiguration = configuration
     }
@@ -114,8 +114,8 @@ final class VoiceSettingsViewController: UITableViewController {
         let id = selection ?? preference.defaultID
         let name = names[id] ?? id
         var content = UIListContentConfiguration.valueCell()
-        content.text = language?.name() ?? String(localized: "Default Voice")
-        content.secondaryText = selection == nil ? String(localized: "\(name) (Default)") : name
+        content.text = language?.displayName ?? String(localized: "Default Voice", bundle: .appLanguage)
+        content.secondaryText = selection == nil ? String(localized: "\(name) (Default)", bundle: .appLanguage) : name
         content.secondaryTextProperties.numberOfLines = 0
         cell.contentConfiguration = content
         cell.accessoryType = .disclosureIndicator

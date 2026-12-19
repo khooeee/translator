@@ -36,7 +36,7 @@ final class ConversationLibraryViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Open")
+        title = String(localized: "Open", bundle: .appLanguage)
         navigationItem.largeTitleDisplayMode = .never
         // Deferred so the checkmarks reflect the current sort each time it opens.
         navigationItem.rightBarButtonItem = UIBarButtonItem(
@@ -49,7 +49,7 @@ final class ConversationLibraryViewController: UITableViewController {
         )
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(ConversationLibraryCell.self, forCellReuseIdentifier: ConversationLibraryCell.reuseIdentifier)
-        emptyLabel.text = String(localized: "Saved conversations and speeches will show up here.")
+        emptyLabel.text = String(localized: "Saved conversations and speeches will show up here.", bundle: .appLanguage)
         emptyLabel.textColor = TranslationTheme.secondaryText
         emptyLabel.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .body))
         emptyLabel.textAlignment = .center
@@ -97,12 +97,12 @@ final class ConversationLibraryViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         let entry = entries[indexPath.row]
-        let rename = UIContextualAction(style: .normal, title: String(localized: "Rename")) { [weak self] _, _, done in
+        let rename = UIContextualAction(style: .normal, title: String(localized: "Rename", bundle: .appLanguage)) { [weak self] _, _, done in
             self?.rename(entry)
             done(true)
         }
         rename.backgroundColor = TranslationTheme.accent
-        let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
+        let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete", bundle: .appLanguage)) { [weak self] _, _, done in
             self?.delete(entry)
             done(true)
         }
@@ -133,7 +133,7 @@ final class ConversationLibraryViewController: UITableViewController {
         let groups = ConversationSort.Group.allCases.map { group in
             UIMenu(title: group.title, options: .displayInline, children: group.options.map(action(for:)))
         }
-        return UIMenu(title: String(localized: "Sort"), children: groups)
+        return UIMenu(title: String(localized: "Sort", bundle: .appLanguage), children: groups)
     }
 
     private func selectSort(_ sort: ConversationSort) {
@@ -143,18 +143,16 @@ final class ConversationLibraryViewController: UITableViewController {
     }
 
     private func subtitle(for entry: ConversationLibrary.Entry) -> String {
-        let when = entry.savedAt.formatted(date: .abbreviated, time: .shortened)
-        let captions = entry.captionCount == 1
-            ? String(localized: "1 caption")
-            : String(localized: "\(entry.captionCount) captions")
+        let when = entry.savedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale))
+        let captions = String(localized: "\(entry.captionCount) captions", bundle: .appLanguage, locale: AppLanguage.current.locale)
         guard let mode = entry.mode else { return "\(when) · \(captions)" }
         return "\(when) · \(mode.displayName) · \(captions)"
     }
 
     private func rename(_ entry: ConversationLibrary.Entry) {
         let prompt = SavePromptViewController(.fileName(
-            title: String(localized: "Rename"),
-            actionTitle: String(localized: "Rename"),
+            title: String(localized: "Rename", bundle: .appLanguage),
+            actionTitle: String(localized: "Rename", bundle: .appLanguage),
             suggestion: entry.url.deletingPathExtension().lastPathComponent,
             save: { [weak self] name in self?.applyRename(entry, to: name) }
         ))
@@ -167,9 +165,9 @@ final class ConversationLibraryViewController: UITableViewController {
             onRename(entry.url, renamed.url)
             reload()
         } catch ConversationLibrary.WriteError.nameTaken {
-            showAlert(String(localized: "Name Already Taken"), message: String(localized: "Another file already uses that name."))
+            showAlert(String(localized: "Name Already Taken", bundle: .appLanguage), message: String(localized: "Another file already uses that name.", bundle: .appLanguage))
         } catch {
-            showAlert(String(localized: "Couldn’t Rename"), message: String(localized: "The file is still in the library."))
+            showAlert(String(localized: "Couldn’t Rename", bundle: .appLanguage), message: String(localized: "The file is still in the library.", bundle: .appLanguage))
         }
     }
 
@@ -179,7 +177,7 @@ final class ConversationLibraryViewController: UITableViewController {
             onDelete(entry.url)
             reload()
         } catch {
-            showAlert(String(localized: "Couldn’t Delete"), message: String(localized: "The file is still in the library."))
+            showAlert(String(localized: "Couldn’t Delete", bundle: .appLanguage), message: String(localized: "The file is still in the library.", bundle: .appLanguage))
         }
     }
 

@@ -13,13 +13,13 @@ enum CaptionAccessibility {
     static func copyActions(for phrase: Phrase, copy: @escaping (String) -> Void) -> [UIAccessibilityCustomAction] {
         var actions: [UIAccessibilityCustomAction] = []
         if let translation = phrase.distinctTranslation {
-            actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy Translation")) { _ in
+            actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy Translation", bundle: .appLanguage)) { _ in
                 copy(translation)
                 return true
             })
         }
         let source = phrase.sourceText
-        actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy original")) { _ in
+        actions.append(UIAccessibilityCustomAction(name: String(localized: "Copy original", bundle: .appLanguage)) { _ in
             copy(source)
             return true
         })
