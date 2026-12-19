@@ -1,5 +1,6 @@
 #!/bin/sh
-# Checks what this branch touched with a Simulator build of the app.
+# Checks what this branch touched with a Simulator build of the app, then
+# checks that every phrase on screen is translated into all 30 languages.
 # It never launches the app.
 #
 #   scripts/check.sh
@@ -37,4 +38,5 @@ buildApp() {
 }
 
 step "app Simulator build" buildApp
+step "translations" scripts/check-translations.py build/DerivedData-sim
 rm -rf "$logs"

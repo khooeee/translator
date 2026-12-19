@@ -80,15 +80,15 @@ final class SummaryViewController: UIViewController {
         textView.setContentOffset(CGPoint(x: 0, y: -textView.adjustedContentInset.top), animated: false)
         let copy = UIBarButtonItem(image: UIImage(systemName: "doc.on.doc"), primaryAction: UIAction { _ in
             UIPasteboard.general.string = summary.text
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Copied"))
+            UIAccessibility.post(notification: .announcement, argument: String(localized: "Copied", bundle: .appLanguage))
         })
-        copy.accessibilityLabel = String(localized: "Copy Summary")
+        copy.accessibilityLabel = String(localized: "Copy Summary", bundle: .appLanguage)
         var buttons = [copy]
         if generation != nil {
             let regenerate = UIBarButtonItem(image: UIImage(systemName: "arrow.clockwise"), primaryAction: UIAction { [weak self] _ in
                 self?.generate()
             })
-            regenerate.accessibilityLabel = String(localized: "Regenerate Summary")
+            regenerate.accessibilityLabel = String(localized: "Regenerate Summary", bundle: .appLanguage)
             buttons.append(regenerate)
         }
         navigationItem.rightBarButtonItems = buttons
@@ -99,7 +99,7 @@ final class SummaryViewController: UIViewController {
         navigationItem.rightBarButtonItems = nil
         textView.text = nil
         var loading = UIContentUnavailableConfiguration.loading()
-        loading.text = String(localized: "Summarizing…")
+        loading.text = String(localized: "Summarizing…", bundle: .appLanguage)
         contentUnavailableConfiguration = loading
         task = Task { [weak self, options] in
             do {
@@ -119,7 +119,7 @@ final class SummaryViewController: UIViewController {
     }
 
     private func failed(_ error: any Error) {
-        let title = String(localized: "Couldn’t Summarize")
+        let title = String(localized: "Couldn’t Summarize", bundle: .appLanguage)
         let message = Self.message(for: error)
         if let result {
             display(result)
@@ -130,20 +130,20 @@ final class SummaryViewController: UIViewController {
         failure.text = title
         failure.secondaryText = message
         failure.button = .bordered()
-        failure.button.title = String(localized: "Try Again")
+        failure.button.title = String(localized: "Try Again", bundle: .appLanguage)
         failure.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.generate() }
         contentUnavailableConfiguration = failure
     }
 
     static func message(for error: any Error) -> String {
         switch error as? ServiceError {
-        case .notConfigured: String(localized: "Add your Inworld API key in Settings.")
-        case .unauthorized: String(localized: "Check your Inworld API key and its permissions.")
-        case .quotaExceeded: String(localized: "Your Inworld account is out of credits.")
-        case .rateLimited: String(localized: "Inworld is busy. Try again in a moment.")
+        case .notConfigured: String(localized: "Add your Inworld API key in Settings.", bundle: .appLanguage)
+        case .unauthorized: String(localized: "Check your Inworld API key and its permissions.", bundle: .appLanguage)
+        case .quotaExceeded: String(localized: "Your Inworld account is out of credits.", bundle: .appLanguage)
+        case .rateLimited: String(localized: "Inworld is busy. Try again in a moment.", bundle: .appLanguage)
         case .server(400), .server(413), .invalidResponse:
-            String(localized: "This model couldn’t complete the request. Try a different model or a shorter transcript.")
-        default: String(localized: "Check your connection and try again.")
+            String(localized: "This model couldn’t complete the request. Try a different model or a shorter transcript.", bundle: .appLanguage)
+        default: String(localized: "Check your connection and try again.", bundle: .appLanguage)
         }
     }
 }

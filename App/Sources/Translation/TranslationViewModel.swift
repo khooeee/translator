@@ -114,12 +114,12 @@ final class TranslationViewModel {
     func start(_ mode: ListeningMode) {
         guard !isRunning else { return }
         guard hasAPIKey() else {
-            show(Self.notice(for: .notConfigured))
+            show(.session(.notConfigured))
             return
         }
         guard lockedMode == nil || lockedMode == mode else { return }
         guard mode != .conversation || canConverse else {
-            show(Notice(message: String(localized: "To converse, set From and To to two different languages."), action: .chooseSourceLanguage))
+            show(.needsTwoLanguages)
             return
         }
         show(nil)
@@ -223,7 +223,7 @@ final class TranslationViewModel {
         case .level(let level):
             onLevelChanged?(level)
         case .notice(let sessionNotice):
-            show(Self.notice(for: sessionNotice))
+            show(.session(sessionNotice))
         case .phrase(let phrase):
             upsert(phrase)
         case .removed(let id):

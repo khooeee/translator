@@ -25,7 +25,7 @@ final class LevelMeterView: UIView {
         ])
 
         isAccessibilityElement = true
-        accessibilityLabel = String(localized: "Microphone level")
+        accessibilityLabel = String(localized: "Microphone level", bundle: .appLanguage)
         accessibilityTraits = .updatesFrequently
         reset()
     }
@@ -50,10 +50,10 @@ final class LevelMeterView: UIView {
         level = newLevel
         fillWidth.constant = bounds.width * level
         accessibilityValue = switch level {
-        case ..<0.05: String(localized: "Silent")
-        case ..<0.35: String(localized: "Low")
-        case ..<0.7: String(localized: "Medium")
-        default: String(localized: "High")
+        case ..<0.05: String(localized: "Silent", bundle: .appLanguage)
+        case ..<0.35: String(localized: "Low", bundle: .appLanguage)
+        case ..<0.7: String(localized: "Medium", bundle: .appLanguage)
+        default: String(localized: "High", bundle: .appLanguage)
         }
     }
 

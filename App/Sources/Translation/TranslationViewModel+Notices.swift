@@ -2,15 +2,32 @@ import Foundation
 import TranslatorCore
 
 extension TranslationViewModel {
-    struct Notice: Equatable {
+    /// The text is looked up when shown, so it follows the app's language.
+    enum Notice: Equatable {
+        case session(SessionNotice)
+        case needsTwoLanguages
+
         enum Action: Equatable {
             case openSystemSettings
             case openAPIKeySettings
             case chooseSourceLanguage
         }
 
-        let message: String
-        let action: Action?
+        var message: String {
+            switch self {
+            case .session(let notice): TranslationViewModel.message(for: notice)
+            case .needsTwoLanguages: String(localized: "To converse, set From and To to two different languages.", bundle: .appLanguage)
+            }
+        }
+
+        var action: Action? {
+            switch self {
+            case .session(.microphoneDenied): .openSystemSettings
+            case .session(.notConfigured), .session(.unauthorized): .openAPIKeySettings
+            case .session: nil
+            case .needsTwoLanguages: .chooseSourceLanguage
+            }
+        }
     }
 
     struct PhraseChanges: Equatable {
@@ -19,36 +36,36 @@ extension TranslationViewModel {
         var removed: [PhraseID] = []
     }
 
-    static func notice(for notice: SessionNotice) -> Notice {
+    private nonisolated static func message(for notice: SessionNotice) -> String {
         switch notice {
         case .microphoneDenied:
-            Notice(message: String(localized: "Microphone access is off. Turn it on in Settings to translate."), action: .openSystemSettings)
+            String(localized: "Microphone access is off. Turn it on in Settings to translate.", bundle: .appLanguage)
         case .microphoneUnavailable:
-            Notice(message: String(localized: "The microphone isn't available right now."), action: nil)
+            String(localized: "The microphone isn't available right now.", bundle: .appLanguage)
         case .notConfigured:
-            Notice(message: String(localized: "Add your Inworld API key to start translating."), action: .openAPIKeySettings)
+            String(localized: "Add your Inworld API key to start translating.", bundle: .appLanguage)
         case .unauthorized:
-            Notice(message: String(localized: "Inworld didn't accept the API key. Check it in Settings."), action: .openAPIKeySettings)
+            String(localized: "Inworld didn't accept the API key. Check it in Settings.", bundle: .appLanguage)
         case .usageLimitReached(let retryAfter):
             if let retryAfter, retryAfter < 3600 {
-                Notice(message: String(localized: "Inworld's rate limit was reached. Try again in \(Int(retryAfter.rounded(.up))) seconds."), action: nil)
+                String(localized: "Inworld's rate limit was reached. Try again in \(Int(retryAfter.rounded(.up))) seconds.", bundle: .appLanguage, locale: AppLanguage.current.locale)
             } else {
-                Notice(message: String(localized: "Your Inworld usage limit or credits ran out."), action: nil)
+                String(localized: "Your Inworld usage limit or credits ran out.", bundle: .appLanguage)
             }
         case .connectionFailed:
-            Notice(message: String(localized: "Couldn't reach Inworld. Check your connection and try again."), action: nil)
+            String(localized: "Couldn't reach Inworld. Check your connection and try again.", bundle: .appLanguage)
         case .serviceRejectedRequest:
-            Notice(message: String(localized: "Inworld rejected the audio settings. Listening stopped."), action: nil)
+            String(localized: "Inworld rejected the audio settings. Listening stopped.", bundle: .appLanguage)
         case .stoppedAfterSilence:
-            Notice(message: String(localized: "Stopped after a few minutes without speech."), action: nil)
+            String(localized: "Stopped after a few minutes without speech.", bundle: .appLanguage)
         case .stoppedInBackground:
-            Notice(message: String(localized: "Stopped because the app left the screen."), action: nil)
+            String(localized: "Stopped because the app left the screen.", bundle: .appLanguage)
         case .stoppedByInterruption:
-            Notice(message: String(localized: "Stopped because another app used the microphone."), action: nil)
+            String(localized: "Stopped because another app used the microphone.", bundle: .appLanguage)
         case .translationLimited:
-            Notice(message: String(localized: "Inworld is limiting translations. Some phrases won't be translated."), action: nil)
+            String(localized: "Inworld is limiting translations. Some phrases won't be translated.", bundle: .appLanguage)
         case .speechUnavailable:
-            Notice(message: String(localized: "Couldn't read the translation aloud. Captions will continue."), action: nil)
+            String(localized: "Couldn't read the translation aloud. Captions will continue.", bundle: .appLanguage)
         }
     }
 }

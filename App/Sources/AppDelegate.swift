@@ -22,12 +22,36 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.environment = environment
         environment.viewModel.restoreAutosavedConversation()
 
+        let window = UIWindow(windowScene: windowScene)
+        window.traitOverrides[ThemePreset.self] = environment.theme.selected
+        window.tintColor = TranslationTheme.accent
+        self.window = window
+        installScreens()
+        window.makeKeyAndVisible()
+
+        if let mode = environment.autoStart {
+            environment.viewModel.start(mode)
+        }
+    }
+
+    /// Refresh all labels and menus together without restarting the audio session
+    /// or replacing the open conversation.
+    private func installScreens() {
+        guard let window, let environment else { return }
+        let language = AppLanguage.current
+        window.traitOverrides.layoutDirection = language.isRightToLeft ? .rightToLeft : .leftToRight
+        window.semanticContentAttribute = language.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
+        window.accessibilityLanguage = language.locale.identifier
+
         let navigation = UINavigationController()
         let translation = TranslationViewController(
             viewModel: environment.viewModel,
             audioRouter: environment.audioRouter,
             client: environment.client
-        ) { [weak navigation] in
+        ) { [weak self] in
+            self?.installScreens()
+            UIAccessibility.post(notification: .screenChanged, argument: nil)
+        } openAPIKeySettings: { [weak navigation] in
             let keyScreen = APIKeyViewController(store: environment.keyStore, baseURL: environment.baseURL) {
                 environment.viewModel.apiKeyChanged()
             }
@@ -58,20 +82,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let picker = ThemePickerViewController(preference: environment.theme)
             navigation?.pushViewController(picker, animated: true)
         }
+        if let previous = self.translation {
+            translation.restoreReadingPosition(from: previous)
+        }
         navigation.viewControllers = [translation]
         navigation.navigationBar.prefersLargeTitles = false
         self.translation = translation
-
-        let window = UIWindow(windowScene: windowScene)
-        window.traitOverrides[ThemePreset.self] = environment.theme.selected
-        window.tintColor = TranslationTheme.accent
         window.rootViewController = navigation
-        window.makeKeyAndVisible()
-        self.window = window
-
-        if let mode = environment.autoStart {
-            environment.viewModel.start(mode)
-        }
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {

@@ -21,10 +21,10 @@ enum ConversationSort: String, CaseIterable, Sendable {
 
         var title: String {
             switch self {
-            case .date: String(localized: "Date Saved")
-            case .name: String(localized: "Name")
-            case .captions: String(localized: "Captions")
-            case .mode: String(localized: "Mode")
+            case .date: String(localized: "Date Saved", bundle: .appLanguage)
+            case .name: String(localized: "Name", bundle: .appLanguage)
+            case .captions: String(localized: "Captions", bundle: .appLanguage)
+            case .mode: String(localized: "Mode", bundle: .appLanguage)
             }
         }
 
@@ -40,14 +40,14 @@ enum ConversationSort: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .newestFirst: String(localized: "Newest First")
-        case .oldestFirst: String(localized: "Oldest First")
-        case .nameAscending: String(localized: "A–Z")
-        case .nameDescending: String(localized: "Z–A")
-        case .mostCaptions: String(localized: "Most")
-        case .fewestCaptions: String(localized: "Fewest")
-        case .conversationFirst: String(localized: "Conversation First")
-        case .speechFirst: String(localized: "Speech First")
+        case .newestFirst: String(localized: "Newest First", bundle: .appLanguage)
+        case .oldestFirst: String(localized: "Oldest First", bundle: .appLanguage)
+        case .nameAscending: String(localized: "A–Z", bundle: .appLanguage)
+        case .nameDescending: String(localized: "Z–A", bundle: .appLanguage)
+        case .mostCaptions: String(localized: "Most", bundle: .appLanguage)
+        case .fewestCaptions: String(localized: "Fewest", bundle: .appLanguage)
+        case .conversationFirst: String(localized: "Conversation First", bundle: .appLanguage)
+        case .speechFirst: String(localized: "Speech First", bundle: .appLanguage)
         }
     }
 

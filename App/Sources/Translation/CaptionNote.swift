@@ -8,10 +8,10 @@ enum CaptionNote {
     static func show(_ notes: [String], for phrase: Phrase, isSpeaking: Bool, on label: UILabel) {
         var notes = notes
         if phrase.sourceState == .interrupted {
-            notes.append(String(localized: "cut off"))
+            notes.append(String(localized: "cut off", bundle: .appLanguage))
         }
         if isSpeaking {
-            notes.append(String(localized: "Speaking"))
+            notes.append(String(localized: "Speaking", bundle: .appLanguage))
         }
         label.text = notes.joined(separator: " · ")
         label.isHidden = notes.isEmpty

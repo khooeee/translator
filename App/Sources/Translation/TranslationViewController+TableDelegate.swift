@@ -34,7 +34,7 @@ extension TranslationViewController: UITableViewDelegate {
             let contents: [TranslationViewModel.TranscriptContent] = phrase.distinctTranslation == nil
                 ? [.original]
                 : TranslationViewModel.TranscriptContent.allCases
-            return UIMenu(title: String(localized: "Copy"), children: contents.map { content in
+            return UIMenu(title: String(localized: "Copy", bundle: .appLanguage), children: contents.map { content in
                 UIAction(title: content.copyTitle, image: UIImage(systemName: content.icon)) { _ in
                     self?.copy(content.text(for: phrase) ?? "")
                 }

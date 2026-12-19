@@ -15,6 +15,6 @@ extension Phrase {
 
     /// The source language's name in the reader's language, when known.
     var languageName: String? {
-        knownLanguageCode.map { Locale.current.localizedString(forLanguageCode: $0) ?? $0 }
+        knownLanguageCode.map { AppLanguage.current.locale.localizedString(forLanguageCode: $0) ?? $0 }
     }
 }

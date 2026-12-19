@@ -75,11 +75,11 @@ final class ReadingCell: UITableViewCell {
 
         switch (phrase.sourceState, phrase.translation) {
         case (.provisional, _):
-            notes.append(String(localized: "Listening…"))
+            notes.append(String(localized: "Listening…", bundle: .appLanguage))
         case _ where showsOnlySource:
             settled = phrase.isSettled
         case (_, .none), (_, .pending):
-            notes.append(String(localized: "Translating…"))
+            notes.append(String(localized: "Translating…", bundle: .appLanguage))
         case (_, .partial(let text)):
             paragraph = text
         case (_, .completed(let text)):
@@ -118,7 +118,7 @@ final class ReadingCell: UITableViewCell {
         accessibilityAttributedLabel = label
         accessibilityValue = noteLabel.isHidden ? nil : noteLabel.text
         accessibilityHint = translated
-            ? (showsOriginal ? String(localized: "Hides the original.") : String(localized: "Shows the original."))
+            ? (showsOriginal ? String(localized: "Hides the original.", bundle: .appLanguage) : String(localized: "Shows the original.", bundle: .appLanguage))
             : nil
 
         accessibilityCustomActions = CaptionAccessibility.copyActions(for: phrase) { [weak self] in self?.onCopy?($0) }

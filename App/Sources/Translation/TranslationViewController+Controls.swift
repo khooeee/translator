@@ -10,8 +10,8 @@ extension TranslationViewController {
         configureListeningButton(speechButton, mode: .speech)
 
         speakButton.translatesAutoresizingMaskIntoConstraints = false
-        speakButton.accessibilityLabel = String(localized: "Speak Translations")
-        speakButton.accessibilityHint = String(localized: "Reads translations aloud. Listening continues on supported headphone routes.")
+        speakButton.accessibilityLabel = String(localized: "Speak Translations", bundle: .appLanguage)
+        speakButton.accessibilityHint = String(localized: "Reads translations aloud. Listening continues on supported headphone routes.", bundle: .appLanguage)
         speakButton.addAction(UIAction { [weak self] _ in
             guard let self else { return }
             self.viewModel.setSpeaksTranslations(!self.viewModel.speaksTranslations)
@@ -19,11 +19,11 @@ extension TranslationViewController {
 
         var jump = TranslationTheme.pill(fill: TranslationTheme.translated, foreground: TranslationTheme.accent)
         jump.buttonSize = .large
-        jump.title = String(localized: "Jump to Latest")
+        jump.title = String(localized: "Jump to Latest", bundle: .appLanguage)
         jump.image = UIImage(systemName: "forward.end.fill")
         jump.imagePadding = 8
         jumpButton.configuration = jump
-        jumpButton.accessibilityHint = String(localized: "Interrupts playback and speaks the newest available translation.")
+        jumpButton.accessibilityHint = String(localized: "Interrupts playback and speaks the newest available translation.", bundle: .appLanguage)
         jumpButton.isHidden = true
         jumpButton.translatesAutoresizingMaskIntoConstraints = false
         jumpButton.addAction(UIAction { [weak self] _ in
@@ -60,21 +60,21 @@ extension TranslationViewController {
             configuration.contentInsets.top = usesCompactLayout ? 8 : 14
             configuration.contentInsets.bottom = configuration.contentInsets.top
             if active {
-                configuration.title = String(localized: "Stop")
+                configuration.title = String(localized: "Stop", bundle: .appLanguage)
                 configuration.image = UIImage(systemName: "stop.fill")
                 configuration.baseBackgroundColor = TranslationTheme.stop
-                button.accessibilityHint = String(localized: "Stops listening and releases the microphone.")
+                button.accessibilityHint = String(localized: "Stops listening and releases the microphone.", bundle: .appLanguage)
             } else {
                 configuration.baseBackgroundColor = TranslationTheme.primary
                 switch mode {
                 case .conversation:
-                    configuration.title = String(localized: "Converse")
+                    configuration.title = String(localized: "Converse", bundle: .appLanguage)
                     configuration.image = UIImage(systemName: "bubble.left.and.bubble.right.fill")
-                    button.accessibilityHint = String(localized: "Translates a conversation both ways between the From and To languages.")
+                    button.accessibilityHint = String(localized: "Translates a conversation both ways between the From and To languages.", bundle: .appLanguage)
                 case .speech:
-                    configuration.title = String(localized: "Speech")
+                    configuration.title = String(localized: "Speech", bundle: .appLanguage)
                     configuration.image = UIImage(systemName: "mic.fill")
-                    button.accessibilityHint = String(localized: "Follows one person speaking and translates whole sentences into the To language.")
+                    button.accessibilityHint = String(localized: "Follows one person speaking and translates whole sentences into the To language.", bundle: .appLanguage)
                 }
             }
             button.configuration = configuration
@@ -93,7 +93,7 @@ extension TranslationViewController {
         )
         configuration.image = UIImage(systemName: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
         speakButton.configuration = configuration
-        speakButton.accessibilityValue = on ? String(localized: "On") : String(localized: "Off")
+        speakButton.accessibilityValue = on ? String(localized: "On", bundle: .appLanguage) : String(localized: "Off", bundle: .appLanguage)
         renderJumpButton()
     }
 }

@@ -27,7 +27,7 @@ final class NoticeView: UIView {
 
         closeButton.configuration?.image = UIImage(systemName: "xmark.circle.fill")
         closeButton.configuration?.baseForegroundColor = TranslationTheme.secondaryText
-        closeButton.accessibilityLabel = String(localized: "Dismiss")
+        closeButton.accessibilityLabel = String(localized: "Dismiss", bundle: .appLanguage)
         closeButton.addAction(UIAction { [weak self] _ in self?.onDismiss?() }, for: .primaryActionTriggered)
         closeButton.setContentHuggingPriority(.required, for: .horizontal)
 
@@ -57,13 +57,13 @@ final class NoticeView: UIView {
         label.text = notice.message
         switch notice.action {
         case .openSystemSettings:
-            actionButton.configuration?.title = String(localized: "Open Settings")
+            actionButton.configuration?.title = String(localized: "Open Settings", bundle: .appLanguage)
             actionButton.isHidden = false
         case .openAPIKeySettings:
-            actionButton.configuration?.title = String(localized: "Add API Key")
+            actionButton.configuration?.title = String(localized: "Add API Key", bundle: .appLanguage)
             actionButton.isHidden = false
         case .chooseSourceLanguage:
-            actionButton.configuration?.title = String(localized: "Choose From Language")
+            actionButton.configuration?.title = String(localized: "Choose From Language", bundle: .appLanguage)
             actionButton.isHidden = false
         case nil:
             actionButton.isHidden = true
