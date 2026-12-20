@@ -22,10 +22,11 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   appearance. Picture in Picture and Lock Screen captions use the theme’s
   dark colors.
 - The bottom row holds the speaker button, **Converse**, and
-  **Speech**. The button that started listening becomes **Stop**.
-  A file keeps the mode it was started in: once it has captions, only
-  that mode's button shows. Choose **⋯ → New** to pick again.
-  The microphone meter sits beside the connection status below them.
+  **Speech**. The button that started listening becomes **Stop**, and
+  the other hides while listening. A file keeps the mode it was started
+  in: once it has captions, only that mode's button shows. Choose
+  **⋯ → New** to pick again. The microphone meter sits beside the
+  connection status below them.
 - **Converse** translates a conversation both ways. Speech in either
   selected language comes out in the other. For example, Chinese speech
   produces English and English speech produces Chinese. It needs **From**
