@@ -34,10 +34,10 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Model")
+        title = String(localized: "Model", bundle: .appLanguage)
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
-        search.searchBar.placeholder = String(localized: "Search models")
+        search.searchBar.placeholder = String(localized: "Search models", bundle: .appLanguage)
         search.searchResultsUpdater = self
         search.obscuresBackgroundDuringPresentation = false
         search.hidesNavigationBarDuringPresentation = false
@@ -97,21 +97,21 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         switch catalogState {
         case .loading:
             var configuration = UIContentUnavailableConfiguration.loading()
-            configuration.text = String(localized: "Loading models…")
+            configuration.text = String(localized: "Loading models…", bundle: .appLanguage)
             contentUnavailableConfiguration = configuration
         case .loaded where models.isEmpty:
             var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.text = String(localized: "No Models Available")
-            configuration.secondaryText = String(localized: "Inworld returned no chat models for this API key.")
+            configuration.text = String(localized: "No Models Available", bundle: .appLanguage)
+            configuration.secondaryText = String(localized: "Inworld returned no chat models for this API key.", bundle: .appLanguage)
             contentUnavailableConfiguration = configuration
         case .loaded where visibleModels.isEmpty && !query.isEmpty:
             contentUnavailableConfiguration = UIContentUnavailableConfiguration.search()
         case .loaded where visibleModels.isEmpty:
             var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.text = String(localized: "No Recommended Models")
-            configuration.secondaryText = String(localized: "None of the recommended models are offered for this API key.")
+            configuration.text = String(localized: "No Recommended Models", bundle: .appLanguage)
+            configuration.secondaryText = String(localized: "None of the recommended models are offered for this API key.", bundle: .appLanguage)
             configuration.button = .bordered()
-            configuration.button.title = String(localized: "Show All Models")
+            configuration.button.title = String(localized: "Show All Models", bundle: .appLanguage)
             configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in
                 self?.preference.setRecommendedOnly(false)
                 self?.renderCatalog()
@@ -121,17 +121,17 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
             contentUnavailableConfiguration = nil
         case .failed(let error):
             var configuration = UIContentUnavailableConfiguration.empty()
-            configuration.text = String(localized: "Couldn’t Load Models")
+            configuration.text = String(localized: "Couldn’t Load Models", bundle: .appLanguage)
             switch error {
             case .some(.notConfigured):
-                configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.")
+                configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.", bundle: .appLanguage)
             case .some(.unauthorized):
-                configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.")
+                configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.", bundle: .appLanguage)
             default:
-                configuration.secondaryText = String(localized: "Check your connection and try again.")
+                configuration.secondaryText = String(localized: "Check your connection and try again.", bundle: .appLanguage)
             }
             configuration.button = .bordered()
-            configuration.button.title = String(localized: "Try Again")
+            configuration.button.title = String(localized: "Try Again", bundle: .appLanguage)
             configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadModels() }
             contentUnavailableConfiguration = configuration
         }
@@ -170,28 +170,29 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
     private func priceSummary(for model: Model) -> String? {
         var parts: [String] = []
         if let input = model.inputPricePerMillion {
-            parts.append(String(localized: "\(formatPrice(input)) input"))
+            parts.append(String(localized: "\(formatPrice(input)) input", bundle: .appLanguage))
         }
         if let output = model.outputPricePerMillion {
-            parts.append(String(localized: "\(formatPrice(output)) output"))
+            parts.append(String(localized: "\(formatPrice(output)) output", bundle: .appLanguage))
         }
         guard !parts.isEmpty else { return nil }
-        return String(localized: "\(parts.joined(separator: " · ")) per 1M tokens")
+        let prices = parts.joined(separator: " · ")
+        return String(localized: "\(prices) per 1M tokens", bundle: .appLanguage)
     }
 
     private func formatPrice(_ usd: Double) -> String {
-        usd.formatted(.currency(code: "USD").precision(.fractionLength(2...4)))
+        usd.formatted(.currency(code: "USD").locale(AppLanguage.current.locale).precision(.fractionLength(2...4)))
     }
 
     /// The "Recommended only" switch above the model list.
     private func recommendedCell(_ tableView: UITableView, at indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "Recommended", for: indexPath)
         var content = UIListContentConfiguration.cell()
-        content.text = String(localized: "Recommended")
+        content.text = String(localized: "Recommended", bundle: .appLanguage)
         cell.contentConfiguration = content
         let toggle = UISwitch()
         toggle.isOn = preference.recommendedOnly
-        toggle.accessibilityLabel = String(localized: "Recommended models only")
+        toggle.accessibilityLabel = String(localized: "Recommended models only", bundle: .appLanguage)
         toggle.addAction(UIAction { [weak self, weak toggle] _ in
             guard let self, let toggle else { return }
             self.preference.setRecommendedOnly(toggle.isOn)
@@ -208,6 +209,6 @@ final class TranslationModelViewController: UITableViewController, UISearchResul
         preference.select(model.id)
         tableView.deselectRow(at: indexPath, animated: true)
         renderCatalog()
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Model \(model.name)"))
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Model \(model.name)", bundle: .appLanguage))
     }
 }

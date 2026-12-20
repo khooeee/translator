@@ -14,7 +14,7 @@ extension TranslationViewController {
         navigationItem.standardAppearance = appearance
         navigationItem.scrollEdgeAppearance = appearance
         // The title shows the open file's name; screens pushed from here go back to the app.
-        navigationItem.backButtonTitle = String(localized: "Translator")
+        navigationItem.backButtonTitle = String(localized: "Translator", bundle: .appLanguage)
 
         func action(_ title: String, icon: String, _ handler: @escaping (TranslationViewController) -> Void) -> UIAction {
             UIAction(title: title, image: UIImage(systemName: icon)) { [weak self] _ in
@@ -23,30 +23,31 @@ extension TranslationViewController {
         }
 
         let conversation = UIMenu(options: .displayInline, children: [
-            action(String(localized: "New"), icon: "doc.badge.plus") { $0.startNewFile() },
-            action(String(localized: "Open…"), icon: "folder") { $0.openLibrary() },
-            action(String(localized: "Save"), icon: "square.and.arrow.down") { $0.saveCurrentFile() },
-            action(String(localized: "Save As…"), icon: "square.and.arrow.down.on.square") { $0.saveAsNewFile() },
+            action(String(localized: "New", bundle: .appLanguage), icon: "doc.badge.plus") { $0.startNewFile() },
+            action(String(localized: "Open…", bundle: .appLanguage), icon: "folder") { $0.openLibrary() },
+            action(String(localized: "Save", bundle: .appLanguage), icon: "square.and.arrow.down") { $0.saveCurrentFile() },
+            action(String(localized: "Save As…", bundle: .appLanguage), icon: "square.and.arrow.down.on.square") { $0.saveAsNewFile() },
         ])
         let copyActions = TranslationViewModel.TranscriptContent.allCases.map { content in
             action(content.copyTitle, icon: content.icon) { $0.copy($0.viewModel.transcript(content)) }
         }
-        let copy = UIMenu(title: String(localized: "Copy"), image: UIImage(systemName: "doc.on.doc"), children: copyActions)
+        let copy = UIMenu(title: String(localized: "Copy", bundle: .appLanguage), image: UIImage(systemName: "doc.on.doc"), children: copyActions)
         let audio = AudioRouteMenu.make(router: audioRouter) { [weak self] in
             self?.routePicker.present()
         }
         routePicker.onDismiss = { [audioRouter] in audioRouter.outputPicked() }
-        let settings = UIMenu(title: String(localized: "Settings"), image: UIImage(systemName: "gearshape"), children: [
-            action(String(localized: "Inworld API Key"), icon: "key") { $0.openAPIKeySettings() },
-            action(String(localized: "Model"), icon: "cpu") { $0.openModelSettings() },
-            action(String(localized: "Voice"), icon: "waveform") { $0.openVoiceSettings() },
-            action(String(localized: "Speed"), icon: "speedometer") { $0.openSpeedSettings() },
-            action(String(localized: "Theme"), icon: "paintpalette") { $0.openThemeSettings() },
+        let settings = UIMenu(title: String(localized: "Settings", bundle: .appLanguage), image: UIImage(systemName: "gearshape"), children: [
+            action(LanguagePickerViewController.Mode.app.title, icon: "globe") { $0.openLanguagePicker(.app) },
+            action(String(localized: "Inworld API Key", bundle: .appLanguage), icon: "key") { $0.openAPIKeySettings() },
+            action(String(localized: "Model", bundle: .appLanguage), icon: "cpu") { $0.openModelSettings() },
+            action(String(localized: "Speed", bundle: .appLanguage), icon: "speedometer") { $0.openSpeedSettings() },
+            action(String(localized: "Theme", bundle: .appLanguage), icon: "paintpalette") { $0.openThemeSettings() },
+            action(String(localized: "Voice", bundle: .appLanguage), icon: "waveform") { $0.openVoiceSettings() },
         ])
         let menu = UIMenu(children: [conversation, copy, audio, settings])
         let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.preferredMenuElementOrder = .fixed
-        more.accessibilityLabel = String(localized: "More")
+        more.accessibilityLabel = String(localized: "More", bundle: .appLanguage)
         navigationItem.rightBarButtonItem = more
 
         // Captions float in Picture in Picture automatically while a session runs.
@@ -72,7 +73,7 @@ extension TranslationViewController {
             return attributes
         }
         fileTitleButton.configuration = configuration
-        fileTitleButton.accessibilityHint = String(localized: "Shows the full name and file details.")
+        fileTitleButton.accessibilityHint = String(localized: "Shows the full name and file details.", bundle: .appLanguage)
         fileTitleButton.addAction(UIAction { [weak self] _ in self?.showFileInfo() }, for: .primaryActionTriggered)
     }
 
@@ -85,7 +86,7 @@ extension TranslationViewController {
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8)
         configuration.titleLineBreakMode = .byTruncatingTail
         compactLanguageButton.configuration = configuration
-        compactLanguageButton.accessibilityLabel = String(localized: "Languages")
+        compactLanguageButton.accessibilityLabel = String(localized: "Languages", bundle: .appLanguage)
         compactLanguageButton.showsMenuAsPrimaryAction = true
         compactLanguageButton.menu = UIMenu(children: [
             UIAction(title: LanguagePickerViewController.Mode.source.title) { [weak self] _ in self?.openLanguagePicker(.source) },
@@ -94,10 +95,17 @@ extension TranslationViewController {
     }
 
     func openLanguagePicker(_ mode: LanguagePickerViewController.Mode) {
-        guard viewModel.canChangeLanguages else { return }
-        let current = mode == .source ? viewModel.sourceLanguage : viewModel.targetLanguage
+        guard mode == .app || viewModel.canChangeLanguages else { return }
+        let current = switch mode {
+        case .app: AppLanguage.current.selection
+        case .source: viewModel.sourceLanguage
+        case .target: viewModel.targetLanguage
+        }
         let picker = LanguagePickerViewController(mode: mode, current: current) { [weak self] language in
             switch mode {
+            case .app:
+                AppLanguage.select(language)
+                self?.onAppLanguageChanged()
             case .source:
                 self?.viewModel.setSourceLanguage(language)
             case .target:

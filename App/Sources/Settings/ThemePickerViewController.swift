@@ -21,7 +21,7 @@ final class ThemePickerViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Theme")
+        title = String(localized: "Theme", bundle: .appLanguage)
         navigationItem.largeTitleDisplayMode = .never
         tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(PhraseCell.self, forCellReuseIdentifier: PhraseCell.reuseIdentifier)
@@ -35,7 +35,7 @@ final class ThemePickerViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        section == 0 ? nil : String(localized: "Themes follow your device’s light or dark appearance.")
+        section == 0 ? nil : String(localized: "Themes follow your device’s light or dark appearance.", bundle: .appLanguage)
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -55,7 +55,7 @@ final class ThemePickerViewController: UITableViewController {
         content.image = TranslationArtwork.image(for: preset)
         content.imageProperties.maximumSize = CGSize(width: 42, height: 37)
         if preset == .defaultValue {
-            content.secondaryText = String(localized: "Default")
+            content.secondaryText = String(localized: "Default", bundle: .appLanguage)
         }
         cell.contentConfiguration = content
         cell.showsSelection(preset == preference.selected)
@@ -69,6 +69,6 @@ final class ThemePickerViewController: UITableViewController {
         preference.select(preset)
         view.window?.traitOverrides[ThemePreset.self] = preset
         tableView.reconfigureRows(at: ThemePreset.allCases.indices.map { IndexPath(row: $0, section: 1) })
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Theme \(preset.title)"))
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Theme \(preset.title)", bundle: .appLanguage))
     }
 }

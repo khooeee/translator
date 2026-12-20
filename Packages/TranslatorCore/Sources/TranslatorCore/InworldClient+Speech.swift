@@ -17,7 +17,7 @@ extension InworldClient {
         }
         guard !text.isEmpty else { return }
 
-        let voiceID = await selectedVoiceID() ?? configuration.ttsVoice
+        let voiceID = await selectedVoiceID(language) ?? configuration.ttsVoice
         let speakingRate = Self.clampedSpeakingRate(await selectedSpeakingRate())
         let body = SpeechRequest(
             text: text,

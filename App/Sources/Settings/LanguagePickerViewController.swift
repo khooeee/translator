@@ -5,19 +5,21 @@ final class LanguagePickerViewController: UITableViewController {
     enum Mode {
         case source
         case target
+        case app
 
         var title: String {
             switch self {
-            case .source: String(localized: "From")
-            case .target: String(localized: "To")
+            case .app: String(localized: "App Language", bundle: .appLanguage)
+            case .source: String(localized: "From", bundle: .appLanguage)
+            case .target: String(localized: "To", bundle: .appLanguage)
             }
         }
     }
 
-    static let autoDetectTitle = String(localized: "Auto Detect")
+    static var autoDetectTitle: String { String(localized: "Auto Detect", bundle: .appLanguage) }
 
     private struct Option {
-        /// Nil represents automatic source language detection.
+        /// Nil represents Auto Detect or System Default.
         let language: TranslationLanguage?
         /// In the reader's language, e.g. "Japanese".
         let name: String
@@ -35,17 +37,32 @@ final class LanguagePickerViewController: UITableViewController {
         self.current = current
         self.onSelect = onSelect
         let languages = TranslationLanguage.allCases
-            .map { language in
-                Option(
-                    language: language,
-                    name: language.name(),
-                    nativeName: language.name(in: Locale(identifier: language.rawValue))
-                )
+            .map { language -> Option in
+                // App Language selects a writing system. From and To select spoken languages.
+                switch (mode, language) {
+                case (.app, .chinese):
+                    Option(language: language, name: String(localized: "Chinese (Simplified)", bundle: .appLanguage), nativeName: "简体中文")
+                case (.app, .cantonese):
+                    Option(language: language, name: String(localized: "Chinese (Traditional)", bundle: .appLanguage), nativeName: "繁體中文")
+                default:
+                    Option(
+                        language: language,
+                        name: language.displayName,
+                        nativeName: language.name(in: Locale(identifier: language.rawValue))
+                    )
+                }
             }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        options = mode == .source
-            ? [Option(language: nil, name: Self.autoDetectTitle, nativeName: nil)] + languages
-            : languages
+            .sorted { $0.name.compare($1.name, locale: AppLanguage.current.locale) == .orderedAscending }
+        let automatic: String? = switch mode {
+        case .source: Self.autoDetectTitle
+        case .target: nil
+        case .app: String(localized: "System Default", bundle: .appLanguage)
+        }
+        if let automatic {
+            options = [Option(language: nil, name: automatic, nativeName: nil)] + languages
+        } else {
+            options = languages
+        }
         super.init(style: .insetGrouped)
     }
 
@@ -88,7 +105,11 @@ final class LanguagePickerViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        onSelect(options[indexPath.row].language)
-        navigationController?.popViewController(animated: true)
+        let selected = options[indexPath.row].language
+        // A new interface language replaces the whole navigation stack.
+        if mode != .app || selected == current {
+            navigationController?.popViewController(animated: true)
+        }
+        if selected != current { onSelect(selected) }
     }
 }

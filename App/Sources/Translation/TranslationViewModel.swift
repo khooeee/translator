@@ -24,10 +24,15 @@ final class TranslationViewModel {
     var onSpeechQueueChanged: (() -> Void)?
     var onLanguagesChanged: (() -> Void)?
     var onModeChanged: ((ListeningMode) -> Void)?
+    /// The conversation gained its first caption or lost its last, so
+    /// `lockedMode` changed.
+    var onModeLockChanged: (() -> Void)?
     /// The open file, or whether it has unsaved changes, changed.
     var onFileChanged: (() -> Void)?
 
-    private(set) var phrases: [Phrase] = []
+    private(set) var phrases: [Phrase] = [] {
+        didSet { if phrases.isEmpty != oldValue.isEmpty { onModeLockChanged?() } }
+    }
     private(set) var status: SessionStatus = .idle
     private(set) var notice: Notice?
     /// The phrase whose translation is being spoken aloud.
@@ -52,6 +57,8 @@ final class TranslationViewModel {
     }
 
     let session: any TranslationSessionControlling
+    let liveCaptions = LiveCaptionActivity()
+    private(set) var lastPhraseBeforeListening = PhraseID(0)
     let defaults: UserDefaults
     private let hasAPIKey: @MainActor () -> Bool
     private var positions: [PhraseID: Int] = [:]
@@ -108,11 +115,12 @@ final class TranslationViewModel {
     func start(_ mode: ListeningMode) {
         guard !isRunning else { return }
         guard hasAPIKey() else {
-            show(Self.notice(for: .notConfigured))
+            show(.session(.notConfigured))
             return
         }
+        guard lockedMode == nil || lockedMode == mode else { return }
         guard mode != .conversation || canConverse else {
-            show(Notice(message: String(localized: "To converse, set From and To to two different languages."), action: .chooseSourceLanguage))
+            show(.needsTwoLanguages)
             return
         }
         show(nil)
@@ -122,6 +130,7 @@ final class TranslationViewModel {
         }
         let sourceLanguage = self.sourceLanguage
         let targetLanguage = self.targetLanguage
+        lastPhraseBeforeListening = phrases.last?.id ?? PhraseID(0)
         apply(.status(.starting))
         Task {
             await session.start(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, mode: mode)
@@ -208,7 +217,7 @@ final class TranslationViewModel {
         case .level(let level):
             onLevelChanged?(level)
         case .notice(let sessionNotice):
-            show(Self.notice(for: sessionNotice))
+            show(.session(sessionNotice))
         case .phrase(let phrase):
             upsert(phrase)
         case .removed(let id):

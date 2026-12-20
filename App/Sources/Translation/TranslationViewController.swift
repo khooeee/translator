@@ -11,6 +11,7 @@ final class TranslationViewController: UIViewController {
     }
 
     let viewModel: TranslationViewModel
+    let onAppLanguageChanged: () -> Void
     let openAPIKeySettings: () -> Void
     let openModelSettings: () -> Void
     let openVoiceSettings: () -> Void
@@ -31,13 +32,19 @@ final class TranslationViewController: UIViewController {
     let converseButton = UIButton(configuration: .filled())
     let speechButton = UIButton(configuration: .filled())
     let speakButton = UIButton(configuration: .gray())
+    let faceToFaceButton = UIButton(configuration: .gray())
+    lazy var faceToFaceView = FaceToFaceView(viewModel: viewModel)
+    let faceToFacePreference = FaceToFacePreference()
+    var isFaceToFaceShown = false
     lazy var equalListeningButtonWidths = speechButton.widthAnchor.constraint(equalTo: converseButton.widthAnchor)
     let pictureInPicture = CaptionPictureInPicture.makeIfSupported()
     let routePicker = SystemRoutePicker()
     private(set) var usesCompactLayout = false
     var applyCompactLayout: ((Bool) -> Void)?
+    var applyLanguageRowShown: ((Bool) -> Void)?
 
     var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
+    var initialCaption: PhraseID?
     var captionScrollMode: CaptionScrollMode = .latest {
         didSet {
             if captionScrollMode != oldValue { followPill.setShown(captionScrollMode == .spoken) }
@@ -45,11 +52,12 @@ final class TranslationViewController: UIViewController {
     }
     /// Paragraphs of the reading view showing their original in full.
     var revealedOriginals = Set<PhraseID>()
-    let followPill = StatusPill(text: String(localized: "Following spoken caption"))
+    let followPill = StatusPill(text: String(localized: "Following spoken caption", bundle: .appLanguage))
 
     init(
         viewModel: TranslationViewModel,
         audioRouter: AudioRouter,
+        onAppLanguageChanged: @escaping () -> Void,
         openAPIKeySettings: @escaping () -> Void,
         openModelSettings: @escaping () -> Void,
         openVoiceSettings: @escaping () -> Void,
@@ -58,6 +66,7 @@ final class TranslationViewController: UIViewController {
     ) {
         self.viewModel = viewModel
         self.audioRouter = audioRouter
+        self.onAppLanguageChanged = onAppLanguageChanged
         self.openAPIKeySettings = openAPIKeySettings
         self.openModelSettings = openModelSettings
         self.openVoiceSettings = openVoiceSettings
@@ -75,15 +84,19 @@ final class TranslationViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Translator")
+        title = String(localized: "Translator", bundle: .appLanguage)
         view.backgroundColor = TranslationTheme.canvas
         configureNavigationItems()
         configureHeader()
         configureTable()
         configureNotice()
         configureButtons()
+        configureFaceToFace()
         layout()
         configureFollowSpokenCaption()
+        registerForTraitChanges([ThemePreset.self]) { (screen: TranslationViewController, _) in
+            screen.refreshLiveCaptions()
+        }
         bindViewModel()
     }
 
@@ -93,9 +106,26 @@ final class TranslationViewController: UIViewController {
         guard compact != usesCompactLayout else { return }
         usesCompactLayout = compact
         applyCompactLayout?(compact)
+        renderLanguageRow()
         renderLanguages()
         renderListeningButtons()
         renderConnectionStatus()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(isFaceToFaceShown, animated: animated)
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // Screens opened from Face to Face, such as a language list, need the bar to go back.
+        if isFaceToFaceShown { navigationController?.setNavigationBarHidden(false, animated: animated) }
+    }
+
+    /// Face to Face keeps the phone upright while it lies flat between two people.
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        isFaceToFaceShown && traitCollection.userInterfaceIdiom == .phone ? .portrait : super.supportedInterfaceOrientations
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {

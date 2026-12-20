@@ -15,6 +15,7 @@ extension TranslationViewController {
                 pictureInPicture.stop()
             }
         }
+        refreshLiveCaptions()
         renderListeningButtons()
         if !status.isRunning {
             levelMeter.reset()
@@ -50,21 +51,22 @@ extension TranslationViewController {
         sourceButton.isEnabled = canChange
         targetButton.isEnabled = canChange
         let source = sourceLanguageName
-        sourceButton.configuration?.title = String(localized: "From · \(source)")
+        sourceButton.configuration?.title = String(localized: "From · \(source)", bundle: .appLanguage)
         sourceButton.accessibilityValue = source
-        let target = viewModel.targetLanguage.name()
-        targetButton.configuration?.title = String(localized: "To · \(target)")
+        let target = viewModel.targetLanguage.displayName
+        targetButton.configuration?.title = String(localized: "To · \(target)", bundle: .appLanguage)
         targetButton.accessibilityValue = target
-        compactLanguageButton.configuration?.title = String(localized: "\(source) → \(target)")
-        compactLanguageButton.accessibilityValue = String(localized: "From \(source), to \(target)")
+        compactLanguageButton.configuration?.title = String(localized: "\(source) → \(target)", bundle: .appLanguage)
+        compactLanguageButton.accessibilityValue = String(localized: "From \(source), to \(target)", bundle: .appLanguage)
         renderTitle()
+        if isFaceToFaceShown { faceToFaceView.renderLanguages() }
     }
 
     /// The open file's name, or the app's, with “Edited” beneath while the file
     /// has unsaved changes. In iPhone landscape the languages take its place.
     func renderTitle() {
         let fileTitle = viewModel.openFileTitle
-        let name = fileTitle ?? String(localized: "Translator")
+        let name = fileTitle ?? String(localized: "Translator", bundle: .appLanguage)
         guard usesCompactLayout else {
             navigationItem.title = name
             guard let fileTitle else {
@@ -73,7 +75,7 @@ extension TranslationViewController {
             }
             fileTitleButton.configuration?.title = fileTitle
             if #available(iOS 26, *) {
-                fileTitleButton.configuration?.subtitle = viewModel.hasUnsavedChanges ? String(localized: "Edited") : nil
+                fileTitleButton.configuration?.subtitle = viewModel.hasUnsavedChanges ? String(localized: "Edited", bundle: .appLanguage) : nil
             }
             navigationItem.titleView = fileTitleButton
             return
@@ -82,17 +84,22 @@ extension TranslationViewController {
             navigationItem.title = name
             navigationItem.titleView = compactLanguageButton
         } else {
-            let source = sourceLanguageName
-            let target = viewModel.targetLanguage.name()
             navigationItem.titleView = nil
-            navigationItem.title = viewModel.mode == .conversation
-                ? String(localized: "\(source) ↔ \(target)")
-                : String(localized: "\(source) → \(target)")
+            navigationItem.title = languagePairTitle
         }
     }
 
+    /// The languages of the current mode, such as “Chinese ↔ English” in Converse.
+    var languagePairTitle: String {
+        let source = sourceLanguageName
+        let target = viewModel.targetLanguage.displayName
+        return viewModel.mode == .conversation
+            ? String(localized: "\(source) ↔ \(target)", bundle: .appLanguage)
+            : String(localized: "\(source) → \(target)", bundle: .appLanguage)
+    }
+
     private var sourceLanguageName: String {
-        viewModel.sourceLanguage?.name() ?? LanguagePickerViewController.autoDetectTitle
+        viewModel.sourceLanguage?.displayName ?? LanguagePickerViewController.autoDetectTitle
     }
 
     /// Switches between speech bubbles and the reading view.
@@ -131,7 +138,7 @@ extension TranslationViewController {
     func updatePictureInPictureSource() {
         guard let pictureInPicture else { return }
         if pictureInPicture.showsPreview {
-            view.insertSubview(pictureInPicture.sourceView, aboveSubview: tableView)
+            view.insertSubview(pictureInPicture.sourceView, aboveSubview: isFaceToFaceShown ? faceToFaceView : tableView)
         } else {
             view.insertSubview(pictureInPicture.sourceView, belowSubview: tableView)
         }
@@ -181,7 +188,7 @@ extension TranslationViewController {
     func copy(_ text: String) {
         guard !text.isEmpty else { return }
         UIPasteboard.general.string = text
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Copied"))
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Copied", bundle: .appLanguage))
     }
 
     func showAlert(_ title: String, message: String) {

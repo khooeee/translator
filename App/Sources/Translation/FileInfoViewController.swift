@@ -16,21 +16,21 @@ final class FileInfoViewController: UIViewController {
     init?(viewModel: TranslationViewModel) {
         guard let url = viewModel.openFileURL, let name = viewModel.openFileTitle else { return nil }
         super.init(nibName: nil, bundle: nil)
-        title = String(localized: "File Info")
+        title = String(localized: "File Info", bundle: .appLanguage)
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
         })
 
         addName(name)
         let modeIcon = viewModel.mode == .conversation ? "bubble.left.and.bubble.right" : "waveform"
-        addRow(String(localized: "Mode"), value: viewModel.mode.displayName, icon: modeIcon)
-        addRow(String(localized: "Captions"), value: viewModel.archive.captionCount.formatted(), icon: "captions.bubble")
+        addRow(String(localized: "Mode", bundle: .appLanguage), value: viewModel.mode.displayName, icon: modeIcon)
+        addRow(String(localized: "Captions", bundle: .appLanguage), value: viewModel.archive.captionCount.formatted(.number.locale(AppLanguage.current.locale)), icon: "captions.bubble")
         // The document keeps its original save date even when overwritten.
         if let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
-            addRow(String(localized: "Last saved"), value: modified.formatted(date: .abbreviated, time: .shortened), icon: "clock")
+            addRow(String(localized: "Last saved", bundle: .appLanguage), value: modified.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale)), icon: "clock")
         }
         if viewModel.hasUnsavedChanges {
-            addRow(String(localized: "Status"), value: String(localized: "Unsaved changes"), icon: "pencil", highlighted: true)
+            addRow(String(localized: "Status", bundle: .appLanguage), value: String(localized: "Unsaved changes", bundle: .appLanguage), icon: "pencil", highlighted: true)
         }
     }
 
@@ -78,7 +78,7 @@ final class FileInfoViewController: UIViewController {
 
     private func addName(_ name: String) {
         let label = UILabel()
-        label.text = String(localized: "Name")
+        label.text = String(localized: "Name", bundle: .appLanguage)
         label.font = TranslationTheme.captionFont(.subheadline, weight: .semibold)
         label.textColor = TranslationTheme.accent
         label.adjustsFontForContentSizeCategory = true

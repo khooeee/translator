@@ -2,13 +2,13 @@
 # Git runs these hooks at the worktree root. Leave fresh worktrees alone.
 [ -d Translator.xcodeproj ] && [ -f project.yml ] || exit 0
 
-# Xcode tracks App/Sources automatically; only project.yml changes need a regen.
+# Xcode tracks the source folders automatically. Only project.yml changes need a regen.
 if git diff --quiet "$1" "$2" -- project.yml; then
   exit 0
 fi
 
-# XcodeGen also writes the tracked Info.plist.
-if ! git diff --quiet HEAD -- project.yml App/Sources/Info.plist; then
+# XcodeGen also writes both tracked Info.plist files.
+if ! git diff --quiet HEAD -- project.yml App/Sources/Info.plist App/LiveCaptionsWidget/Info.plist; then
   echo "Local project or Info.plist edits. Run make xcodegen once they are saved." >&2
   exit 0
 fi

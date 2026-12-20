@@ -2,7 +2,14 @@ import TranslatorCore
 import UIKit
 
 extension TranslationViewController {
-    // MARK: View model
+    /// Keep the reader on the same caption when switching interface languages.
+    func restoreReadingPosition(from previous: TranslationViewController) {
+        revealedOriginals = previous.revealedOriginals
+        captionScrollMode = previous.captionScrollMode
+        if captionScrollMode == .manual, let row = previous.tableView.indexPathsForVisibleRows?.first {
+            initialCaption = previous.dataSource.itemIdentifier(for: row)
+        }
+    }
 
     func bindViewModel() {
         viewModel.onPhrasesChanged = { [weak self] changes in self?.apply(changes) }
@@ -13,6 +20,7 @@ extension TranslationViewController {
         viewModel.onSpokenWordChanged = { [weak self] id, range in
             guard let self else { return }
             refreshPictureInPicture()
+            if isFaceToFaceShown { faceToFaceView.showSpokenWord(range, for: id) }
             guard let indexPath = dataSource.indexPath(for: id) else { return }
             let cell = tableView.cellForRow(at: indexPath)
             (cell as? PhraseCell)?.showSpokenWord(range)
@@ -27,7 +35,11 @@ extension TranslationViewController {
         }
         viewModel.onSpeechQueueChanged = { [weak self] in self?.renderJumpButton() }
         viewModel.onLanguagesChanged = { [weak self] in self?.renderLanguages() }
-        viewModel.onModeChanged = { [weak self] _ in self?.renderMode() }
+        viewModel.onModeChanged = { [weak self] _ in
+            self?.renderMode()
+            self?.renderListeningButtons()
+        }
+        viewModel.onModeLockChanged = { [weak self] in self?.renderListeningButtons() }
         viewModel.onFileChanged = { [weak self] in self?.renderTitle() }
         viewModel.onTranslationCompleted = { [weak self] phrase in
             // With speech on, the phone reads it out already.
@@ -51,6 +63,8 @@ extension TranslationViewController {
 
     func apply(_ changes: TranslationViewModel.PhraseChanges) {
         refreshPictureInPicture()
+        refreshLiveCaptions()
+        if isFaceToFaceShown { faceToFaceView.apply(changes) }
         var snapshot = dataSource.snapshot()
         let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty
         if structureChanged || snapshot.numberOfSections == 0 {
@@ -68,8 +82,13 @@ extension TranslationViewController {
         let animate = structureChanged && !UIAccessibility.isReduceMotionEnabled
         dataSource.apply(snapshot, animatingDifferences: animate) { [weak self] in
             guard let self else { return }
-            self.scrollToFollowedCaption(animateLatest: animate)
-            self.updateEmptyState()
+            if let initialCaption, let row = dataSource.indexPath(for: initialCaption) {
+                tableView.scrollToRow(at: row, at: .top, animated: false)
+            } else {
+                scrollToFollowedCaption(animateLatest: animate)
+            }
+            self.initialCaption = nil
+            updateEmptyState()
         }
     }
 }

@@ -62,7 +62,7 @@ final class ConversationLibraryCell: UITableViewCell {
         nameLabel.numberOfLines = expanded ? 0 : Self.previewLines
         nameLabel.lineBreakMode = expanded ? .byWordWrapping : .byTruncatingTail
         detailLabel.text = subtitle
-        toggleButton.setTitle(expanded ? String(localized: "Less") : String(localized: "More"), for: .normal)
+        toggleButton.setTitle(expanded ? String(localized: "Less", bundle: .appLanguage) : String(localized: "More", bundle: .appLanguage), for: .normal)
         accessibilityLabel = "\(title), \(subtitle)"
         setNeedsLayout()
     }

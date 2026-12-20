@@ -29,19 +29,19 @@ final class APIKeyViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Inworld API Key")
+        title = String(localized: "Inworld API Key", bundle: .appLanguage)
         view.backgroundColor = TranslationTheme.canvas
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
         })
 
-        explanation.text = String(localized: "Paste the Base64 credentials from Inworld Portal → API Keys. The key is stored in this device's Keychain and sent only to Inworld. Usage is billed to your Inworld account.")
+        explanation.text = String(localized: "Paste the Base64 credentials from Inworld Portal → API Keys. The key is stored in this device's Keychain and sent only to Inworld. Usage is billed to your Inworld account.", bundle: .appLanguage)
         explanation.font = .preferredFont(forTextStyle: .body)
         explanation.adjustsFontForContentSizeCategory = true
         explanation.numberOfLines = 0
         explanation.textColor = .secondaryLabel
 
-        field.placeholder = store.hasKey ? String(localized: "A key is saved. Paste a new one to replace it.") : String(localized: "API key")
+        field.placeholder = store.hasKey ? String(localized: "A key is saved. Paste a new one to replace it.", bundle: .appLanguage) : String(localized: "API key", bundle: .appLanguage)
         field.font = .preferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
         field.borderStyle = .roundedRect
@@ -51,7 +51,7 @@ final class APIKeyViewController: UIViewController {
         field.textContentType = .password
         field.returnKeyType = .done
         field.clearButtonMode = .whileEditing
-        field.accessibilityLabel = String(localized: "API key")
+        field.accessibilityLabel = String(localized: "API key", bundle: .appLanguage)
         field.addAction(UIAction { [weak self] _ in self?.updateSaveButton() }, for: .editingChanged)
         field.addAction(UIAction { [weak self] _ in self?.save() }, for: .editingDidEndOnExit)
 
@@ -60,19 +60,19 @@ final class APIKeyViewController: UIViewController {
         statusLabel.numberOfLines = 0
 
         TranslationTheme.configurePrimaryButton(saveButton) {
-            $0.title = String(localized: "Check and Save")
+            $0.title = String(localized: "Check and Save", bundle: .appLanguage)
         }
         saveButton.addAction(UIAction { [weak self] _ in self?.save() }, for: .primaryActionTriggered)
 
         var remove = UIButton.Configuration.plain()
-        remove.title = String(localized: "Remove Saved Key")
+        remove.title = String(localized: "Remove Saved Key", bundle: .appLanguage)
         remove.baseForegroundColor = .systemRed
         removeButton.configuration = remove
         removeButton.isHidden = !store.hasKey
         removeButton.addAction(UIAction { [weak self] _ in self?.remove() }, for: .primaryActionTriggered)
 
         var portal = UIButton.Configuration.plain()
-        portal.title = String(localized: "Open Inworld Portal")
+        portal.title = String(localized: "Open Inworld Portal", bundle: .appLanguage)
         portal.image = UIImage(systemName: "arrow.up.right.square")
         portal.imagePadding = 6
         portalButton.configuration = portal
@@ -138,7 +138,7 @@ final class APIKeyViewController: UIViewController {
         let key = enteredKey
         guard !key.isEmpty, check == nil else { return }
         field.resignFirstResponder()
-        show(String(localized: "Checking the key with Inworld…"), color: .secondaryLabel)
+        show(String(localized: "Checking the key with Inworld…", bundle: .appLanguage), color: .secondaryLabel)
         check = Task { [weak self, baseURL] in
             let result = await Self.verify(key: key, baseURL: baseURL)
             guard let self, !Task.isCancelled else { return }
@@ -146,7 +146,7 @@ final class APIKeyViewController: UIViewController {
             self.updateSaveButton()
             switch result {
             case .rejected:
-                self.show(String(localized: "Inworld didn't accept this key. Copy it again from the Portal."), color: .systemRed)
+                self.show(String(localized: "Inworld didn't accept this key. Copy it again from the Portal.", bundle: .appLanguage), color: .systemRed)
                 return
             case .accepted, .unverified:
                 do {
@@ -158,7 +158,7 @@ final class APIKeyViewController: UIViewController {
                 self.onSaved()
                 if result == .unverified {
                     // Offline: keep the key, but say it is unchecked.
-                    self.show(String(localized: "Saved. Inworld couldn't be reached to check it."), color: .systemOrange)
+                    self.show(String(localized: "Saved. Inworld couldn't be reached to check it.", bundle: .appLanguage), color: .systemOrange)
                     self.field.text = nil
                     self.removeButton.isHidden = false
                 } else {
@@ -173,8 +173,8 @@ final class APIKeyViewController: UIViewController {
         do {
             try store.delete()
             removeButton.isHidden = true
-            field.placeholder = String(localized: "API key")
-            show(String(localized: "The key was removed from this device."), color: .secondaryLabel)
+            field.placeholder = String(localized: "API key", bundle: .appLanguage)
+            show(String(localized: "The key was removed from this device.", bundle: .appLanguage), color: .secondaryLabel)
             onSaved()
         } catch {
             show(error.localizedDescription, color: .systemRed)

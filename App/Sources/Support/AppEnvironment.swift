@@ -53,7 +53,7 @@ struct AppEnvironment {
         self.translationModel = translationModel
         client = InworldClient(
             configuration: .init(baseURL: baseURL),
-            selectedVoiceID: { await speechVoice.id },
+            selectedVoiceID: { await speechVoice.id(for: $0) },
             selectedSpeakingRate: { await speechSpeed.rate },
             selectedTranslationModel: { await translationModel.id },
             apiKey: apiKey
@@ -91,47 +91,6 @@ struct AppEnvironment {
         #endif
     }
 }
-
-@MainActor
-struct SpeechVoicePreference {
-    let defaults: UserDefaults
-    private static let key = "SpokenTranslationVoiceID"
-
-    var id: InworldClient.Voice.ID {
-        defaults.string(forKey: Self.key) ?? InworldClient.Configuration.defaultTTSVoice
-    }
-
-    func select(_ id: InworldClient.Voice.ID) {
-        defaults.set(id, forKey: Self.key)
-    }
-}
-
-/// The chat model translations are requested on. Nil keeps the client's
-/// default model.
-@MainActor
-struct TranslationModelPreference {
-    let defaults: UserDefaults
-    private static let key = "TranslationModelID"
-    private static let recommendedKey = "TranslationModelRecommendedOnly"
-
-    var id: String? {
-        defaults.string(forKey: Self.key).flatMap { $0.isEmpty ? nil : $0 }
-    }
-
-    func select(_ id: String) {
-        defaults.set(id, forKey: Self.key)
-    }
-
-    /// Whether the Model picker shows only recommended models.
-    var recommendedOnly: Bool {
-        defaults.bool(forKey: Self.recommendedKey)
-    }
-
-    func setRecommendedOnly(_ on: Bool) {
-        defaults.set(on, forKey: Self.recommendedKey)
-    }
-}
-
 /// How fast spoken translations are read.
 @MainActor
 struct SpeechSpeedPreference {

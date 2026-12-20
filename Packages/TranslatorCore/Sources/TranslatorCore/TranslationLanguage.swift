@@ -37,9 +37,10 @@ public enum TranslationLanguage: String, CaseIterable, Codable, Sendable {
         locale.localizedString(forLanguageCode: rawValue) ?? rawValue
     }
 
-    func matches(_ sourceCode: String?) -> Bool {
-        guard let sourceCode else { return false }
-        let base = sourceCode.lowercased().prefix { $0 != "-" && $0 != "_" }
+    /// Compare language codes across regional variants and known aliases.
+    public func matches(_ code: String?) -> Bool {
+        guard let code else { return false }
+        let base = code.lowercased().prefix { $0 != "-" && $0 != "_" }
         switch base {
         case "cmn": return self == .chinese
         case "tl": return self == .filipino

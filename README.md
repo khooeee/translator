@@ -9,12 +9,22 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   is **Ready**, choose from any of the 30 languages. The defaults are
   **Auto Detect** for the source and **English** for the target. The app
   remembers both choices for the next listening session.
+- **⋯ → Settings → App Language** uses **System Default** until you
+  choose one of 30 built-in languages. Menus, notices, language names and
+  dates update immediately. Arabic and Persian use a right-to-left layout.
+  Translator remembers this choice separately from **From** and **To**.
+  Changing it leaves the conversation and translation settings intact.
+  System controls such as the microphone permission prompt and audio
+  output picker use the iOS language.
 - **⋯ → Settings → Theme** previews a caption in Rose (the original colors),
   Ocean, Forest, Iris, Amber, or Slate. Tap a theme to apply it immediately.
   Translator remembers the choice and follows your device’s light or dark
-  appearance. Picture in Picture always uses the theme’s dark colors.
+  appearance. Picture in Picture and Lock Screen captions use the theme’s
+  dark colors.
 - The bottom row holds the speaker button, **Converse**, and
   **Speech**. The button that started listening becomes **Stop**.
+  A file keeps the mode it was started in: once it has captions, only
+  that mode's button shows. Choose **⋯ → New** to pick again.
   The microphone meter sits beside the connection status below them.
 - **Converse** translates a conversation both ways. Speech in either
   selected language comes out in the other. For example, Chinese speech
@@ -22,6 +32,19 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   and **To** set to two different languages; otherwise a notice offers
   to choose the **From** language. Captions appear as speech bubbles,
   with each translation beneath the original words.
+- **Face to Face** splits the screen for a phone lying flat between two
+  people in **Converse**. The far half is upside down and shows the
+  conversation in **From**; the near half shows it in **To**. Each half
+  shows one large bubble per turn in its language: the reader's own words
+  on the trailing side, and the other person's words translated on the
+  leading side. Words whose language isn't known yet, or that weren't
+  translated, appear as spoken in both halves. Each half is headed by its
+  language's own name; tap it while the app is **Ready** to change that
+  language. The title bar and the **From** and **To** buttons hide, and
+  the iPhone stays in portrait. Its button joins the bottom row beside the
+  speaker button once **Converse** starts, and stays for a file made in
+  **Converse**. The app remembers the choice, so the next **Converse**
+  opens split.
 - **Speech** follows one person talking at length and translates
   into **To**. It waits for longer pauses and whole sentences, and gives
   the model more of the talk as context, so translations lag a sentence
@@ -66,7 +89,8 @@ Steps:
    # edit DEVELOPMENT_TEAM and PRODUCT_BUNDLE_IDENTIFIER
    ```
 
-   `Local.xcconfig` is ignored by git.
+   `Local.xcconfig` is ignored by git. The Live Activity uses the same team
+   and adds `.LiveCaptions` to the app’s bundle ID.
 
 2. Generate and open the project:
 
@@ -75,9 +99,9 @@ Steps:
    open Translator.xcodeproj
    ```
 
-   Xcode tracks `App/Sources` automatically. To refresh an existing project
-   when a checkout, merge, pull, or commit changes `project.yml`, enable the
-   Git hooks once per clone:
+   Xcode tracks the app and widget source folders automatically. To refresh
+   an existing project when a checkout, merge, pull, or commit changes
+   `project.yml`, enable the Git hooks once per clone:
 
    ```sh
    git config --local core.hooksPath scripts/git-hooks
@@ -138,6 +162,11 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 | `Packages/TranslatorCore` | Session engine, Inworld clients, prompt, and models. Runs on iOS and macOS. |
 | `Packages/TranslatorCore/Sources/translator-cli` | Validation harness that runs the real pipeline on audio files. |
 | `App/Sources` | UIKit app: screen, cells, microphone capture, Keychain, key screen. |
+| `App/Sources/FaceToFace` | The split Face to Face view for two people across the phone. |
+| `App/Sources/LiveCaptions` | Starts, updates and ends the Live Activity for each listening session. |
+| `App/Shared` | Live Activity data shared by the app and widget. |
+| `App/LiveCaptionsWidget` | Lock Screen and Dynamic Island views. |
+| `App/Sources/Localizable.xcstrings` | Interface text in 30 languages for **Settings → App Language**. |
 | `tools/mock-inworld` | Local stand-in for the Inworld endpoints, including TTS. |
 | `tools/samples` | Speech sample manifest (27 languages) and generator. |
 | `tools/icon` | Script that draws the app icon: `swift tools/icon/make_icon.swift`. |
@@ -160,16 +189,21 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
   turn after 384 ms of silence. It finalizes at a confidence of 0.7 or
   after 1,152 ms of silence. **Speech** waits longer: 800 ms, a
   confidence of 0.8, or 2,000 ms.
-- **Long stretches of speech.** When a turn stays open for 8 seconds in
+- **Long stretches of speech.** When a turn stays open for 15 seconds in
   **Converse**, or 20 seconds in **Speech**, the app asks Inworld to
-  finalize it so translation can start while the speaker continues.
-- **Whole sentences.** Both modes send text through the last complete
-  sentence for translation and keep any unfinished text for the next caption.
-  After a turn ends, an unfinished sentence can wait for another 1 s of
-  quiet in **Converse** or 3 s in **Speech**. A caption still waiting at the
-  end of a turn after 16 s in **Converse** or 30 s in **Speech** is sent as it
-  stands. **Converse** also splits when it detects a switch between the
-  two selected languages.
+  finalize it so its text is settled while the speaker continues.
+- **Whole turns in Converse.** A speaker can pause for breath between
+  sentences without being cut off. Everything they say goes to translation
+  together after 1.2 s of quiet following the end of Inworld's last turn,
+  about 1.5 s after they stop talking. A reply detected in the other
+  selected language sends the waiting words at once and starts its own
+  caption, even before the reply is finished. A caption still open at the
+  end of a turn after 30 s is sent through its last complete sentence.
+- **Whole sentences in Speech.** Text through the last complete sentence
+  goes to translation at the end of each turn, and any unfinished text
+  carries into the next caption. An unfinished sentence waits for another
+  3 s of quiet, and one still waiting at the end of a turn after 30 s is
+  sent as it stands.
 - **Context.** **Converse** uses up to three preceding original phrases from
   the current listening session, in either language. It determines the
   translation direction from the current phrase alone.
@@ -247,10 +281,16 @@ Off by default; the setting is remembered. When it is on:
 - **Speed.** **⋯ → Settings → Speed** sets how fast translations are spoken, from 0.5×
   to 1.5×. The default is 1.25× and the choice is remembered. A change applies
   to the next phrase spoken.
-- **Voice and cost.** **⋯ → Settings → Voice** opens the Inworld voice catalog. The app
-  remembers your selection and defaults to Ashley. You can preview voices
-  while listening is stopped. Synthesis uses `inworld-tts-2-flash` with the
-  target language sent explicitly. Billed at about $15 per million characters.
+- **Voice.** In **⋯ → Settings → Voice**, **Default Voice** keeps your existing
+  choice or starts with Ashley. Your **From** and **To** languages appear
+  first, followed by the other languages in alphabetical order. Tap a
+  language to choose any Inworld voice. Matching voices appear first.
+  You can preview voices while listening is stopped. Tap **Use Default**
+  to have that language follow the default again.
+  **Speech** uses the voice for **To**. **Converse** switches voices
+  with the language of each translation. The app remembers your choices.
+- **Cost.** Synthesis uses `inworld-tts-2-flash` with the target language
+  sent explicitly. Billed at about $15 per million characters.
 
 ### Session lifecycle
 
@@ -270,6 +310,13 @@ Off by default; the setting is remembered. When it is on:
 - **Background sessions.** An active session keeps listening and translating
   when you lock the phone or switch apps. Spoken translations continue when
   enabled. Inworld bills for the audio streamed in the background.
+- **Lock Screen captions.** With Live Activities allowed for Translator,
+  **Converse** and **Speech** show the latest finished translation above the
+  original words on the Lock Screen. Only captions from the current session
+  appear. Touch and hold the Dynamic Island to read the same caption.
+  Dismissing the Live Activity leaves listening on. **Stop** removes it.
+  To keep conversations off the Lock Screen, turn off **Live Activities**
+  for Translator in iOS Settings.
 - **Picture in Picture.** While either listening mode is active, recent
   originals and translations can open in a floating window when you go Home
   or switch apps and automatic Picture in Picture is enabled in iOS settings.
@@ -297,8 +344,10 @@ Off by default; the setting is remembered. When it is on:
 
 ### Checks
 
-`make check` runs the checks for what your branch changed: TranslatorCore's
-tests, a Simulator build of the app and the macOS autosave tests.
+`make check` builds the app for the Simulator and checks the interface
+text extracted by Xcode. Use `String(localized: …, bundle: .appLanguage)`
+for app text. Include `locale: AppLanguage.current.locale` for plurals.
+Add translations to `Localizable.xcstrings` for every supported language.
 `scripts/shot-ios.sh` builds the app, launches it in the Simulator with any
 launch arguments you pass, and saves one screenshot once the screen settles.
 
@@ -490,6 +539,10 @@ the mock, because it plays a script whatever audio it receives.
 - [ ] **Background sessions.** Start listening, switch apps, then lock the
   phone. Spoken translations continue when enabled, and new captions are
   visible when you return. **Stop** releases the microphone.
+- [ ] **Lock Screen captions.** Start each mode with existing captions. Check
+  that the Lock Screen shows only new speech, that the expanded Dynamic
+  Island matches it, and that **Stop** removes both. Dismiss the Live Activity
+  mid-session and check that listening continues without reopening it.
 - [ ] **Long session.** A 30-minute session should show stable memory,
   acceptable battery use and no thermal throttling.
 - [ ] **Accessibility.** Use VoiceOver (captions read in order, copy

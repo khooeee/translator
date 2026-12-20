@@ -35,7 +35,7 @@ extension TranslationViewController {
     func saveCurrentFile(then done: @escaping () -> Void = {}) {
         guard hasCaptionsToSave() else { return }
         guard let url = viewModel.openFileURL else {
-            saveAsNewFile(title: String(localized: "Save"), then: done)
+            saveAsNewFile(title: String(localized: "Save", bundle: .appLanguage), then: done)
             return
         }
         let saved = commitSave { library in
@@ -47,7 +47,7 @@ extension TranslationViewController {
     /// Says “Nothing to Save” when the screen has no captions yet.
     func hasCaptionsToSave() -> Bool {
         guard viewModel.archive.isEmpty else { return true }
-        showAlert(String(localized: "Nothing to Save"), message: String(localized: "There aren’t any captions to save yet."))
+        showAlert(String(localized: "Nothing to Save", bundle: .appLanguage), message: String(localized: "There aren’t any captions to save yet.", bundle: .appLanguage))
         return false
     }
 
@@ -56,10 +56,10 @@ extension TranslationViewController {
         do {
             let entry = try write(.live())
             viewModel.noteSaved(to: entry.url)
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Saved"))
+            UIAccessibility.post(notification: .announcement, argument: String(localized: "Saved", bundle: .appLanguage))
             return true
         } catch {
-            showAlert(String(localized: "Couldn’t Save"), message: String(localized: "The file couldn’t be written."))
+            showAlert(String(localized: "Couldn’t Save", bundle: .appLanguage), message: String(localized: "The file couldn’t be written.", bundle: .appLanguage))
             return false
         }
     }
@@ -97,18 +97,18 @@ extension TranslationViewController {
                 return
             }
             navigationController?.popViewController(animated: true)
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Opened"))
+            UIAccessibility.post(notification: .announcement, argument: String(localized: "Opened", bundle: .appLanguage))
         } catch ConversationArchive.FileError.unsupportedVersion {
-            showAlert(String(localized: "Couldn’t Open"), message: String(localized: "This version of the file isn’t supported."))
+            showAlert(String(localized: "Couldn’t Open", bundle: .appLanguage), message: String(localized: "This version of the file isn’t supported.", bundle: .appLanguage))
         } catch {
-            showAlert(String(localized: "Couldn’t Open"), message: String(localized: "Choose a valid file saved by Translator."))
+            showAlert(String(localized: "Couldn’t Open", bundle: .appLanguage), message: String(localized: "Choose a valid file saved by Translator.", bundle: .appLanguage))
         }
     }
 
     private func showStopFirst() {
         showAlert(
-            String(localized: "Stop Listening First"),
-            message: String(localized: "Stop listening and wait for the last captions to finish.")
+            String(localized: "Stop Listening First", bundle: .appLanguage),
+            message: String(localized: "Stop listening and wait for the last captions to finish.", bundle: .appLanguage)
         )
     }
 }

@@ -22,8 +22,35 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         self.environment = environment
         environment.viewModel.restoreAutosavedConversation()
 
-        let navigation = UINavigationController()
-        let translation = TranslationViewController(viewModel: environment.viewModel, audioRouter: environment.audioRouter) { [weak navigation] in
+        let window = UIWindow(windowScene: windowScene)
+        window.traitOverrides[ThemePreset.self] = environment.theme.selected
+        window.tintColor = TranslationTheme.accent
+        self.window = window
+        installScreens()
+        window.makeKeyAndVisible()
+
+        if let mode = environment.autoStart {
+            environment.viewModel.start(mode)
+        }
+    }
+
+    /// Refresh all labels and menus together without restarting the audio session
+    /// or replacing the open conversation.
+    private func installScreens() {
+        guard let window, let environment else { return }
+        let language = AppLanguage.current
+        window.traitOverrides.layoutDirection = language.isRightToLeft ? .rightToLeft : .leftToRight
+        window.semanticContentAttribute = language.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
+        window.accessibilityLanguage = language.locale.identifier
+
+        let navigation = OrientationFollowingNavigationController()
+        let translation = TranslationViewController(
+            viewModel: environment.viewModel,
+            audioRouter: environment.audioRouter
+        ) { [weak self] in
+            self?.installScreens()
+            UIAccessibility.post(notification: .screenChanged, argument: nil)
+        } openAPIKeySettings: { [weak navigation] in
             let keyScreen = APIKeyViewController(store: environment.keyStore, baseURL: environment.baseURL) {
                 environment.viewModel.apiKeyChanged()
             }
@@ -32,10 +59,15 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let picker = TranslationModelViewController(client: environment.client, preference: environment.translationModel)
             navigation?.pushViewController(picker, animated: true)
         } openVoiceSettings: { [weak navigation] in
-            let picker = VoicePickerViewController(client: environment.client, preference: environment.speechVoice) {
+            let settings = VoiceSettingsViewController(
+                client: environment.client,
+                preference: environment.speechVoice,
+                source: environment.viewModel.sourceLanguage,
+                target: environment.viewModel.targetLanguage
+            ) {
                 environment.viewModel.status == .idle
             }
-            navigation?.pushViewController(picker, animated: true)
+            navigation?.pushViewController(settings, animated: true)
         } openSpeedSettings: { [weak navigation] in
             let speed = SpeechSpeedViewController(preference: environment.speechSpeed)
             navigation?.pushViewController(speed, animated: true)
@@ -43,20 +75,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let picker = ThemePickerViewController(preference: environment.theme)
             navigation?.pushViewController(picker, animated: true)
         }
+        if let previous = self.translation {
+            translation.restoreReadingPosition(from: previous)
+        }
         navigation.viewControllers = [translation]
         navigation.navigationBar.prefersLargeTitles = false
         self.translation = translation
-
-        let window = UIWindow(windowScene: windowScene)
-        window.traitOverrides[ThemePreset.self] = environment.theme.selected
-        window.tintColor = TranslationTheme.accent
         window.rootViewController = navigation
-        window.makeKeyAndVisible()
-        self.window = window
-
-        if let mode = environment.autoStart {
-            environment.viewModel.start(mode)
-        }
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
