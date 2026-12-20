@@ -20,6 +20,7 @@ extension TranslationViewController {
         viewModel.onSpokenWordChanged = { [weak self] id, range in
             guard let self else { return }
             refreshPictureInPicture()
+            if isFaceToFaceShown { faceToFaceView.showSpokenWord(range, for: id) }
             guard let indexPath = dataSource.indexPath(for: id) else { return }
             let cell = tableView.cellForRow(at: indexPath)
             (cell as? PhraseCell)?.showSpokenWord(range)
@@ -62,6 +63,7 @@ extension TranslationViewController {
 
     func apply(_ changes: TranslationViewModel.PhraseChanges) {
         refreshPictureInPicture()
+        if isFaceToFaceShown { faceToFaceView.apply(changes) }
         var snapshot = dataSource.snapshot()
         let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty
         if structureChanged || snapshot.numberOfSections == 0 {

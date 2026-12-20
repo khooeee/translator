@@ -43,7 +43,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.semanticContentAttribute = language.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
         window.accessibilityLanguage = language.locale.identifier
 
-        let navigation = UINavigationController()
+        let navigation = OrientationFollowingNavigationController()
         let translation = TranslationViewController(
             viewModel: environment.viewModel,
             audioRouter: environment.audioRouter,

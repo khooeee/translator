@@ -8,8 +8,8 @@ final class SpeechBubbleView: UIView {
     }
 
     var strokeColor: UIColor? { didSet { setNeedsDisplay() } }
-    private let fillColor: UIColor
-    private let tail: Tail
+    var fillColor: UIColor { didSet { setNeedsDisplay() } }
+    var tail: Tail { didSet { if tail != oldValue { setNeedsDisplay() } } }
 
     init(tail: Tail, fill: UIColor, stroke: UIColor? = nil) {
         self.tail = tail
