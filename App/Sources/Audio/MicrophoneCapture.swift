@@ -28,14 +28,14 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
     let speechFormat = AVAudioFormat(standardFormatWithSampleRate: Double(SpeechAudio.sampleRate), channels: 1)!
     let gate = SpeechGate()
     private let speakerVoiceProcessing: Bool
-    private let router: AudioRouter
+    let router: AudioRouter
     var graph: CaptureGraph?
     var playback: PlaybackTracker?
     var converter: PCMConverter?
     var isInterrupted = false
-    private var isSessionActive = false
-    private var chunks: AsyncStream<AudioChunk>.Continuation?
-    private var events: AsyncStream<AudioCaptureEvent>.Continuation?
+    private(set) var isSessionActive = false
+    private(set) var chunks: AsyncStream<AudioChunk>.Continuation?
+    private(set) var events: AsyncStream<AudioCaptureEvent>.Continuation?
     private var observers: [any NSObjectProtocol] = []
 
     init(router: AudioRouter, speakerVoiceProcessing: Bool = true) {
@@ -72,7 +72,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         events = eventContinuation
 
         do {
-            try buildGraph()
+            try buildGraph(voiceProcessing: routeWantsVoiceProcessing)
         } catch {
             Self.log.error("Audio engine failed to start: \(error.localizedDescription, privacy: .public)")
             stop()
@@ -104,14 +104,19 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
 
     // MARK: Engine
 
-    /// Builds an engine for the current route. Voice processing cancels the
+    /// Whether the current route suits voice processing. It cancels the
     /// loudspeaker's echo, but while it's on, iOS won't play to Bluetooth
     /// A2DP headphones. So it stays off when they're in the route.
-    private func buildGraph() throws {
+    var routeWantsVoiceProcessing: Bool {
+        speakerVoiceProcessing && !PlaybackRoute.playsToBluetoothHeadphones
+    }
+
+    /// Builds an engine for the current route.
+    func buildGraph(voiceProcessing: Bool) throws {
         let graph = CaptureGraph()
         // A voice preview uses a playback-only session. The engine is created
         // after recording is active so its input node sees the recording route.
-        if speakerVoiceProcessing, !PlaybackRoute.playsToBluetoothHeadphones {
+        if voiceProcessing {
             do {
                 try graph.engine.inputNode.setVoiceProcessingEnabled(true)
             } catch {
@@ -123,7 +128,7 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
         observeSystemEvents(for: graph)
     }
 
-    private func tearDownGraph() {
+    func tearDownGraph() {
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -174,22 +179,6 @@ actor MicrophoneCapture: AudioCapturing, SpeechPlaying {
             try startEngine(graph)
         } catch {
             Self.log.error("Audio engine restart failed: \(error.localizedDescription, privacy: .public)")
-            events?.yield(.failed)
-        }
-    }
-
-    /// Builds a new engine after the input or output choice changes or a
-    /// device comes or goes, since that can decide whether voice processing fits.
-    private func reroute() {
-        guard isSessionActive, chunks != nil, !isInterrupted else { return }
-        Self.log.info("Rebuilding audio for a new route")
-        tearDownGraph()
-        do {
-            try router.prepare(AVAudioSession.sharedInstance())
-            router.activated()
-            try buildGraph()
-        } catch {
-            Self.log.error("Audio rebuild failed: \(error.localizedDescription, privacy: .public)")
             events?.yield(.failed)
         }
     }

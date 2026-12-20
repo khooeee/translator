@@ -307,7 +307,11 @@ Off by default; the setting is remembered. When it is on:
   reset also stops the session with a notice.
 - **Route changes.** Headphones, AirPods or another input that changes the
   audio format makes the engine post a configuration change. The app then
-  rebuilds the tap and restarts capture.
+  rebuilds the tap and restarts capture. Connecting or removing a device, or
+  changing the input or output, rebuilds the engine without voice
+  processing, since iOS keeps AirPods out of the route while it's on. If no
+  Bluetooth headphones join within two seconds, voice processing comes back
+  once any translation playing has finished.
 - **Background sessions.** An active session keeps listening and translating
   when you lock the phone or switch apps. Spoken translations continue when
   enabled. Inworld bills for the audio streamed in the background.
