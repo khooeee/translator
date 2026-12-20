@@ -19,7 +19,8 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
 - **⋯ → Settings → Theme** previews a caption in Rose (the original colors),
   Ocean, Forest, Iris, Amber, or Slate. Tap a theme to apply it immediately.
   Translator remembers the choice and follows your device’s light or dark
-  appearance. Picture in Picture always uses the theme’s dark colors.
+  appearance. Picture in Picture and Lock Screen captions use the theme’s
+  dark colors.
 - The bottom row holds the speaker button, **Converse**, and
   **Speech**. The button that started listening becomes **Stop**.
   A file keeps the mode it was started in: once it has captions, only
@@ -90,7 +91,8 @@ Steps:
    # edit DEVELOPMENT_TEAM and PRODUCT_BUNDLE_IDENTIFIER
    ```
 
-   `Local.xcconfig` is ignored by git.
+   `Local.xcconfig` is ignored by git. The Live Activity uses the same team
+   and adds `.LiveCaptions` to the app’s bundle ID.
 
 2. Generate and open the project:
 
@@ -99,9 +101,9 @@ Steps:
    open Translator.xcodeproj
    ```
 
-   Xcode tracks `App/Sources` automatically. To refresh an existing project
-   when a checkout, merge, pull, or commit changes `project.yml`, enable the
-   Git hooks once per clone:
+   Xcode tracks the app and widget source folders automatically. To refresh
+   an existing project when a checkout, merge, pull, or commit changes
+   `project.yml`, enable the Git hooks once per clone:
 
    ```sh
    git config --local core.hooksPath scripts/git-hooks
@@ -163,6 +165,9 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 | `Packages/TranslatorCore/Sources/translator-cli` | Validation harness that runs the real pipeline on audio files. |
 | `App/Sources` | UIKit app: screen, cells, microphone capture, Keychain, key screen. |
 | `App/Sources/FaceToFace` | The split Face to Face view for two people across the phone. |
+| `App/Sources/LiveCaptions` | Starts, updates and ends the Live Activity for each listening session. |
+| `App/Shared` | Live Activity data shared by the app and widget. |
+| `App/LiveCaptionsWidget` | Lock Screen and Dynamic Island views. |
 | `App/Sources/Summary` | Summary options, model and effort selection, and the summary sheet. |
 | `App/Sources/Localizable.xcstrings` | Interface text in 30 languages for **Settings → App Language**. |
 | `tools/mock-inworld` | Local stand-in for the Inworld endpoints, including TTS. |
@@ -330,6 +335,13 @@ Off by default; the setting is remembered. When it is on:
 - **Background sessions.** An active session keeps listening and translating
   when you lock the phone or switch apps. Spoken translations continue when
   enabled. Inworld bills for the audio streamed in the background.
+- **Lock Screen captions.** With Live Activities allowed for Translator,
+  **Converse** and **Speech** show the latest finished translation above the
+  original words on the Lock Screen. Only captions from the current session
+  appear. Touch and hold the Dynamic Island to read the same caption.
+  Dismissing the Live Activity leaves listening on. **Stop** removes it.
+  To keep conversations off the Lock Screen, turn off **Live Activities**
+  for Translator in iOS Settings.
 - **Picture in Picture.** While either listening mode is active, recent
   originals and translations can open in a floating window when you go Home
   or switch apps and automatic Picture in Picture is enabled in iOS settings.
@@ -553,6 +565,10 @@ the mock, because it plays a script whatever audio it receives.
 - [ ] **Background sessions.** Start listening, switch apps, then lock the
   phone. Spoken translations continue when enabled, and new captions are
   visible when you return. **Stop** releases the microphone.
+- [ ] **Lock Screen captions.** Start each mode with existing captions. Check
+  that the Lock Screen shows only new speech, that the expanded Dynamic
+  Island matches it, and that **Stop** removes both. Dismiss the Live Activity
+  mid-session and check that listening continues without reopening it.
 - [ ] **Long session.** A 30-minute session should show stable memory,
   acceptable battery use and no thermal throttling.
 - [ ] **Accessibility.** Use VoiceOver (captions read in order, copy

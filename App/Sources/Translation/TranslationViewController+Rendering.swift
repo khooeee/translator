@@ -15,6 +15,7 @@ extension TranslationViewController {
                 pictureInPicture.stop()
             }
         }
+        refreshLiveCaptions()
         renderListeningButtons()
         if !status.isRunning {
             levelMeter.reset()
@@ -83,13 +84,18 @@ extension TranslationViewController {
             navigationItem.title = name
             navigationItem.titleView = compactLanguageButton
         } else {
-            let source = sourceLanguageName
-            let target = viewModel.targetLanguage.displayName
             navigationItem.titleView = nil
-            navigationItem.title = viewModel.mode == .conversation
-                ? String(localized: "\(source) ↔ \(target)", bundle: .appLanguage)
-                : String(localized: "\(source) → \(target)", bundle: .appLanguage)
+            navigationItem.title = languagePairTitle
         }
+    }
+
+    /// The languages of the current mode, such as “Chinese ↔ English” in Converse.
+    var languagePairTitle: String {
+        let source = sourceLanguageName
+        let target = viewModel.targetLanguage.displayName
+        return viewModel.mode == .conversation
+            ? String(localized: "\(source) ↔ \(target)", bundle: .appLanguage)
+            : String(localized: "\(source) → \(target)", bundle: .appLanguage)
     }
 
     private var sourceLanguageName: String {

@@ -97,6 +97,9 @@ final class TranslationViewController: UIViewController {
         configureFaceToFace()
         layout()
         configureFollowSpokenCaption()
+        registerForTraitChanges([ThemePreset.self]) { (screen: TranslationViewController, _) in
+            screen.refreshLiveCaptions()
+        }
         bindViewModel()
     }
 

@@ -63,6 +63,7 @@ extension TranslationViewController {
 
     func apply(_ changes: TranslationViewModel.PhraseChanges) {
         refreshPictureInPicture()
+        refreshLiveCaptions()
         if isFaceToFaceShown { faceToFaceView.apply(changes) }
         var snapshot = dataSource.snapshot()
         let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty

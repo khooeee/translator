@@ -58,6 +58,8 @@ final class TranslationViewModel {
     }
 
     let session: any TranslationSessionControlling
+    let liveCaptions = LiveCaptionActivity()
+    private(set) var lastPhraseBeforeListening = PhraseID(0)
     let defaults: UserDefaults
     private let hasAPIKey: @MainActor () -> Bool
     private var positions: [PhraseID: Int] = [:]
@@ -129,6 +131,7 @@ final class TranslationViewModel {
         }
         let sourceLanguage = self.sourceLanguage
         let targetLanguage = self.targetLanguage
+        lastPhraseBeforeListening = phrases.last?.id ?? PhraseID(0)
         apply(.status(.starting))
         Task {
             await session.start(sourceLanguage: sourceLanguage, targetLanguage: targetLanguage, mode: mode)
