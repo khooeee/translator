@@ -39,7 +39,7 @@ final class CaptionPictureInPicture: NSObject {
     private var automaticStartEnabled = false
     private let paused = Mutex(false)
     private var feed: Task<Void, Never>?
-    private var content = CaptionFrame.Content(rows: [], emptyText: "")
+    private var content = CaptionFrame.Content(captions: [], pendingLine: nil, emptyText: "")
     private var frame: CaptionFrame?
 
     static func makeIfSupported() -> CaptionPictureInPicture? {
@@ -60,14 +60,9 @@ final class CaptionPictureInPicture: NSObject {
     }
 
     func update(phrases: [Phrase], speaking: PhraseID?, spokenWord: NSRange?, emptyText: String) {
-        // Six rows cover the canvas even when each has only one line.
-        let rows = phrases.suffix(6).map { phrase in
-            let isSpeaking = phrase.id == speaking
-            return CaptionFrame.Row(phrase: phrase, isSpeaking: isSpeaking, spokenWord: isSpeaking ? spokenWord : nil)
-        }
-        let next = CaptionFrame.Content(rows: rows, emptyText: rows.isEmpty ? emptyText : "")
+        let next = CaptionFrame.Content(phrases: phrases, speaking: speaking, spokenWord: spokenWord, emptyText: emptyText)
         guard next != content else { return }
-        let wordChanged = rows.first(where: \.isSpeaking)?.spokenWord != content.rows.first(where: \.isSpeaking)?.spokenWord
+        let wordChanged = next.spokenWord != content.spokenWord
         content = next
         if !paused.withLock({ $0 }) {
             frame = nil
