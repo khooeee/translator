@@ -20,8 +20,8 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   Ocean, Forest, Iris, Amber, or Slate. Tap a theme to apply it immediately.
   Translator remembers the choice and follows your device’s light or dark
   appearance. Picture in Picture always uses the theme’s dark colors.
-- The bottom row holds the speaker button, the **Face to Face** button,
-  **Converse**, and **Speech**. The button that started listening becomes **Stop**.
+- The bottom row holds the speaker button, **Converse**, and
+  **Speech**. The button that started listening becomes **Stop**.
   A file keeps the mode it was started in: once it has captions, only
   that mode's button shows. Choose **⋯ → New** to pick again.
   The microphone meter sits beside the connection status below them.
@@ -39,9 +39,11 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   leading side. Words whose language isn't known yet, or that weren't
   translated, appear as spoken in both halves. Each half is headed by its
   language's own name; tap it while the app is **Ready** to change that
-  language. The title bar and the **From** and **To** buttons hide, only
-  **Converse** shows in the bottom row, and the iPhone stays in portrait.
-  The button is hidden for files in **Speech**. The app remembers the choice.
+  language. The title bar and the **From** and **To** buttons hide, and
+  the iPhone stays in portrait. Its button joins the bottom row beside the
+  speaker button once **Converse** starts, and stays for a file made in
+  **Converse**. The app remembers the choice, so the next **Converse**
+  opens split.
 - **Speech** follows one person talking at length and translates
   into **To**. It waits for longer pauses and whole sentences, and gives
   the model more of the talk as context, so translations lag a sentence

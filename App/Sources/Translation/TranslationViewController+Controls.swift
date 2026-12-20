@@ -51,10 +51,7 @@ extension TranslationViewController {
 
     func renderListeningButtons() {
         let status = viewModel.status
-        let showsFaceToFace = wantsFaceToFace
-        let showsBothModes = viewModel.lockedMode == nil && (!usesCompactLayout || !status.isRunning) && !showsFaceToFace
-        // Face to Face is a conversation, so only Converse shows.
-        let shownMode = showsFaceToFace ? .conversation : viewModel.mode
+        let showsBothModes = viewModel.lockedMode == nil && (!usesCompactLayout || !status.isRunning)
         if !showsBothModes { equalListeningButtonWidths.isActive = false }
         let buttons: [(UIButton, ListeningMode)] = [(converseButton, .conversation), (speechButton, .speech)]
         for (button, mode) in buttons {
@@ -83,7 +80,7 @@ extension TranslationViewController {
             button.configuration = configuration
             button.isEnabled = !status.isRunning || active
             // A single button is the running mode's, or the file's.
-            button.isHidden = !showsBothModes && mode != shownMode
+            button.isHidden = !showsBothModes && mode != viewModel.mode
         }
         equalListeningButtonWidths.isActive = showsBothModes
         renderFaceToFace()
