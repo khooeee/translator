@@ -4,9 +4,9 @@ import UIKit
 /// Face to Face: the bottom-row toggle that splits the captions for two people
 /// across the phone, and what makes room for the split while it shows.
 extension TranslationViewController {
-    /// Converse can start or is running, so the file isn't a talk.
+    /// Converse is running, or the file was made in Converse.
     var canShowFaceToFace: Bool {
-        viewModel.lockedMode != .speech && !(viewModel.isRunning && viewModel.mode == .speech)
+        viewModel.lockedMode == .conversation || (viewModel.isRunning && viewModel.mode == .conversation)
     }
 
     var wantsFaceToFace: Bool {
