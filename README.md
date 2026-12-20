@@ -275,8 +275,10 @@ Off by default; the setting is remembered. When it is on:
   phone's microphone, Bluetooth headphones connect as high-quality output
   only (A2DP). With the headset's microphone, they connect hands-free
   (HFP), which carries the microphone and lower-quality sound together.
-  Choosing the phone's speaker over connected headphones overrides the
-  output port, and the app reapplies it after route changes. Audio
+  While idle, the ⋯ menu also allows HFP, so it lists AirPods as soon as
+  they connect rather than once iOS routes sound to them. Choosing the
+  phone's speaker over connected headphones overrides the output port, and
+  the app reapplies it after route changes. Audio
   streams from `/tts/v1/voice:stream` as raw 24 kHz PCM and starts playing
   with the first chunk.
 - **Speed.** **⋯ → Settings → Speed** sets how fast translations are spoken, from 0.5×

@@ -18,9 +18,13 @@ struct AudioDevices: Sendable, Equatable {
     /// The headphones in the current route.
     ///
     /// While sound is moved to the loudspeaker, the route no longer shows
-    /// them, so the caller passes the ones last seen.
+    /// them, so the caller passes the ones last seen. Bluetooth headphones
+    /// that just connected may be listed as an input before iOS routes
+    /// sound to them.
     static func current(in session: AVAudioSession, hiddenHeadphones: Headphones?) -> AudioDevices {
-        guard let headphones = headphones(in: session.currentRoute) ?? hiddenHeadphones else { return AudioDevices() }
+        guard let headphones = headphones(in: session.currentRoute) ?? hiddenHeadphones ?? listedHeadset(in: session) else {
+            return AudioDevices()
+        }
 
         // Without hands-free Bluetooth, iOS lists no Bluetooth microphones.
         // Bluetooth headphones nearly always have one, so offer theirs.
@@ -33,6 +37,14 @@ struct AudioDevices: Sendable, Equatable {
     static func headphones(in route: AVAudioSessionRouteDescription) -> Headphones? {
         route.outputs.first { headphonePorts.contains($0.portType) }.map {
             Headphones(name: $0.portName, isBluetooth: bluetoothPorts.contains($0.portType))
+        }
+    }
+
+    /// A connected Bluetooth headset, from the inputs iOS lists while
+    /// hands-free Bluetooth is allowed.
+    private static func listedHeadset(in session: AVAudioSession) -> Headphones? {
+        session.availableInputs?.first { bluetoothPorts.contains($0.portType) }.map {
+            Headphones(name: $0.portName, isBluetooth: true)
         }
     }
 }

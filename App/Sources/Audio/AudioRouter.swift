@@ -42,9 +42,13 @@ final class AudioRouter: Sendable {
     /// What's connected now, for the menu.
     func devices() -> AudioDevices {
         let session = AVAudioSession.sharedInstance()
-        let (isActive, options) = state.withLock { ($0.isActive, $0.choice.categoryOptions) }
+        let (isActive, choiceOptions) = state.withLock { ($0.isActive, $0.choice.categoryOptions) }
         // iOS lists microphones only for a recording category. Setting one
-        // while idle doesn't affect other apps' audio.
+        // while idle doesn't affect other apps' audio. Allowing hands-free
+        // Bluetooth lists AirPods as soon as they connect, which can be
+        // seconds before iOS routes an idle app's sound to them.
+        // Starting capture sets the choice's own options again.
+        let options = choiceOptions.union(.allowBluetoothHFP)
         if !isActive, session.category != .playAndRecord || session.categoryOptions != options {
             try? session.setCategory(.playAndRecord, mode: .default, options: options)
         }
