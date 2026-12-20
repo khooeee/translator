@@ -46,8 +46,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let navigation = OrientationFollowingNavigationController()
         let translation = TranslationViewController(
             viewModel: environment.viewModel,
-            audioRouter: environment.audioRouter,
-            client: environment.client
+            audioRouter: environment.audioRouter
         ) { [weak self] in
             self?.installScreens()
             UIAccessibility.post(notification: .screenChanged, argument: nil)
@@ -57,13 +56,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
             navigation?.present(UINavigationController(rootViewController: keyScreen), animated: true)
         } openModelSettings: { [weak navigation] in
-            let preference = environment.translationModel
-            let picker = ModelPickerViewController(
-                preference: preference,
-                selectedID: preference.id,
-                catalog: { try await environment.client.listModels() },
-                onSelect: { preference.select($0.id) }
-            )
+            let picker = TranslationModelViewController(client: environment.client, preference: environment.translationModel)
             navigation?.pushViewController(picker, animated: true)
         } openVoiceSettings: { [weak navigation] in
             let settings = VoiceSettingsViewController(

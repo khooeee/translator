@@ -42,7 +42,7 @@ extension TranslationViewController {
 
     private func write(named name: String, then done: () -> Void) {
         let saved = commitSave { library in
-            try library.write(named: name, archive: viewModel.archive, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+            try library.write(named: name, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
         }
         if saved { done() }
     }

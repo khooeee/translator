@@ -21,7 +21,7 @@ struct AppEnvironment {
     let theme: ThemePreference
     let speechVoice: SpeechVoicePreference
     let speechSpeed: SpeechSpeedPreference
-    let translationModel: ModelPreference
+    let translationModel: TranslationModelPreference
     let audioRouter: AudioRouter
     let viewModel: TranslationViewModel
     let autoStart: ListeningMode?
@@ -47,7 +47,7 @@ struct AppEnvironment {
         theme = ThemePreference(defaults: defaults)
         let speechVoice = SpeechVoicePreference(defaults: defaults)
         let speechSpeed = SpeechSpeedPreference(defaults: defaults)
-        let translationModel = ModelPreference(defaults: defaults, usage: .translation)
+        let translationModel = TranslationModelPreference(defaults: defaults)
         self.speechVoice = speechVoice
         self.speechSpeed = speechSpeed
         self.translationModel = translationModel
@@ -91,7 +91,6 @@ struct AppEnvironment {
         #endif
     }
 }
-
 /// How fast spoken translations are read.
 @MainActor
 struct SpeechSpeedPreference {

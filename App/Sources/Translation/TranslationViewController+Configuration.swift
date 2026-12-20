@@ -44,15 +44,7 @@ extension TranslationViewController {
             action(String(localized: "Theme", bundle: .appLanguage), icon: "paintpalette") { $0.openThemeSettings() },
             action(String(localized: "Voice", bundle: .appLanguage), icon: "waveform") { $0.openVoiceSettings() },
         ])
-        let summarize = action(String(localized: "Summarize", bundle: .appLanguage), icon: "text.alignleft") { $0.openSummary() }
-        let viewSummary = action(String(localized: "View Summary", bundle: .appLanguage), icon: "doc.text") { controller in
-            guard let summary = controller.viewModel.summary else { return }
-            SummaryViewController(summary: summary).presentSheet(from: controller)
-        }
-        let savedSummary = UIDeferredMenuElement.uncached { [weak self] completion in
-            completion(self?.viewModel.summary == nil ? [] : [viewSummary])
-        }
-        let menu = UIMenu(children: [conversation, copy, summarize, savedSummary, audio, settings])
+        let menu = UIMenu(children: [conversation, copy, audio, settings])
         let more = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: menu)
         more.preferredMenuElementOrder = .fixed
         more.accessibilityLabel = String(localized: "More", bundle: .appLanguage)
