@@ -20,8 +20,8 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   Ocean, Forest, Iris, Amber, or Slate. Tap a theme to apply it immediately.
   Translator remembers the choice and follows your device’s light or dark
   appearance. Picture in Picture always uses the theme’s dark colors.
-- The bottom row holds the speaker button, **Converse**, and
-  **Speech**. The button that started listening becomes **Stop**.
+- The bottom row holds the speaker button, the **Face to Face** button,
+  **Converse**, and **Speech**. The button that started listening becomes **Stop**.
   A file keeps the mode it was started in: once it has captions, only
   that mode's button shows. Choose **⋯ → New** to pick again.
   The microphone meter sits beside the connection status below them.
@@ -31,6 +31,17 @@ switches mid-conversation. An LLM on Inworld translates each finished phrase.
   and **To** set to two different languages; otherwise a notice offers
   to choose the **From** language. Captions appear as speech bubbles,
   with each translation beneath the original words.
+- **Face to Face** splits the screen for a phone lying flat between two
+  people in **Converse**. The far half is upside down and shows the
+  conversation in **From**; the near half shows it in **To**. Each half
+  shows one large bubble per turn in its language: the reader's own words
+  on the trailing side, and the other person's words translated on the
+  leading side. Words whose language isn't known yet, or that weren't
+  translated, appear as spoken in both halves. Each half is headed by its
+  language's own name; tap it while the app is **Ready** to change that
+  language. The title bar and the **From** and **To** buttons hide, only
+  **Converse** shows in the bottom row, and the iPhone stays in portrait.
+  The button is hidden for files in **Speech**. The app remembers the choice.
 - **Speech** follows one person talking at length and translates
   into **To**. It waits for longer pauses and whole sentences, and gives
   the model more of the talk as context, so translations lag a sentence
@@ -149,6 +160,7 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 | `Packages/TranslatorCore` | Session engine, Inworld clients, prompt, and models. Runs on iOS and macOS. |
 | `Packages/TranslatorCore/Sources/translator-cli` | Validation harness that runs the real pipeline on audio files. |
 | `App/Sources` | UIKit app: screen, cells, microphone capture, Keychain, key screen. |
+| `App/Sources/FaceToFace` | The split Face to Face view for two people across the phone. |
 | `App/Sources/Summary` | Summary options, model and effort selection, and the summary sheet. |
 | `App/Sources/Localizable.xcstrings` | Interface text in 30 languages for **Settings → App Language**. |
 | `tools/mock-inworld` | Local stand-in for the Inworld endpoints, including TTS. |

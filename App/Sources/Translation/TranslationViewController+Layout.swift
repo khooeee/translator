@@ -19,7 +19,7 @@ extension TranslationViewController {
         let languageRow = languagePickers
         languageRow.translatesAutoresizingMaskIntoConstraints = false
 
-        let controls = UIStackView(arrangedSubviews: [speakButton, converseButton, speechButton])
+        let controls = UIStackView(arrangedSubviews: [speakButton, faceToFaceButton, converseButton, speechButton])
         controls.alignment = .center
         controls.spacing = 10
 
@@ -38,6 +38,8 @@ extension TranslationViewController {
 
         view.addSubview(languageRow)
         view.addSubview(tableView)
+        faceToFaceView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(faceToFaceView)
         view.addSubview(jumpButton)
         view.addSubview(bottomStack)
 
@@ -58,6 +60,10 @@ extension TranslationViewController {
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: bottomStack.topAnchor, constant: -8),
+            faceToFaceView.topAnchor.constraint(equalTo: tableView.topAnchor),
+            faceToFaceView.bottomAnchor.constraint(equalTo: tableView.bottomAnchor),
+            faceToFaceView.leadingAnchor.constraint(equalTo: tableView.leadingAnchor),
+            faceToFaceView.trailingAnchor.constraint(equalTo: tableView.trailingAnchor),
 
             jumpButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             jumpButton.bottomAnchor.constraint(equalTo: tableView.bottomAnchor, constant: -24),
@@ -73,17 +79,22 @@ extension TranslationViewController {
             equalListeningButtonWidths,
             speakButton.widthAnchor.constraint(equalToConstant: 48),
             speakButton.heightAnchor.constraint(equalTo: speakButton.widthAnchor),
+            faceToFaceButton.widthAnchor.constraint(equalTo: speakButton.widthAnchor),
+            faceToFaceButton.heightAnchor.constraint(equalTo: speakButton.heightAnchor),
             levelMeter.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
-        applyCompactLayout = { compact in
-            languageRow.isHidden = compact
-            if compact {
-                portraitTableTop.isActive = false
-                compactTableTop.isActive = true
-            } else {
+        // iPhone landscape and Face to Face give the captions the From and To row's space.
+        applyLanguageRowShown = { shown in
+            languageRow.isHidden = !shown
+            if shown {
                 compactTableTop.isActive = false
                 portraitTableTop.isActive = true
+            } else {
+                portraitTableTop.isActive = false
+                compactTableTop.isActive = true
             }
+        }
+        applyCompactLayout = { compact in
             footer.axis = compact ? .horizontal : .vertical
             footer.alignment = compact ? .center : .fill
             footer.distribution = compact ? .equalSpacing : .fill

@@ -58,6 +58,7 @@ extension TranslationViewController {
         compactLanguageButton.configuration?.title = String(localized: "\(source) → \(target)", bundle: .appLanguage)
         compactLanguageButton.accessibilityValue = String(localized: "From \(source), to \(target)", bundle: .appLanguage)
         renderTitle()
+        if isFaceToFaceShown { faceToFaceView.renderLanguages() }
     }
 
     /// The open file's name, or the app's, with “Edited” beneath while the file
@@ -131,7 +132,7 @@ extension TranslationViewController {
     func updatePictureInPictureSource() {
         guard let pictureInPicture else { return }
         if pictureInPicture.showsPreview {
-            view.insertSubview(pictureInPicture.sourceView, aboveSubview: tableView)
+            view.insertSubview(pictureInPicture.sourceView, aboveSubview: isFaceToFaceShown ? faceToFaceView : tableView)
         } else {
             view.insertSubview(pictureInPicture.sourceView, belowSubview: tableView)
         }
