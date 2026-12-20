@@ -148,9 +148,10 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
     }
 
     private func scrollToLatest(animated: Bool) {
-        guard followsLatest else { return }
+        // Before its first snapshot the table has no section, and asking for its rows throws.
+        guard followsLatest, tableView.numberOfSections > 0 else { return }
         let rows = tableView.numberOfRows(inSection: 0)
-        guard tableView.numberOfSections > 0, rows > 0 else { return }
+        guard rows > 0 else { return }
         tableView.scrollToRow(at: IndexPath(row: rows - 1, section: 0), at: .bottom, animated: animated)
     }
 
