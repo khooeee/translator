@@ -11,6 +11,14 @@ extension TranslationViewModel {
             case openSystemSettings
             case openAPIKeySettings
             case chooseSourceLanguage
+
+            var title: String {
+                switch self {
+                case .openSystemSettings: String(localized: "Open Settings", bundle: .appLanguage)
+                case .openAPIKeySettings: String(localized: "Add API Key", bundle: .appLanguage)
+                case .chooseSourceLanguage: String(localized: "Choose From Language", bundle: .appLanguage)
+                }
+            }
         }
 
         var message: String {

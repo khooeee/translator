@@ -26,8 +26,8 @@ struct AudioRouteChoice: Sendable, Equatable {
     init() {}
 
     init(defaults: UserDefaults) {
-        input = defaults.string(forKey: Self.inputKey).flatMap(Input.init(rawValue:)) ?? .builtIn
-        output = defaults.string(forKey: Self.outputKey).flatMap(Output.init(rawValue:)) ?? .headphones
+        input = defaults.choice(forKey: Self.inputKey) ?? .builtIn
+        output = defaults.choice(forKey: Self.outputKey) ?? .headphones
         if input == .headset { output = .headphones }
     }
 

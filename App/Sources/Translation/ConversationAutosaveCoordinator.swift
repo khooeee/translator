@@ -14,7 +14,7 @@ final class ConversationAutosaveCoordinator {
     }
 
     func restore() -> ConversationAutosave.Saved? {
-        store.load(maxPhrases: TranslationViewModel.maxPhrases)
+        store.load()
     }
 
     func schedule(_ snapshot: ConversationAutosave.Snapshot) {

@@ -164,6 +164,8 @@ AVAudioEngine mic ─▶ 16 kHz mono PCM ─▶ TranslationSession (actor)
 | `Packages/TranslatorCore/Sources/translator-cli` | Validation harness that runs the real pipeline on audio files. |
 | `App/Sources` | UIKit app: screen, cells, microphone capture, Keychain, key screen. |
 | `App/Sources/FaceToFace` | The split Face to Face view for two people across the phone. |
+| `App/Sources/Settings` | The screens under **⋯ → Settings** and the choices they save. |
+| `App/Sources/Support` | App setup, theme, and helpers shared by the screens: list screens, search, menus, layout. |
 | `App/Sources/LiveCaptions` | Starts, updates and ends the Live Activity for each listening session. |
 | `App/Shared` | Live Activity data shared by the app and widget. |
 | `App/LiveCaptionsWidget` | Lock Screen and Dynamic Island views. |

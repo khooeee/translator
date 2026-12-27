@@ -29,7 +29,7 @@ final class APIKeyViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Inworld API Key", bundle: .appLanguage)
+        title = SettingsScreen.apiKey.title
         view.backgroundColor = TranslationTheme.canvas
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
@@ -89,22 +89,22 @@ final class APIKeyViewController: UIViewController {
         let stack = UIStackView(arrangedSubviews: [explanation, field, statusLabel, saveButton, portalButton, removeButton])
         stack.axis = .vertical
         stack.spacing = 16
-        stack.translatesAutoresizingMaskIntoConstraints = false
         let scroll = UIScrollView()
         scroll.alwaysBounceVertical = true
         scroll.keyboardDismissMode = .interactive
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(stack)
         view.addSubview(scroll)
+        stack.pinEdges(
+            to: scroll.contentLayoutGuide,
+            sides: view.readableContentGuide,
+            insets: NSDirectionalEdgeInsets(top: 24, leading: 0, bottom: 24, trailing: 0)
+        )
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 24),
-            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -24),
-            stack.leadingAnchor.constraint(equalTo: view.readableContentGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: view.readableContentGuide.trailingAnchor),
             field.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
         updateSaveButton()
@@ -131,7 +131,7 @@ final class APIKeyViewController: UIViewController {
     private func show(_ message: String, color: UIColor) {
         statusLabel.text = message
         statusLabel.textColor = color
-        UIAccessibility.post(notification: .announcement, argument: message)
+        UIAccessibility.announce(message)
     }
 
     private func save() {
@@ -140,7 +140,7 @@ final class APIKeyViewController: UIViewController {
         field.resignFirstResponder()
         show(String(localized: "Checking the key with Inworld…", bundle: .appLanguage), color: .secondaryLabel)
         check = Task { [weak self, baseURL] in
-            let result = await Self.verify(key: key, baseURL: baseURL)
+            let result = await APIKeyVerification.check(key: key, baseURL: baseURL)
             guard let self, !Task.isCancelled else { return }
             self.check = nil
             self.updateSaveButton()
@@ -178,32 +178,6 @@ final class APIKeyViewController: UIViewController {
             onSaved()
         } catch {
             show(error.localizedDescription, color: .systemRed)
-        }
-    }
-
-    enum Verification: Equatable {
-        case accepted
-        case rejected
-        case unverified
-    }
-
-    /// Lists one model with the key: free, and fails with 401 for a bad key.
-    nonisolated static func verify(key: String, baseURL: URL) async -> Verification {
-        var components = URLComponents(url: baseURL.appendingPathComponent("llm/v1alpha/models"), resolvingAgainstBaseURL: false)
-        components?.queryItems = [
-            URLQueryItem(name: "provider", value: "google-ai-studio"),
-            URLQueryItem(name: "model", value: "gemini-3.5-flash-lite"),
-        ]
-        guard let url = components?.url else { return .unverified }
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue("Basic \(key)", forHTTPHeaderField: "Authorization")
-        guard let (_, response) = try? await URLSession.shared.data(for: request),
-              let status = (response as? HTTPURLResponse)?.statusCode
-        else { return .unverified }
-        switch status {
-        case 200: return .accepted
-        case 401, 403: return .rejected
-        default: return .unverified
         }
     }
 }

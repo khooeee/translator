@@ -18,8 +18,8 @@ struct ConversationDocument: Sendable {
     }
 
     /// `savedAt` and `mode` are optional so a file written by an older build still opens.
-    init(data: Data, maxPhrases: Int) throws {
-        archive = try ConversationArchive(data: data, maxPhrases: maxPhrases)
+    init(data: Data) throws {
+        archive = try ConversationArchive(data: data)
         let json = try ConversationArchive.fields(of: data)
         switch json["mode"] {
         case nil:

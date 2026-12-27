@@ -1,7 +1,8 @@
 import Foundation
 
 extension InworldClient {
-    // MARK: SpeechSynthesizing
+    /// The longest text one streaming TTS request accepts, in UTF-16 units.
+    private static let maxSpeechLength = 4000
 
     public func synthesize(_ text: String, language: TargetLanguage) -> AsyncThrowingStream<SpeechChunk, Error> {
         .producing(mapError: Self.normalize) { yield in
@@ -18,7 +19,7 @@ extension InworldClient {
         guard !text.isEmpty else { return }
 
         let voiceID = await selectedVoiceID(language) ?? configuration.ttsVoice
-        let speakingRate = Self.clampedSpeakingRate(await selectedSpeakingRate())
+        let speakingRate = Configuration.clampedSpeakingRate(await selectedSpeakingRate())
         let body = SpeechRequest(
             text: text,
             voiceId: voiceID,
@@ -50,11 +51,5 @@ extension InworldClient {
                 yield(SpeechChunk(pcm: pcm, words: words))
             }
         }
-    }
-
-    /// Keeps a requested speed inside the range the service accepts.
-    static func clampedSpeakingRate(_ rate: Double) -> Double {
-        guard rate.isFinite else { return Configuration.defaultSpeakingRate }
-        return min(max(rate, Configuration.speakingRateRange.lowerBound), Configuration.speakingRateRange.upperBound)
     }
 }

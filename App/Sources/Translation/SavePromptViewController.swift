@@ -150,17 +150,15 @@ final class SavePromptViewController: UIViewController {
         view.addSubview(card)
         card.contentView.addSubview(scroll)
         scroll.addSubview(content)
-        for item in [card, scroll, content] {
-            item.translatesAutoresizingMaskIntoConstraints = false
-        }
+        card.translatesAutoresizingMaskIntoConstraints = false
+        scroll.pinEdges(to: card.contentView)
+        content.pinEdges(to: scroll.contentLayoutGuide, insets: NSDirectionalEdgeInsets(top: 18, leading: 18, bottom: 18, trailing: 18))
 
         let safeArea = view.safeAreaLayoutGuide
         let width = card.widthAnchor.constraint(equalToConstant: 340)
         width.priority = .defaultHigh
         let height = scroll.frameLayoutGuide.heightAnchor.constraint(equalTo: content.heightAnchor, constant: 36)
         height.priority = UILayoutPriority(749)
-        let frame = scroll.frameLayoutGuide
-        let scrollContent = scroll.contentLayoutGuide
         NSLayoutConstraint.activate([
             available.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 12),
             available.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -12),
@@ -171,15 +169,7 @@ final class SavePromptViewController: UIViewController {
             card.topAnchor.constraint(greaterThanOrEqualTo: available.topAnchor),
             card.bottomAnchor.constraint(lessThanOrEqualTo: available.bottomAnchor),
             width, height,
-            scroll.topAnchor.constraint(equalTo: card.contentView.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: card.contentView.bottomAnchor),
-            scroll.leadingAnchor.constraint(equalTo: card.contentView.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: card.contentView.trailingAnchor),
-            content.topAnchor.constraint(equalTo: scrollContent.topAnchor, constant: 18),
-            content.bottomAnchor.constraint(equalTo: scrollContent.bottomAnchor, constant: -18),
-            content.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: 18),
-            content.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor, constant: -18),
-            scrollContent.widthAnchor.constraint(equalTo: frame.widthAnchor),
+            scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
         ])
     }
 

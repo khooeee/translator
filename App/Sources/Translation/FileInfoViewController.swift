@@ -26,8 +26,8 @@ final class FileInfoViewController: UIViewController {
         addRow(String(localized: "Mode", bundle: .appLanguage), value: viewModel.mode.displayName, icon: modeIcon)
         addRow(String(localized: "Captions", bundle: .appLanguage), value: viewModel.archive.captionCount.formatted(.number.locale(AppLanguage.current.locale)), icon: "captions.bubble")
         // The document keeps its original save date even when overwritten.
-        if let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate {
-            addRow(String(localized: "Last saved", bundle: .appLanguage), value: modified.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale)), icon: "clock")
+        if let modified = url.modificationDate {
+            addRow(String(localized: "Last saved", bundle: .appLanguage), value: modified.shortDateTime, icon: "clock")
         }
         if viewModel.hasUnsavedChanges {
             addRow(String(localized: "Status", bundle: .appLanguage), value: String(localized: "Unsaved changes", bundle: .appLanguage), icon: "pencil", highlighted: true)
@@ -55,16 +55,9 @@ final class FileInfoViewController: UIViewController {
         content.isLayoutMarginsRelativeArrangement = true
         content.insetsLayoutMarginsFromSafeArea = false
         content.directionalLayoutMargins = .init(top: 12, leading: 20, bottom: 20, trailing: 20)
-        content.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(content)
-        let guide = scroll.contentLayoutGuide
-        NSLayoutConstraint.activate([
-            content.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            content.topAnchor.constraint(equalTo: guide.topAnchor),
-            content.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-        ])
+        content.pinEdges(to: scroll.contentLayoutGuide)
+        content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor).isActive = true
     }
 
     override func viewDidLayoutSubviews() {

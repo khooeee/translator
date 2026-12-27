@@ -11,10 +11,9 @@ final class SpeechBubbleView: UIView {
     var fillColor: UIColor { didSet { setNeedsDisplay() } }
     var tail: Tail { didSet { if tail != oldValue { setNeedsDisplay() } } }
 
-    init(tail: Tail, fill: UIColor, stroke: UIColor? = nil) {
+    init(tail: Tail, fill: UIColor) {
         self.tail = tail
         fillColor = fill
-        strokeColor = stroke
         super.init(frame: .zero)
         isOpaque = false
         backgroundColor = .clear

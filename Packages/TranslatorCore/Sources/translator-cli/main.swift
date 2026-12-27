@@ -33,32 +33,14 @@ import Darwin
 import Foundation
 import TranslatorCore
 
-// MARK: - Run
-
 let options = Options.parse(CommandLine.arguments)
 guard let apiKey = ProcessInfo.processInfo.environment["INWORLD_API_KEY"], !apiKey.isEmpty else {
     fail("set INWORLD_API_KEY (any value works with the mock server)")
 }
+let manifest = Manifest.load(from: options.manifest)
+let clips = manifest.clips(for: options)
 
-let manifest: Manifest
-do {
-    manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: options.manifest))
-} catch {
-    fail("cannot read \(options.manifest.path): \(error)")
-}
-let audioDirectory = options.manifest.deletingLastPathComponent().appendingPathComponent("out")
-let samples = manifest.samples.filter { options.only?.contains($0.id) ?? true }
-var clips: [PCMFileAudioSource.Clip] = []
-for _ in 0..<max(1, options.loops) {
-    for sample in samples {
-        let url = audioDirectory.appendingPathComponent("\(sample.id).pcm")
-        guard let pcm = try? Data(contentsOf: url) else {
-            fail("missing \(url.path); run python3 -I tools/samples/make_samples.py")
-        }
-        clips.append(.init(id: sample.id, pcm: pcm))
-    }
-}
-let samplesByID = Dictionary(manifest.samples.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+// MARK: - Session
 
 var clientConfiguration = InworldClient.Configuration(baseURL: options.baseURL)
 if let model = options.model { clientConfiguration.translationModel = model }
@@ -86,48 +68,16 @@ let session = TranslationSession(
 )
 await session.setSpeaksTranslations(options.speak)
 
+// MARK: - Run
+
 let collector = Collector()
 let startedAt = Date()
-let memoryAtStart = residentMegabytes()
-var memorySamples: [(Double, Double)] = [(0, memoryAtStart)]
+var memory = MemoryLog(startedAt: startedAt)
 
 print("Playing \(clips.count) clips in \(options.mode) mode (\(String(format: "%.0f", PCM16.seconds(ofBytes: clips.reduce(0) { $0 + $1.pcm.count }, sampleRate: AudioChunk.sampleRate)))s of speech) at \(options.speed)x against \(options.baseURL.absoluteString)\n")
 
 let consumer = Task {
-    for await event in session.events {
-        switch event {
-        case .status(let status):
-            collector.statuses.append((Date(), status))
-            if status != .listening { print("  · status: \(status)") }
-        case .notice(let notice):
-            collector.notices.append(notice)
-            print("  ! notice: \(notice)")
-        case .phrase(let phrase):
-            collector.check(phrase)
-            collector.phrases[phrase.id] = phrase
-            if phrase.isSettled, collector.printed.insert(phrase.id).inserted {
-                let latency = phrase.timing.translationLatency.map { String(format: "%4.0f ms", $0 * 1000) } ?? "      –"
-                let english: String
-                switch phrase.translation {
-                case .completed(let text): english = text
-                case .unavailable(let reason): english = "(\(reason))"
-                default: english = ""
-                }
-                print("\(phrase.id) [\(phrase.languageCode ?? "??")] \(latency)  \(phrase.sourceText)\n         → \(english)")
-            }
-        case .removed(let id):
-            collector.phrases[id] = nil
-        case .speaking(let id):
-            collector.speaking = id
-            if let id {
-                collector.spoken.append(id)
-                collector.speechStarts.append((id, Date()))
-                print("  🔈 speaking \(id)")
-            }
-        case .level, .speechQueueDepth, .spokenWord:
-            break
-        }
-    }
+    for await event in session.events { collector.handle(event) }
 }
 
 let dropper = Task {
@@ -145,11 +95,8 @@ let dropper = Task {
 await session.start(mode: options.mode)
 while !audio.isFinished {
     try? await Task.sleep(for: .seconds(1))
-    let elapsed = Date().timeIntervalSince(startedAt)
-    if memorySamples.last.map({ elapsed - $0.0 >= 30 }) ?? true {
-        memorySamples.append((elapsed, residentMegabytes()))
-    }
-    if collector.statuses.last?.1 == .idle { break }
+    memory.sampleIfDue()
+    if collector.statuses.last == .idle { break }
 }
 // Let the last turn finalize and translate, as a user would before tapping Stop.
 try? await Task.sleep(for: .seconds(3))
@@ -164,120 +111,22 @@ dropper.cancel()
 await session.stop()
 try? await Task.sleep(for: .milliseconds(300))
 consumer.cancel()
-memorySamples.append((Date().timeIntervalSince(startedAt), residentMegabytes()))
+memory.sample()
 
 // MARK: - Report
 
-let playback = audio.playback
-let phrases = collector.phrases.values.sorted { $0.id < $1.id }
-
-// A phrase belongs to the clip that was playing when it was first heard.
-var phrasesByClip = Array(repeating: [Phrase](), count: playback.count)
-for phrase in phrases {
-    let index = playback.lastIndex { $0.startedAt <= phrase.timing.startedAt } ?? 0
-    if !playback.isEmpty { phrasesByClip[index].append(phrase) }
-}
-
-var results: [ClipResult] = []
-for (index, clip) in playback.enumerated() {
-    guard let sample = samplesByID[clip.id] else { continue }
-    let own = phrasesByClip[index]
-    let recognized = own.map(\.sourceText).joined(separator: " ")
-    let reference = normalized(sample.text)
-    let errorRate = reference.isEmpty ? 0 : Double(editDistance(reference, normalized(recognized))) / Double(reference.count)
-    var captionLatency: Double?
-    if let ended = clip.endedAt, let completed = own.compactMap(\.timing.translationCompletedAt).max() {
-        captionLatency = completed.timeIntervalSince(ended)
-    }
-    results.append(ClipResult(
-        id: clip.id,
-        expectedLanguage: sample.language,
-        detectedLanguages: own.compactMap(\.languageCode),
-        reference: sample.text,
-        recognized: recognized,
-        characterErrorRate: errorRate,
-        referenceEnglish: sample.english,
-        english: own.compactMap(\.english).joined(separator: " "),
-        phrases: own.count,
-        speechEndToCaptionSeconds: captionLatency
-    ))
-}
-
-let translated = phrases.filter { $0.english != nil }
-let firstText = translated.compactMap(\.timing.firstTextLatency)
-let fullTranslation = translated.compactMap(\.timing.translationLatency)
-let speechToCaption = results.compactMap(\.speechEndToCaptionSeconds)
-let unavailable = phrases.filter { if case .unavailable = $0.translation { true } else { false } }
-let reconnects = collector.statuses.filter { $0.1 == .reconnecting }.count
-let unsettled = phrases.filter { !$0.isSettled }.count
-let spokenOutOfOrder = zip(collector.spoken, collector.spoken.dropFirst()).filter { $0 >= $1 }.count
-let integrityProblems = collector.outOfOrder + collector.changedAfterSettling + collector.reopened + unsettled + spokenOutOfOrder
-let usage = translator.usage
-let audioSeconds = audio.audioSeconds
-let sttCost = audioSeconds / 3600 * options.sttPricePerHour
-let llmCost = Double(usage.prompt) / 1e6 * options.inputPricePerMillion + Double(usage.completion) / 1e6 * options.outputPricePerMillion
-let speech = synthesizer.usage
-let ttsCost = Double(speech.characters) / 1e6 * options.ttsPricePerMillion
-let elapsed = Date().timeIntervalSince(startedAt)
-
-print("\n=== Per clip ===")
-print("id                       lang  detected   CER     phrases  speech→caption")
-for result in results {
-    let detected = result.detectedLanguages.isEmpty ? "–" : Array(Set(result.detectedLanguages)).sorted().joined(separator: ",")
-    let flag = result.detectedLanguages.contains(result.expectedLanguage) ? " " : "✗"
-    let metrics = String(format: " %5.1f%%  %7d  ", result.characterErrorRate * 100, result.phrases)
-    print(pad(result.id, 24) + " " + pad(result.expectedLanguage, 5) + " " + flag + pad(detected, 9) + metrics + ms(result.speechEndToCaptionSeconds))
-}
-
-print("\n=== Summary ===")
-print("Clips: \(results.count), phrases: \(phrases.count), translated: \(translated.count), without translation: \(unavailable.count)")
-print("Language detected as expected: \(results.filter { $0.detectedLanguages.contains($0.expectedLanguage) }.count)/\(results.count)")
-let cers = results.map(\.characterErrorRate)
-print(String(format: "Recognition CER: median %.1f%%, mean %.1f%%", (percentile(cers, 0.5) ?? 0) * 100, cers.reduce(0, +) / Double(max(1, cers.count)) * 100))
-print("Final transcript → first English text: \(p50p95(firstText))")
-print("Final transcript → complete English:   \(p50p95(fullTranslation))")
-print("End of speech → complete English:      \(p50p95(speechToCaption))")
-print("Reconnects: \(reconnects), notices: \(collector.notices.isEmpty ? "none" : collector.notices.map { "\($0)" }.joined(separator: ", "))")
-print("Integrity: \(integrityProblems == 0 ? "ok" : "PROBLEMS") — new phrases out of order \(collector.outOfOrder), changed after settling \(collector.changedAfterSettling), final reopened \(collector.reopened), unsettled after Stop \(unsettled)\(options.speak ? ", spoken out of order \(spokenOutOfOrder)" : "")")
-let speechStartDelays = collector.speechStarts.compactMap { (id, at) in
-    collector.phrases[id]?.timing.translationCompletedAt.map { at.timeIntervalSince($0) }
-}
-let speechGaps = zip(collector.speechStarts, collector.speechStarts.dropFirst()).map { $1.1.timeIntervalSince($0.1) }
-if options.speak {
-    print("Speech: \(collector.spoken.count) phrases spoken, \(speech.requests) requests (\(speech.failures) failed), \(speech.characters) characters, " + String(format: "%.0fs of audio", audio.speechSeconds))
-    print("Speech request → first audio: \(p50p95(speech.firstAudio))")
-    print("Speech speed: \(options.speakingRate)×")
-    print("Translation complete → speech start: \(p50p95(speechStartDelays))")
-    print("Time between spoken phrases: \(p50p95(speechGaps))")
-}
-print(String(format: "Audio streamed: %.0fs; session wall time: %.0fs", audioSeconds, elapsed))
-print("Translation requests: \(usage.requests), tokens in/out: \(usage.prompt)/\(usage.completion), models: \(usage.models.map { "\($0.key) ×\($0.value)" }.sorted().joined(separator: ", "))")
-let totalCost = sttCost + llmCost + ttsCost
-print(String(format: "Estimated cost: STT $%.4f + LLM $%.4f\(options.speak ? String(format: " + TTS $%.4f", ttsCost) : "") = $%.4f (≈ $%.3f per hour of streaming)", sttCost, llmCost, totalCost, audioSeconds > 0 ? totalCost / audioSeconds * 3600 : 0))
-print("Memory (MB resident): " + memorySamples.map { String(format: "%.0fs %.1f", $0.0, $0.1) }.joined(separator: " · "))
-
-if let reportURL = options.report {
-    let report = CliReportPayload(
-        baseURL: options.baseURL.absoluteString, speed: options.speed, clips: results,
-        firstTextLatencyP50: percentile(firstText, 0.5),
-        translationLatencyP50: percentile(fullTranslation, 0.5), translationLatencyP95: percentile(fullTranslation, 0.95),
-        speechToCaptionP50: percentile(speechToCaption, 0.5), speechToCaptionP95: percentile(speechToCaption, 0.95),
-        reconnects: reconnects, integrityProblems: integrityProblems,
-        phrasesSpoken: collector.spoken.count, speechCharacters: speech.characters,
-        speakingRate: options.speakingRate,
-        speechFirstAudioP50: percentile(speech.firstAudio, 0.5), speechFirstAudioP95: percentile(speech.firstAudio, 0.95),
-        speechStartDelayP50: percentile(speechStartDelays, 0.5), speechStartDelayP95: percentile(speechStartDelays, 0.95),
-        speechGapP50: percentile(speechGaps, 0.5), speechGapP95: percentile(speechGaps, 0.95),
-        audioSeconds: audioSeconds,
-        promptTokens: usage.prompt, completionTokens: usage.completion,
-        estimatedCostUSD: totalCost, memoryMegabytes: memorySamples.map(\.1)
-    )
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-    try FileManager.default.createDirectory(at: reportURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try encoder.encode(report).write(to: reportURL)
-    print("Report written to \(reportURL.path)")
-}
+let report = RunReport(
+    options: options,
+    samples: manifest.samples,
+    collector: collector,
+    audio: audio,
+    translation: translator.usage,
+    speech: synthesizer.usage,
+    elapsed: Date().timeIntervalSince(startedAt),
+    memory: memory
+)
+report.printSummary()
+if let url = options.report { try report.write(to: url) }
 
 // Fail the run for scripts when phrases arrived out of order or unsettled.
-if integrityProblems > 0 { exit(1) }
+if report.integrity.problems > 0 { exit(1) }

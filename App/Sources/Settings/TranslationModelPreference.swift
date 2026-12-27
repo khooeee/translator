@@ -10,7 +10,7 @@ struct TranslationModelPreference {
     private static let recommendedKey = "TranslationModelRecommendedOnly"
 
     var id: String? {
-        defaults.string(forKey: Self.key).flatMap { $0.isEmpty ? nil : $0 }
+        defaults.string(forKey: Self.key)?.nonEmpty
     }
 
     func select(_ id: String) {

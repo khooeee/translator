@@ -36,11 +36,7 @@ extension TranslationViewController {
             configuration.imagePadding = 6
             configuration.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 12, bottom: 14, trailing: 12)
             configuration.titleLineBreakMode = .byTruncatingTail
-            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-                var attributes = attributes
-                attributes.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .headline))
-                return attributes
-            }
+            configuration.titleTextAttributesTransformer = .font(TranslationTheme.rounded(.preferredFont(forTextStyle: .headline)))
         }
         // Two buttons share the row; shrink a long title before cutting it off.
         button.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -88,13 +84,7 @@ extension TranslationViewController {
 
     func renderSpeechToggle() {
         let on = viewModel.speaksTranslations
-        var configuration = TranslationTheme.pill(
-            fill: on ? TranslationTheme.original : TranslationTheme.translated,
-            foreground: on ? TranslationTheme.accent : TranslationTheme.secondaryText
-        )
-        configuration.image = UIImage(systemName: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
-        speakButton.configuration = configuration
-        speakButton.accessibilityValue = on ? String(localized: "On", bundle: .appLanguage) : String(localized: "Off", bundle: .appLanguage)
+        speakButton.showOnOffPill(isOn: on, symbol: on ? "speaker.wave.2.fill" : "speaker.slash.fill")
         renderJumpButton()
     }
 }

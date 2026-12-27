@@ -65,27 +65,12 @@ extension TranslationViewController {
         refreshPictureInPicture()
         refreshLiveCaptions()
         if isFaceToFaceShown { faceToFaceView.apply(changes) }
-        var snapshot = dataSource.snapshot()
-        let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty
-        if structureChanged || snapshot.numberOfSections == 0 {
-            snapshot = NSDiffableDataSourceSnapshot()
-            snapshot.appendSections([0])
-            snapshot.appendItems(viewModel.phrases.map(\.id))
-        }
-        let updated = changes.updated.filter { snapshot.indexOfItem($0) != nil }
-        if !updated.isEmpty {
-            snapshot.reconfigureItems(updated)
-        }
-
-        // Revisions arrive many times a second; animating each one makes the
-        // list shimmer, so only insertions and removals animate.
-        let animate = structureChanged && !UIAccessibility.isReduceMotionEnabled
-        dataSource.apply(snapshot, animatingDifferences: animate) { [weak self] in
+        dataSource.apply(changes, to: viewModel.phrases) { [weak self] animated in
             guard let self else { return }
             if let initialCaption, let row = dataSource.indexPath(for: initialCaption) {
                 tableView.scrollToRow(at: row, at: .top, animated: false)
             } else {
-                scrollToFollowedCaption(animateLatest: animate)
+                scrollToFollowedCaption(animateLatest: animated)
             }
             self.initialCaption = nil
             updateEmptyState()

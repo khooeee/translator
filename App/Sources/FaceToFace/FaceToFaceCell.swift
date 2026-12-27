@@ -22,26 +22,15 @@ final class FaceToFaceCell: UITableViewCell {
         label.numberOfLines = 0
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .natural
-        label.translatesAutoresizingMaskIntoConstraints = false
         bubble.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 18, trailing: 20)
         bubble.addSubview(label)
-        let margins = bubble.layoutMarginsGuide
+        label.pinEdges(to: bubble.layoutMarginsGuide)
 
         row.axis = .vertical
         row.isLayoutMarginsRelativeArrangement = true
         row.addArrangedSubview(bubble)
-        row.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(row)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
-            label.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
-            label.topAnchor.constraint(equalTo: margins.topAnchor),
-            label.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
-            row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 6),
-            row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -6),
-            row.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
-        ])
+        row.pinToRow(of: self, spacing: 6)
 
         isAccessibilityElement = true
     }

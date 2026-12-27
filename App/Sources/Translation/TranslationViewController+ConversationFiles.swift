@@ -39,7 +39,7 @@ extension TranslationViewController {
             return
         }
         let saved = commitSave { library in
-            try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+            try library.overwrite(url, phrases: viewModel.phrases, mode: viewModel.mode)
         }
         if saved { done() }
     }
@@ -56,7 +56,7 @@ extension TranslationViewController {
         do {
             let entry = try write(.live())
             viewModel.noteSaved(to: entry.url)
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Saved", bundle: .appLanguage))
+            UIAccessibility.announce(String(localized: "Saved", bundle: .appLanguage))
             return true
         } catch {
             showAlert(String(localized: "Couldn’t Save", bundle: .appLanguage), message: String(localized: "The file couldn’t be written.", bundle: .appLanguage))
@@ -91,13 +91,13 @@ extension TranslationViewController {
     private func open(_ entry: ConversationLibrary.Entry) {
         do {
             let data = try Data(contentsOf: entry.url)
-            let document = try ConversationDocument(data: data, maxPhrases: TranslationViewModel.maxPhrases)
+            let document = try ConversationDocument(data: data)
             guard viewModel.openSavedFile(document.archive, mode: document.mode, url: entry.url) else {
                 showStopFirst()
                 return
             }
             navigationController?.popViewController(animated: true)
-            UIAccessibility.post(notification: .announcement, argument: String(localized: "Opened", bundle: .appLanguage))
+            UIAccessibility.announce(String(localized: "Opened", bundle: .appLanguage))
         } catch ConversationArchive.FileError.unsupportedVersion {
             showAlert(String(localized: "Couldn’t Open", bundle: .appLanguage), message: String(localized: "This version of the file isn’t supported.", bundle: .appLanguage))
         } catch {

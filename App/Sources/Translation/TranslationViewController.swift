@@ -12,11 +12,7 @@ final class TranslationViewController: UIViewController {
 
     let viewModel: TranslationViewModel
     let onAppLanguageChanged: () -> Void
-    let openAPIKeySettings: () -> Void
-    let openModelSettings: () -> Void
-    let openVoiceSettings: () -> Void
-    let openSpeedSettings: () -> Void
-    let openThemeSettings: () -> Void
+    let openSettings: (SettingsScreen) -> Void
     let audioRouter: AudioRouter
 
     let statusView = ConnectionStatusView()
@@ -43,7 +39,7 @@ final class TranslationViewController: UIViewController {
     var applyCompactLayout: ((Bool) -> Void)?
     var applyLanguageRowShown: ((Bool) -> Void)?
 
-    var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
+    var dataSource: CaptionDataSource!
     var initialCaption: PhraseID?
     var captionScrollMode: CaptionScrollMode = .latest {
         didSet {
@@ -58,20 +54,12 @@ final class TranslationViewController: UIViewController {
         viewModel: TranslationViewModel,
         audioRouter: AudioRouter,
         onAppLanguageChanged: @escaping () -> Void,
-        openAPIKeySettings: @escaping () -> Void,
-        openModelSettings: @escaping () -> Void,
-        openVoiceSettings: @escaping () -> Void,
-        openSpeedSettings: @escaping () -> Void,
-        openThemeSettings: @escaping () -> Void
+        openSettings: @escaping (SettingsScreen) -> Void
     ) {
         self.viewModel = viewModel
         self.audioRouter = audioRouter
         self.onAppLanguageChanged = onAppLanguageChanged
-        self.openAPIKeySettings = openAPIKeySettings
-        self.openModelSettings = openModelSettings
-        self.openVoiceSettings = openVoiceSettings
-        self.openSpeedSettings = openSpeedSettings
-        self.openThemeSettings = openThemeSettings
+        self.openSettings = openSettings
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -87,7 +75,7 @@ final class TranslationViewController: UIViewController {
         title = String(localized: "Translator", bundle: .appLanguage)
         view.backgroundColor = TranslationTheme.canvas
         configureNavigationItems()
-        configureHeader()
+        configureLanguageButtons()
         configureTable()
         configureNotice()
         configureButtons()

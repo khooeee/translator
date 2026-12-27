@@ -12,14 +12,8 @@ final class StatusPill: UIView {
         label.textAlignment = .center
         label.numberOfLines = 0
         label.adjustsFontForContentSizeCategory = true
-        label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
-        NSLayoutConstraint.activate([
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-        ])
+        label.pinEdges(to: self, insets: NSDirectionalEdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
         backgroundColor = TranslationTheme.translated
         alpha = 0
         isUserInteractionEnabled = false

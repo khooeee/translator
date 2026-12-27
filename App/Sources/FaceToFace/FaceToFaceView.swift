@@ -31,13 +31,9 @@ final class FaceToFaceView: UIView {
         divider.backgroundColor = TranslationTheme.outline
         let stack = UIStackView(arrangedSubviews: [far, divider, near])
         stack.axis = .vertical
-        stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
+        stack.pinEdges(to: self)
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             far.heightAnchor.constraint(equalTo: near.heightAnchor),
             divider.heightAnchor.constraint(equalToConstant: 1),
         ])

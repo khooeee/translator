@@ -2,7 +2,7 @@ import TranslatorCore
 import UIKit
 
 /// Preview the selected preset with the same bubbles used in Converse.
-final class ThemePickerViewController: UITableViewController {
+final class ThemePickerViewController: CanvasListViewController {
     private let preference: ThemePreference
     private let sample = Phrase(
         id: PhraseID(0), sourceText: "Buenos días", sourceState: .final,
@@ -11,19 +11,12 @@ final class ThemePickerViewController: UITableViewController {
 
     init(preference: ThemePreference) {
         self.preference = preference
-        super.init(style: .insetGrouped)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
+        super.init()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Theme", bundle: .appLanguage)
-        navigationItem.largeTitleDisplayMode = .never
-        tableView.backgroundColor = TranslationTheme.canvas
+        title = SettingsScreen.theme.title
         tableView.register(PhraseCell.self, forCellReuseIdentifier: PhraseCell.reuseIdentifier)
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Theme")
     }
@@ -69,6 +62,6 @@ final class ThemePickerViewController: UITableViewController {
         preference.select(preset)
         view.window?.traitOverrides[ThemePreset.self] = preset
         tableView.reconfigureRows(at: ThemePreset.allCases.indices.map { IndexPath(row: $0, section: 1) })
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Theme \(preset.title)", bundle: .appLanguage))
+        UIAccessibility.announce(String(localized: "Theme \(preset.title)", bundle: .appLanguage))
     }
 }
