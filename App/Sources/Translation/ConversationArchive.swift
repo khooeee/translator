@@ -114,7 +114,7 @@ struct ConversationArchive: Sendable {
         captions = phrases.compactMap(Caption.archive)
     }
 
-    init(data: Data, maxPhrases: Int) throws {
+    init(data: Data) throws {
         let decoder = JSONDecoder()
         let version = try decoder.decode(FileVersion.self, from: data).version
         let loaded: [Caption]
@@ -126,7 +126,7 @@ struct ConversationArchive: Sendable {
         default:
             throw FileError.unsupportedVersion
         }
-        guard !loaded.isEmpty, loaded.count <= maxPhrases else { throw FileError.invalidCaptionCount }
+        guard !loaded.isEmpty, loaded.count <= Self.maxCaptions else { throw FileError.invalidCaptionCount }
         captions = loaded
     }
 

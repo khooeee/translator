@@ -5,8 +5,6 @@ import TranslatorCore
 /// session's events and holds the conversation shown on screen.
 @MainActor
 final class TranslationViewModel {
-    /// Older phrases are dropped past this, so a long session stays bounded.
-    nonisolated static let maxPhrases = ConversationArchive.maxCaptions
     static let speaksTranslationsKey = "SpeaksTranslations"
     private static let minimumSpeechQueueDepthForJump = 3
     static let sourceLanguageKey = "SourceLanguage"
@@ -73,8 +71,8 @@ final class TranslationViewModel {
         self.defaults = defaults
         self.hasAPIKey = hasAPIKey
         speaksTranslations = defaults.bool(forKey: Self.speaksTranslationsKey)
-        sourceLanguage = defaults.string(forKey: Self.sourceLanguageKey).flatMap(TranslationLanguage.init(rawValue:))
-        targetLanguage = defaults.string(forKey: Self.targetLanguageKey).flatMap(TargetLanguage.init(rawValue:)) ?? .english
+        sourceLanguage = defaults.choice(forKey: Self.sourceLanguageKey)
+        targetLanguage = defaults.choice(forKey: Self.targetLanguageKey) ?? .english
         events = Task { [weak self, events = session.events] in
             for await event in events {
                 self?.apply(event)
@@ -267,8 +265,9 @@ final class TranslationViewModel {
         let index = phrases.lastIndex { $0.id < phrase.id }.map { $0 + 1 } ?? 0
         phrases.insert(phrase, at: index)
         changes.inserted = [phrase.id]
-        if phrases.count > Self.maxPhrases {
-            let overflow = phrases.prefix(phrases.count - Self.maxPhrases)
+        // Older phrases are dropped, so a long session stays bounded.
+        if phrases.count > ConversationArchive.maxCaptions {
+            let overflow = phrases.prefix(phrases.count - ConversationArchive.maxCaptions)
             changes.removed = overflow.map(\.id)
             phrases.removeFirst(overflow.count)
         }

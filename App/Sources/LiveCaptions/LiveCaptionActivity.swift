@@ -8,7 +8,6 @@ import os
 final class LiveCaptionActivity {
     typealias State = LiveCaptionAttributes.ContentState
 
-    private static let logger = Logger(subsystem: "InworldTranslator", category: "live-captions")
     private var sender: Task<Void, Never>?
     private var updates: AsyncStream<State>.Continuation?
     private var latest: State?
@@ -42,7 +41,7 @@ final class LiveCaptionActivity {
             sender = try Self.start(state, updates: stream)
             updates = continuation
         } catch {
-            Self.logger.error("Live captions did not start: \(error.localizedDescription, privacy: .public)")
+            Logger.liveCaptions.error("Live captions did not start: \(error.localizedDescription, privacy: .public)")
         }
     }
 

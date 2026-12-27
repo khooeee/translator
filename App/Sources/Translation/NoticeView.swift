@@ -38,14 +38,8 @@ final class NoticeView: UIView {
         let row = UIStackView(arrangedSubviews: [text, closeButton])
         row.spacing = 8
         row.alignment = .top
-        row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
-        NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-        ])
+        row.pinEdges(to: self, insets: NSDirectionalEdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 8))
     }
 
     @available(*, unavailable)
@@ -55,18 +49,7 @@ final class NoticeView: UIView {
 
     func show(_ notice: TranslationViewModel.Notice) {
         label.text = notice.message
-        switch notice.action {
-        case .openSystemSettings:
-            actionButton.configuration?.title = String(localized: "Open Settings", bundle: .appLanguage)
-            actionButton.isHidden = false
-        case .openAPIKeySettings:
-            actionButton.configuration?.title = String(localized: "Add API Key", bundle: .appLanguage)
-            actionButton.isHidden = false
-        case .chooseSourceLanguage:
-            actionButton.configuration?.title = String(localized: "Choose From Language", bundle: .appLanguage)
-            actionButton.isHidden = false
-        case nil:
-            actionButton.isHidden = true
-        }
+        actionButton.configuration?.title = notice.action?.title
+        actionButton.isHidden = notice.action == nil
     }
 }

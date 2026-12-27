@@ -1,21 +1,29 @@
 import Foundation
 
 extension InworldClient {
-    // MARK: Voices
+    public struct Voice: Decodable, Identifiable, Sendable {
+        private let voiceId: String
+        private let displayName: String?
+        public let languageCode: String?
+        public let gender: String?
+        public let ageGroup: String?
+
+        public var id: String { voiceId }
+        public var name: String { displayName?.nonEmpty ?? voiceId }
+    }
 
     public func listVoices() async throws -> [Voice] {
         var voices: [Voice.ID: Voice] = [:]
         var nextPage: String?
         var seenPageTokens: Set<String> = []
-        let authorization = try await authorization()
         repeat {
             try Task.checkCancellation()
             var query = [URLQueryItem(name: "pageSize", value: "100")]
             if let nextPage { query.append(URLQueryItem(name: "pageToken", value: nextPage)) }
-            let data = try await getData(path: "/voices/v1/voices", query: query, authorization: authorization)
+            let data = try await get("/voices/v1/voices", query: query)
             let page = try JSONDecoder().decode(VoicePage.self, from: data)
             for voice in page.voices ?? [] { voices[voice.id] = voice }
-            nextPage = page.nextPageToken.flatMap { $0.isEmpty ? nil : $0 }
+            nextPage = page.nextPageToken?.nonEmpty
             if let nextPage, !seenPageTokens.insert(nextPage).inserted { throw ServiceError.invalidResponse }
         } while nextPage != nil
         return voices.values.sorted {
@@ -25,22 +33,12 @@ extension InworldClient {
     }
 
     public func voicePreview(id: Voice.ID) async throws -> Data {
-        let authorization = try await authorization()
-        let data = try await getData(path: "/tts/v1/voice:preview", query: [
+        let data = try await get("/tts/v1/voice:preview", query: [
             URLQueryItem(name: "voice_id", value: id),
             URLQueryItem(name: "model_id", value: configuration.ttsModel),
-        ], authorization: authorization)
+        ])
         let preview = try JSONDecoder().decode(VoicePreview.self, from: data)
         guard !preview.audioContent.isEmpty else { throw ServiceError.invalidResponse }
         return preview.audioContent
-    }
-
-    func getData(path: String, query: [URLQueryItem], authorization: String) async throws -> Data {
-        guard let url = configuration.url(path: path, query: query) else { throw ServiceError.invalidResponse }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.setValue(authorization, forHTTPHeaderField: "Authorization")
-        let (data, response) = try await session.data(for: request)
-        try Self.requireOK(response)
-        return data
     }
 }

@@ -11,7 +11,7 @@ struct ConversationSortPreference {
     }
 
     var sort: ConversationSort {
-        defaults.string(forKey: Self.key).flatMap(ConversationSort.init(rawValue:)) ?? .newestFirst
+        defaults.choice(forKey: Self.key) ?? .newestFirst
     }
 
     func select(_ sort: ConversationSort) {

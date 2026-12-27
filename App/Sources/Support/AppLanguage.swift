@@ -15,7 +15,7 @@ struct AppLanguage: Sendable {
 
     private static let key = "AppLanguage"
     private static let storage = Mutex(AppLanguage(
-        selection: UserDefaults.standard.string(forKey: key).flatMap(TranslationLanguage.init(rawValue:))
+        selection: UserDefaults.standard.choice(forKey: key)
     ))
 
     static var current: AppLanguage {

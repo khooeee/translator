@@ -34,14 +34,8 @@ final class ReadingCell: UITableViewCell {
         stack.axis = .vertical
         stack.spacing = 4
         stack.setCustomSpacing(6, after: paragraphLabel)
-        stack.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10),
-            stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10),
-            stack.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
-        ])
+        stack.pinToRow(of: self, spacing: 10)
         contentView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
 
         isAccessibilityElement = true

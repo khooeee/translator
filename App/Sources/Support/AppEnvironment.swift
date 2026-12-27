@@ -37,7 +37,7 @@ struct AppEnvironment {
         #endif
 
         baseURL = overrides.string(forKey: "InworldBaseURL").flatMap(URL.init(string:)) ?? URL(string: "https://api.inworld.ai")!
-        autoStart = overrides.string(forKey: "AutoStart").flatMap(ListeningMode.init(rawValue:))
+        autoStart = overrides.choice(forKey: "AutoStart")
             ?? (overrides.bool(forKey: "AutoStart") ? .speech : nil)
 
         let keyStore = self.keyStore
@@ -89,38 +89,5 @@ struct AppEnvironment {
         #else
         return nil
         #endif
-    }
-}
-/// How fast spoken translations are read.
-@MainActor
-struct SpeechSpeedPreference {
-    let defaults: UserDefaults
-    private static let key = "SpokenTranslationSpeed"
-    private static let range = InworldClient.Configuration.speakingRateRange
-
-    var rate: Double {
-        let stored = (defaults.object(forKey: Self.key) as? NSNumber)?.doubleValue
-            ?? InworldClient.Configuration.defaultSpeakingRate
-        guard stored.isFinite else { return InworldClient.Configuration.defaultSpeakingRate }
-        return min(max(stored, Self.range.lowerBound), Self.range.upperBound)
-    }
-
-    func select(_ rate: Double) {
-        guard rate.isFinite else { return }
-        defaults.set(min(max(rate, Self.range.lowerBound), Self.range.upperBound), forKey: Self.key)
-    }
-}
-
-@MainActor
-struct ThemePreference {
-    let defaults: UserDefaults
-    private static let key = "TranslationTheme"
-
-    var selected: ThemePreset {
-        defaults.string(forKey: Self.key).flatMap(ThemePreset.init(rawValue:)) ?? .defaultValue
-    }
-
-    func select(_ preset: ThemePreset) {
-        defaults.set(preset.rawValue, forKey: Self.key)
     }
 }

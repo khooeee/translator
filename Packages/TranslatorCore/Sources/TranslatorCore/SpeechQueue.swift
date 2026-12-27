@@ -84,12 +84,6 @@ public final class SpeechQueue: Sendable {
         }
     }
 
-    /// Discards translations that have yet to start playing, including audio
-    /// requested ahead for them.
-    public func clearWaiting() {
-        state.withLock { state in clearWaiting(&state) }
-    }
-
     /// Cuts off playback and speaks the newest available phrase, even if
     /// someone has the floor. Regular playback still waits for a pause.
     func jumpToLatest(_ latest: Item?) {
@@ -123,6 +117,8 @@ public final class SpeechQueue: Sendable {
         }
     }
 
+    /// Discards translations that have yet to start playing, including audio
+    /// requested ahead for them.
     private func clearWaiting(_ state: inout State) {
         state.waiting.removeAll()
         state.jumpTarget = nil

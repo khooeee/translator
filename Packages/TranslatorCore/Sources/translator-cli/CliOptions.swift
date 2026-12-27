@@ -68,19 +68,3 @@ struct Options {
         return options
     }
 }
-
-func fail(_ message: String) -> Never {
-    FileHandle.standardError.write(Data("error: \(message)\n".utf8))
-    exit(2)
-}
-
-struct Manifest: Decodable {
-    struct Sample: Decodable {
-        let id: String
-        let language: String
-        let text: String
-        let english: String
-    }
-
-    let samples: [Sample]
-}

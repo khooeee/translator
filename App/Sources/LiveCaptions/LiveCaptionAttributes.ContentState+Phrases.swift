@@ -15,9 +15,7 @@ extension LiveCaptionAttributes.ContentState {
             original = nil
         }
         self.languages = languages
-        status = viewModel.status == .interrupted
-            ? String(localized: "Mic paused", bundle: .appLanguage)
-            : ConnectionStatusView.describe(viewModel.status).0
+        status = viewModel.status.shortDisplayName
         statusSymbol = switch viewModel.status {
         case .listening: "waveform"
         case .waitingForNetwork: "wifi.exclamationmark"

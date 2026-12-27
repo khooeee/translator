@@ -13,7 +13,7 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let stack = UIStackView()
     private var laidOutHeight: CGFloat = 0
-    private var dataSource: UITableViewDiffableDataSource<Int, PhraseID>!
+    private var dataSource: CaptionDataSource!
     private var followsLatest = true
 
     /// The language this half reads in: From for the far half, To for the near one.
@@ -32,15 +32,9 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
         stack.addArrangedSubview(tableView)
         stack.axis = .vertical
         stack.spacing = 4
-        stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
-            heading.heightAnchor.constraint(greaterThanOrEqualToConstant: 36),
-        ])
+        stack.pinEdges(to: self, insets: NSDirectionalEdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+        heading.heightAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
     }
 
     @available(*, unavailable)
@@ -61,11 +55,7 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
         var configuration = UIButton.Configuration.plain()
         configuration.baseForegroundColor = TranslationTheme.accent
         configuration.titleLineBreakMode = .byTruncatingTail
-        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
-            var attributes = attributes
-            attributes.font = TranslationTheme.rounded(.preferredFont(forTextStyle: .headline))
-            return attributes
-        }
+        configuration.titleTextAttributesTransformer = .font(TranslationTheme.rounded(.preferredFont(forTextStyle: .headline)))
         heading.configuration = configuration
         heading.accessibilityLabel = mode.title
         heading.addAction(UIAction { [weak self] _ in self?.onChooseLanguage?() }, for: .primaryActionTriggered)
@@ -79,7 +69,7 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
         tableView.separatorStyle = .none
         tableView.cellLayoutMarginsFollowReadableWidth = true
         tableView.contentInset = UIEdgeInsets(top: 4, left: 0, bottom: 8, right: 0)
-        dataSource = UITableViewDiffableDataSource(tableView: tableView) { [weak self] tableView, indexPath, id in
+        dataSource = CaptionDataSource(tableView: tableView) { [weak self] tableView, indexPath, id in
             let cell = tableView.dequeueReusableCell(withIdentifier: FaceToFaceCell.reuseIdentifier, for: indexPath) as! FaceToFaceCell
             guard let self, let phrase = viewModel.phrase(for: id) else { return cell }
             let isSpeaking = viewModel.speaking == id
@@ -104,11 +94,11 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
         let canChange = viewModel.canChangeLanguages
         var configuration = heading.configuration
         configuration?.title = title
-        configuration?.image = canChange
-            ? UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
-            : nil
-        configuration?.imagePlacement = .trailing
-        configuration?.imagePadding = 6
+        if canChange {
+            configuration?.addChevron()
+        } else {
+            configuration?.image = nil
+        }
         heading.configuration = configuration
         heading.isUserInteractionEnabled = canChange
         heading.accessibilityValue = title
@@ -117,28 +107,13 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
 
     /// Redraws every turn, such as after the languages change.
     func reload() {
-        var snapshot = NSDiffableDataSourceSnapshot<Int, PhraseID>()
-        snapshot.appendSections([0])
-        snapshot.appendItems(viewModel.phrases.map(\.id))
         followsLatest = true
-        dataSource.applySnapshotUsingReloadData(snapshot) { [weak self] in self?.scrollToLatest(animated: false) }
+        dataSource.reload(viewModel.phrases) { [weak self] in self?.scrollToLatest(animated: false) }
     }
 
     func apply(_ changes: TranslationViewModel.PhraseChanges) {
-        var snapshot = dataSource.snapshot()
-        let structureChanged = !changes.inserted.isEmpty || !changes.removed.isEmpty
-        if structureChanged || snapshot.numberOfSections == 0 {
-            snapshot = NSDiffableDataSourceSnapshot()
-            snapshot.appendSections([0])
-            snapshot.appendItems(viewModel.phrases.map(\.id))
-        }
-        let updated = changes.updated.filter { snapshot.indexOfItem($0) != nil }
-        if !updated.isEmpty {
-            snapshot.reconfigureItems(updated)
-        }
-        let animate = structureChanged && !UIAccessibility.isReduceMotionEnabled
-        dataSource.apply(snapshot, animatingDifferences: animate) { [weak self] in
-            self?.scrollToLatest(animated: animate)
+        dataSource.apply(changes, to: viewModel.phrases) { [weak self] animated in
+            self?.scrollToLatest(animated: animated)
         }
     }
 
@@ -148,11 +123,7 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
     }
 
     private func scrollToLatest(animated: Bool) {
-        // Before its first snapshot the table has no section, and asking for its rows throws.
-        guard followsLatest, tableView.numberOfSections > 0 else { return }
-        let rows = tableView.numberOfRows(inSection: 0)
-        guard rows > 0 else { return }
-        tableView.scrollToRow(at: IndexPath(row: rows - 1, section: 0), at: .bottom, animated: animated)
+        if followsLatest { tableView.scrollToLatestRow(animated: animated) }
     }
 
     // MARK: Scrolling back
@@ -171,8 +142,6 @@ final class FaceToFaceHalf: UIView, UITableViewDelegate {
 
     /// Back at the bottom means the reader wants to follow along again.
     private func updateFollowing() {
-        let distanceFromBottom = tableView.contentSize.height - tableView.contentOffset.y
-            - tableView.bounds.height + tableView.adjustedContentInset.bottom
-        followsLatest = distanceFromBottom < 40
+        followsLatest = tableView.isNearBottom
     }
 }

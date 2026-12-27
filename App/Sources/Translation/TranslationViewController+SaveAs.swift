@@ -17,7 +17,7 @@ extension TranslationViewController {
     /// The open file's name when someone chose it, otherwise today's date.
     private func suggestedSaveName() -> String {
         if let url = viewModel.openFileURL {
-            let name = url.deletingPathExtension().lastPathComponent
+            let name = url.nameWithoutExtension
             if !ConversationLibrary.isStamped(name) { return name }
         }
         return ConversationLibrary.suggestedDateName(for: .now)
@@ -42,7 +42,7 @@ extension TranslationViewController {
 
     private func write(named name: String, then done: () -> Void) {
         let saved = commitSave { library in
-            try library.write(named: name, phrases: viewModel.phrases, mode: viewModel.mode, maxPhrases: TranslationViewModel.maxPhrases)
+            try library.write(named: name, phrases: viewModel.phrases, mode: viewModel.mode)
         }
         if saved { done() }
     }

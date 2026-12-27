@@ -1,14 +1,11 @@
 import Foundation
 
 extension InworldClient {
-    // MARK: HTTP
-
     /// Sends `body` as a JSON POST and returns the streamed reply once the
     /// status says the request was accepted.
     func post(_ body: some Encodable, to url: URL, accept: String? = nil) async throws -> URLSession.AsyncBytes {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        var request = try await request(to: url)
         request.httpMethod = "POST"
-        request.setValue(try await authorization(), forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let accept { request.setValue(accept, forHTTPHeaderField: "Accept") }
         request.httpBody = try JSONEncoder().encode(body)
@@ -16,6 +13,21 @@ extension InworldClient {
         // Failures before the first chunk arrive as a normal HTTP error.
         try Self.requireOK(response)
         return bytes
+    }
+
+    /// Returns the whole reply to a GET, once the status says the request was accepted.
+    func get(_ path: String, query: [URLQueryItem]) async throws -> Data {
+        guard let url = configuration.url(path: path, query: query) else { throw ServiceError.invalidResponse }
+        let (data, response) = try await session.data(for: request(to: url))
+        try Self.requireOK(response)
+        return data
+    }
+
+    /// A request signed with the current key, never answered from the cache.
+    private func request(to url: URL) async throws -> URLRequest {
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue(try await authorization(), forHTTPHeaderField: "Authorization")
+        return request
     }
 
     /// Throws the matching service error for anything but HTTP 200.

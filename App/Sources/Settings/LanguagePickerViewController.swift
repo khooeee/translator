@@ -1,7 +1,7 @@
 import TranslatorCore
 import UIKit
 
-final class LanguagePickerViewController: UITableViewController, UISearchResultsUpdating {
+final class LanguagePickerViewController: CanvasListViewController {
     enum Mode {
         case source
         case target
@@ -32,7 +32,7 @@ final class LanguagePickerViewController: UITableViewController, UISearchResults
     private var visibleOptions: [Option]
     private let current: TranslationLanguage?
     private let onSelect: (TranslationLanguage?) -> Void
-    private let search = UISearchController(searchResultsController: nil)
+    private let search = ListSearch()
     private var showsSearch: Bool { mode != .app }
 
     init(mode: Mode, current: TranslationLanguage?, onSelect: @escaping (TranslationLanguage?) -> Void) {
@@ -67,38 +67,23 @@ final class LanguagePickerViewController: UITableViewController, UISearchResults
             options = languages
         }
         visibleOptions = options
-        super.init(style: .insetGrouped)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
+        super.init()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = mode.title
-        navigationItem.largeTitleDisplayMode = .never
-        tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Language")
         if showsSearch {
-            search.searchBar.placeholder = String(localized: "Search languages", bundle: .appLanguage)
-            search.searchResultsUpdater = self
-            search.obscuresBackgroundDuringPresentation = false
-            search.hidesNavigationBarDuringPresentation = false
-            definesPresentationContext = true
-            navigationItem.searchController = search
-            navigationItem.hidesSearchBarWhenScrolling = false
+            search.install(on: self, placeholder: String(localized: "Search languages", bundle: .appLanguage)) { [weak self] in
+                self?.renderOptions()
+            }
             tableView.keyboardDismissMode = .onDrag
         }
     }
 
-    func updateSearchResults(for searchController: UISearchController) {
-        renderOptions()
-    }
-
     private func renderOptions() {
-        let query = search.searchBar.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let query = search.query
         if query.isEmpty {
             visibleOptions = options
         } else {
@@ -138,7 +123,7 @@ final class LanguagePickerViewController: UITableViewController, UISearchResults
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         let selected = visibleOptions[indexPath.row].language
-        if showsSearch { search.searchBar.resignFirstResponder() }
+        if showsSearch { search.controller.searchBar.resignFirstResponder() }
         // A new interface language replaces the whole navigation stack.
         if mode != .app || selected == current {
             navigationController?.popViewController(animated: true)

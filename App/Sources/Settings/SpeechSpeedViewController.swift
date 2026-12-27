@@ -2,32 +2,29 @@ import TranslatorCore
 import UIKit
 
 /// The rate spoken translations are read at, from slowest to fastest.
-final class SpeechSpeedViewController: UITableViewController {
+final class SpeechSpeedViewController: CanvasListViewController {
     private static let rates: [Double] = [0.5, 0.75, 1, 1.25, 1.5]
 
     private let preference: SpeechSpeedPreference
 
     init(preference: SpeechSpeedPreference) {
         self.preference = preference
-        super.init(style: .insetGrouped)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
+        super.init()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Speed", bundle: .appLanguage)
-        navigationItem.largeTitleDisplayMode = .never
-        tableView.backgroundColor = TranslationTheme.canvas
+        title = SettingsScreen.speed.title
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Speed")
     }
 
     private static func label(for rate: Double) -> String {
         let number = rate.formatted(.number.locale(AppLanguage.current.locale).precision(.fractionLength(0...2)))
         return "\(number)×"
+    }
+
+    private static func spokenLabel(for rate: Double) -> String {
+        String(localized: "Speed \(label(for: rate))", bundle: .appLanguage)
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
@@ -48,7 +45,7 @@ final class SpeechSpeedViewController: UITableViewController {
             content.secondaryText = String(localized: "Normal", bundle: .appLanguage)
         }
         cell.contentConfiguration = content
-        cell.accessibilityLabel = String(localized: "Speed \(Self.label(for: rate))", bundle: .appLanguage)
+        cell.accessibilityLabel = Self.spokenLabel(for: rate)
         cell.showsSelection(isSelected)
         return cell
     }
@@ -57,6 +54,6 @@ final class SpeechSpeedViewController: UITableViewController {
         preference.select(Self.rates[indexPath.row])
         tableView.deselectRow(at: indexPath, animated: true)
         tableView.reloadData()
-        UIAccessibility.post(notification: .announcement, argument: String(localized: "Speed \(Self.label(for: Self.rates[indexPath.row]))", bundle: .appLanguage))
+        UIAccessibility.announce(Self.spokenLabel(for: Self.rates[indexPath.row]))
     }
 }

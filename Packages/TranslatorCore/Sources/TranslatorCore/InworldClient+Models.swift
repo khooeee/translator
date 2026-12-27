@@ -1,8 +1,6 @@
 import Foundation
 
 extension InworldClient {
-    // MARK: Models
-
     /// A chat model the account can call through `/v1/chat/completions`.
     public struct Model: Identifiable, Sendable {
         /// The value to send as `model` in a chat completion, such as
@@ -27,10 +25,9 @@ extension InworldClient {
 
     /// The chat models Inworld lists for this account's key, in catalog order.
     public func listModels() async throws -> [Model] {
-        let authorization = try await authorization()
-        let data = try await getData(path: "/llm/v1alpha/models", query: [
+        let data = try await get("/llm/v1alpha/models", query: [
             URLQueryItem(name: "endpoints", value: "/v1/chat/completions"),
-        ], authorization: authorization)
+        ])
         let page = try JSONDecoder().decode(ModelPage.self, from: data)
         return page.models.compactMap { entry in
             guard entry.isSupported != false,

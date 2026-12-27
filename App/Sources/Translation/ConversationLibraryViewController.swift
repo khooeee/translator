@@ -1,7 +1,7 @@
 import UIKit
 
 /// The saved conversations and speeches in Documents/Translator.
-final class ConversationLibraryViewController: UITableViewController {
+final class ConversationLibraryViewController: CanvasListViewController {
     private let library: ConversationLibrary
     private let sortPreference: ConversationSortPreference
     private let onOpen: (ConversationLibrary.Entry) -> Void
@@ -26,18 +26,12 @@ final class ConversationLibraryViewController: UITableViewController {
         self.onOpen = onOpen
         self.onRename = onRename
         self.onDelete = onDelete
-        super.init(style: .insetGrouped)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
+        super.init()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "Open", bundle: .appLanguage)
-        navigationItem.largeTitleDisplayMode = .never
         // Deferred so the checkmarks reflect the current sort each time it opens.
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             image: UIImage(systemName: "arrow.up.arrow.down"),
@@ -47,7 +41,6 @@ final class ConversationLibraryViewController: UITableViewController {
                 },
             ])
         )
-        tableView.backgroundColor = TranslationTheme.canvas
         tableView.register(ConversationLibraryCell.self, forCellReuseIdentifier: ConversationLibraryCell.reuseIdentifier)
         emptyLabel.text = String(localized: "Saved conversations and speeches will show up here.", bundle: .appLanguage)
         emptyLabel.textColor = TranslationTheme.secondaryText
@@ -111,7 +104,7 @@ final class ConversationLibraryViewController: UITableViewController {
     }
 
     private func reload() {
-        entries = library.entries(maxPhrases: TranslationViewModel.maxPhrases, sort: sort)
+        entries = library.entries(sort: sort)
         expandedTitles.formIntersection(entries.map(\.url))
         if entries.isEmpty {
             tableView.backgroundView = emptyState
@@ -125,7 +118,7 @@ final class ConversationLibraryViewController: UITableViewController {
 
     private func sortMenu() -> UIMenu {
         func action(for sort: ConversationSort) -> UIAction {
-            UIAction(title: sort.title, state: sort == self.sort ? .on : .off) { [weak self] _ in
+            .option(sort.title, isOn: sort == self.sort) { [weak self] in
                 self?.selectSort(sort)
             }
         }
@@ -142,7 +135,7 @@ final class ConversationLibraryViewController: UITableViewController {
     }
 
     private func subtitle(for entry: ConversationLibrary.Entry) -> String {
-        let when = entry.savedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale))
+        let when = entry.savedAt.shortDateTime
         let captions = String(localized: "\(entry.captionCount) captions", bundle: .appLanguage, locale: AppLanguage.current.locale)
         guard let mode = entry.mode else { return "\(when) · \(captions)" }
         return "\(when) · \(mode.displayName) · \(captions)"
@@ -152,7 +145,7 @@ final class ConversationLibraryViewController: UITableViewController {
         let prompt = SavePromptViewController(.fileName(
             title: String(localized: "Rename", bundle: .appLanguage),
             actionTitle: String(localized: "Rename", bundle: .appLanguage),
-            suggestion: entry.url.deletingPathExtension().lastPathComponent,
+            suggestion: entry.url.nameWithoutExtension,
             save: { [weak self] name in self?.applyRename(entry, to: name) }
         ))
         present(prompt, animated: true)
@@ -160,7 +153,7 @@ final class ConversationLibraryViewController: UITableViewController {
 
     private func applyRename(_ entry: ConversationLibrary.Entry, to name: String) {
         do {
-            let renamed = try library.rename(entry.url, to: name, maxPhrases: TranslationViewModel.maxPhrases)
+            let renamed = try library.rename(entry.url, to: name)
             onRename(entry.url, renamed.url)
             reload()
         } catch ConversationLibrary.WriteError.nameTaken {

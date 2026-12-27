@@ -54,13 +54,7 @@ extension TranslationViewController {
 
     private func renderFaceToFaceButton() {
         let on = faceToFacePreference.isOn
-        var configuration = TranslationTheme.pill(
-            fill: on ? TranslationTheme.original : TranslationTheme.translated,
-            foreground: on ? TranslationTheme.accent : TranslationTheme.secondaryText
-        )
-        configuration.image = UIImage(systemName: on ? "person.line.dotted.person.fill" : "person.line.dotted.person")
-        faceToFaceButton.configuration = configuration
-        faceToFaceButton.accessibilityValue = on ? String(localized: "On", bundle: .appLanguage) : String(localized: "Off", bundle: .appLanguage)
+        faceToFaceButton.showOnOffPill(isOn: on, symbol: on ? "person.line.dotted.person.fill" : "person.line.dotted.person")
         faceToFaceButton.isHidden = !canShowFaceToFace
     }
 }

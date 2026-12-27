@@ -38,31 +38,30 @@ struct ConversationLibrary: Sendable {
         isStamped(name) ? archive.displayTitle(fallback: fallback) : name
     }
 
-    static func stamp(for date: Date, timeZone: TimeZone = .current) -> String {
-        formatted(date, as: "yyyy-MM-dd HH-mm-ss", timeZone: timeZone)
+    static func stamp(for date: Date) -> String {
+        formatted(date, as: "yyyy-MM-dd HH-mm-ss")
     }
 
-    static func suggestedDateName(for date: Date, timeZone: TimeZone = .current) -> String {
-        formatted(date, as: "yy-MM-dd", timeZone: timeZone)
+    static func suggestedDateName(for date: Date) -> String {
+        formatted(date, as: "yy-MM-dd")
     }
 
-    private static func formatted(_ date: Date, as format: String, timeZone: TimeZone) -> String {
+    private static func formatted(_ date: Date, as format: String) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
         formatter.dateFormat = format
         return formatter.string(from: date)
     }
 
-    func entries(maxPhrases: Int = ConversationArchive.maxCaptions, sort: ConversationSort = .newestFirst) -> [Entry] {
+    func entries(sort: ConversationSort) -> [Entry] {
         let files = FileManager.default
         guard let urls = try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]) else {
             return []
         }
         let entries = urls.compactMap { url -> Entry? in
             guard url.pathExtension.lowercased() == "json" else { return nil }
-            return readEntry(at: url, maxPhrases: maxPhrases)
+            return readEntry(at: url)
         }
         return sort.ordered(entries)
     }
@@ -73,68 +72,65 @@ struct ConversationLibrary: Sendable {
     }
 
     /// Resolves a stored filename inside this installation's library.
-    func openFile(named filename: String, maxPhrases: Int) -> (url: URL, document: ConversationDocument)? {
+    func openFile(named filename: String) -> (url: URL, document: ConversationDocument)? {
         guard !filename.contains("/"), (filename as NSString).pathExtension.lowercased() == "json" else { return nil }
         let url = directory.appendingPathComponent(filename)
         guard let data = try? Data(contentsOf: url),
-              let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else { return nil }
+              let document = try? ConversationDocument(data: data) else { return nil }
         return (url, document)
     }
 
     /// Saves under a chosen name, replacing any file already there.
-    func write(
-        named name: String,
-        phrases: [Phrase],
-        mode: ListeningMode,
-        at date: Date = .now,
-        maxPhrases: Int = ConversationArchive.maxCaptions
-    ) throws -> Entry {
-        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: date)
-        return try save(document, to: url(named: name), maxPhrases: maxPhrases)
+    func write(named name: String, phrases: [Phrase], mode: ListeningMode) throws -> Entry {
+        let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: .now)
+        return try save(document, to: url(named: name))
     }
 
     /// Replaces the captions in place. The file name and original save time stay.
-    func overwrite(_ url: URL, phrases: [Phrase], mode: ListeningMode, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
+    func overwrite(_ url: URL, phrases: [Phrase], mode: ListeningMode) throws -> Entry {
         guard FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
         let existing = try Data(contentsOf: url)
-        let previous = try ConversationDocument(data: existing, maxPhrases: maxPhrases)
-        let savedAt = previous.savedAt ?? modificationDate(of: url) ?? .now
+        let previous = try ConversationDocument(data: existing)
+        let savedAt = previous.savedAt ?? url.modificationDate ?? .now
         let document = ConversationDocument(phrases: phrases, mode: mode, savedAt: savedAt)
-        return try save(document, to: url, maxPhrases: maxPhrases)
+        return try save(document, to: url)
     }
 
     func delete(_ url: URL) throws {
-        guard url.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL else { return }
+        guard contains(url) else { return }
         try FileManager.default.removeItem(at: url)
     }
 
     /// Moves a file to a new chosen name and returns its updated row.
-    func rename(_ url: URL, to name: String, maxPhrases: Int = ConversationArchive.maxCaptions) throws -> Entry {
-        guard url.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL else { throw WriteError.missingFile }
-        guard FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
+    func rename(_ url: URL, to name: String) throws -> Entry {
+        guard contains(url), FileManager.default.fileExists(atPath: url.path) else { throw WriteError.missingFile }
         let destination = self.url(named: name)
         if destination.standardizedFileURL != url.standardizedFileURL {
             guard !FileManager.default.fileExists(atPath: destination.path) else { throw WriteError.nameTaken }
             try FileManager.default.moveItem(at: url, to: destination)
         }
-        guard let entry = readEntry(at: destination, maxPhrases: maxPhrases) else { throw CocoaError(.fileReadUnknown) }
+        guard let entry = readEntry(at: destination) else { throw CocoaError(.fileReadUnknown) }
         return entry
+    }
+
+    private func contains(_ url: URL) -> Bool {
+        url.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL
     }
 
     /// Writes a document that has captions and returns its row.
-    private func save(_ document: ConversationDocument, to url: URL, maxPhrases: Int) throws -> Entry {
+    private func save(_ document: ConversationDocument, to url: URL) throws -> Entry {
         guard !document.archive.isEmpty else { throw WriteError.empty }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try document.encoded().write(to: url, options: .atomic)
-        guard let entry = readEntry(at: url, maxPhrases: maxPhrases) else { throw CocoaError(.fileReadUnknown) }
+        guard let entry = readEntry(at: url) else { throw CocoaError(.fileReadUnknown) }
         return entry
     }
 
-    private func readEntry(at url: URL, maxPhrases: Int) -> Entry? {
+    private func readEntry(at url: URL) -> Entry? {
         guard let data = try? Data(contentsOf: url) else { return nil }
-        let modified = modificationDate(of: url) ?? .now
-        let name = url.deletingPathExtension().lastPathComponent
-        guard let document = try? ConversationDocument(data: data, maxPhrases: maxPhrases) else {
+        let modified = url.modificationDate ?? .now
+        let name = url.nameWithoutExtension
+        guard let document = try? ConversationDocument(data: data) else {
             return Entry(url: url, title: name, savedAt: modified, mode: nil, captionCount: 0)
         }
         let savedAt = document.savedAt ?? modified
@@ -146,9 +142,5 @@ struct ConversationLibrary: Sendable {
             mode: document.mode,
             captionCount: document.archive.captionCount
         )
-    }
-
-    private func modificationDate(of url: URL) -> Date? {
-        try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 }

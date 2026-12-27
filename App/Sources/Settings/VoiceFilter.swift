@@ -21,12 +21,8 @@ struct VoiceFilter {
 
     func matches(_ voice: InworldClient.Voice) -> Bool {
         if let languageCode, voice.languageCode != languageCode { return false }
-        if let gender, Self.value(voice.gender) != gender { return false }
-        if let ageGroup, Self.value(voice.ageGroup) != ageGroup { return false }
+        if let gender, voice.gender?.nonEmpty ?? Self.unspecified != gender { return false }
+        if let ageGroup, voice.ageGroup?.nonEmpty ?? Self.unspecified != ageGroup { return false }
         return true
-    }
-
-    private static func value(_ raw: String?) -> String {
-        raw.flatMap { $0.isEmpty ? nil : $0 } ?? unspecified
     }
 }

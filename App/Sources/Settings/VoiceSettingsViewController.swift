@@ -2,7 +2,7 @@ import TranslatorCore
 import UIKit
 
 /// Pick the default voice or customize one of the languages Translator speaks.
-final class VoiceSettingsViewController: UITableViewController {
+final class VoiceSettingsViewController: CanvasListViewController {
     private let client: InworldClient
     private let preference: SpeechVoicePreference
     private let canPreview: () -> Bool
@@ -27,12 +27,7 @@ final class VoiceSettingsViewController: UITableViewController {
             .filter { !current.contains($0) }
             .sorted { $0.displayName.compare($1.displayName, locale: AppLanguage.current.locale) == .orderedAscending }
         sections = [[nil], current, others]
-        super.init(style: .insetGrouped)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
+        super.init()
     }
 
     deinit {
@@ -41,9 +36,7 @@ final class VoiceSettingsViewController: UITableViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = String(localized: "Voice", bundle: .appLanguage)
-        navigationItem.largeTitleDisplayMode = .never
-        tableView.backgroundColor = TranslationTheme.canvas
+        title = SettingsScreen.voice.title
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "Language")
         loadVoices()
     }
@@ -57,19 +50,17 @@ final class VoiceSettingsViewController: UITableViewController {
     /// Share one catalog across the overview and all its pickers.
     private func loadVoices() {
         guard catalogTask == nil else { return }
-        var loading = UIContentUnavailableConfiguration.loading()
-        loading.text = String(localized: "Loading voices…", bundle: .appLanguage)
-        contentUnavailableConfiguration = loading
+        contentUnavailableConfiguration = UIContentUnavailableConfiguration.loading(String(localized: "Loading voices…", bundle: .appLanguage))
         catalogTask = Task { [weak self, client] in
             defer { self?.catalogTask = nil }
             do {
                 let voices = try await client.listVoices()
                 guard let self, !Task.isCancelled else { return }
                 guard !voices.isEmpty else {
-                    var empty = UIContentUnavailableConfiguration.empty()
-                    empty.text = String(localized: "No Voices Available", bundle: .appLanguage)
-                    empty.secondaryText = String(localized: "Inworld returned no voices for this API key.", bundle: .appLanguage)
-                    self.contentUnavailableConfiguration = empty
+                    self.contentUnavailableConfiguration = UIContentUnavailableConfiguration.message(
+                        String(localized: "No Voices Available", bundle: .appLanguage),
+                        detail: String(localized: "Inworld returned no voices for this API key.", bundle: .appLanguage)
+                    )
                     return
                 }
                 self.voices = voices
@@ -77,26 +68,13 @@ final class VoiceSettingsViewController: UITableViewController {
                 self.contentUnavailableConfiguration = nil
                 self.tableView.reloadData()
             } catch {
-                self?.showLoadFailure(error as? ServiceError)
+                self?.contentUnavailableConfiguration = UIContentUnavailableConfiguration.loadFailure(
+                    String(localized: "Couldn’t Load Voices", bundle: .appLanguage), error: error
+                ) { [weak self] in
+                    self?.loadVoices()
+                }
             }
         }
-    }
-
-    private func showLoadFailure(_ error: ServiceError?) {
-        var configuration = UIContentUnavailableConfiguration.empty()
-        configuration.text = String(localized: "Couldn’t Load Voices", bundle: .appLanguage)
-        switch error {
-        case .some(.notConfigured):
-            configuration.secondaryText = String(localized: "Add your Inworld API key from the Translator menu.", bundle: .appLanguage)
-        case .some(.unauthorized):
-            configuration.secondaryText = String(localized: "Check your Inworld API key and its read permissions.", bundle: .appLanguage)
-        default:
-            configuration.secondaryText = String(localized: "Check your connection and try again.", bundle: .appLanguage)
-        }
-        configuration.button = .bordered()
-        configuration.button.title = String(localized: "Try Again", bundle: .appLanguage)
-        configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in self?.loadVoices() }
-        contentUnavailableConfiguration = configuration
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int {

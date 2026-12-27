@@ -29,13 +29,9 @@ struct ConversationAutosave: Sendable {
         return Self(directory: support.appendingPathComponent("Translator", isDirectory: true))
     }
 
-    var fileExists: Bool {
-        FileManager.default.fileExists(atPath: fileURL.path)
-    }
-
-    func load(maxPhrases: Int = ConversationArchive.maxCaptions, library: ConversationLibrary = .live()) -> Saved? {
+    func load(library: ConversationLibrary = .live()) -> Saved? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        guard let saved = try? restore(data, maxPhrases: maxPhrases, library: library) else {
+        guard let saved = try? restore(data, library: library) else {
             remove()
             return nil
         }
@@ -71,17 +67,17 @@ struct ConversationAutosave: Sendable {
         return try archive.encoded(adding: fields)
     }
 
-    private func restore(_ data: Data, maxPhrases: Int, library: ConversationLibrary) throws -> Saved? {
+    private func restore(_ data: Data, library: ConversationLibrary) throws -> Saved? {
         let json = try ConversationArchive.fields(of: data)
         guard let modeName = json["mode"] as? String, let mode = ListeningMode(rawValue: modeName) else {
             throw CocoaError(.coderInvalidValue)
         }
         let hasUnsavedChanges = json["hasUnsavedChanges"] as? Bool ?? true
         let openFile = (json["openFileName"] as? String).flatMap { name in
-            library.openFile(named: name, maxPhrases: maxPhrases)
+            library.openFile(named: name)
         }
         if (hasUnsavedChanges || openFile == nil),
-           let archive = try? ConversationArchive(data: data, maxPhrases: maxPhrases) {
+           let archive = try? ConversationArchive(data: data) {
             return Saved(mode: mode, archive: archive, openFileURL: openFile?.url, hasUnsavedChanges: true)
         }
         guard let openFile else { return nil }

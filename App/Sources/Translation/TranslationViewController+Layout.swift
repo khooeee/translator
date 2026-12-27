@@ -38,8 +38,8 @@ extension TranslationViewController {
 
         view.addSubview(languageRow)
         view.addSubview(tableView)
-        faceToFaceView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(faceToFaceView)
+        faceToFaceView.pinEdges(to: tableView)
         view.addSubview(jumpButton)
         view.addSubview(bottomStack)
 
@@ -60,10 +60,6 @@ extension TranslationViewController {
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: bottomStack.topAnchor, constant: -8),
-            faceToFaceView.topAnchor.constraint(equalTo: tableView.topAnchor),
-            faceToFaceView.bottomAnchor.constraint(equalTo: tableView.bottomAnchor),
-            faceToFaceView.leadingAnchor.constraint(equalTo: tableView.leadingAnchor),
-            faceToFaceView.trailingAnchor.constraint(equalTo: tableView.trailingAnchor),
 
             jumpButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             jumpButton.bottomAnchor.constraint(equalTo: tableView.bottomAnchor, constant: -24),

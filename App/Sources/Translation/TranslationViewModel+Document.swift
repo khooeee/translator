@@ -13,7 +13,7 @@ extension TranslationViewModel {
     /// The open file's name as Open… lists it. Nil with no file open.
     var openFileTitle: String? {
         guard let openFileURL else { return nil }
-        let name = openFileURL.deletingPathExtension().lastPathComponent
+        let name = openFileURL.nameWithoutExtension
         return ConversationLibrary.title(forFileNamed: name, archive: archive, fallback: name)
     }
 
